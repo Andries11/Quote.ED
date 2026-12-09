@@ -1,0 +1,120 @@
+import { View, AppContext } from '../core/View.js';
+import { h } from '../core/dom.js';
+import { Modal } from '../core/Modal.js';
+import { BOARD_STATUSES, COMPLETED_LIMIT, JOB_COLUMNS, buildJobCard, newestCards, type JobCard, type JobInvoice, type JobQuote } from './job-cards/jobCard.js';
+
+/**
+ * The Job cards screen (ticket #199): a Kanban board of accepted quotes in three columns, To do, In production and Completed.
+ * A card moves forward one column at a time, by dragging it or with its button; both use the normal status change, so the quote rules still apply.
+ * Moving a card into In production records that day as its start date, and the finish date is worked out from it.
+ * A completed job offers "Preview invoice" and "Download invoice PDF"; if its invoice does not exist yet the person is asked first, then it is made.
+ */
+export class JobCardsView extends View {
+  readonly title = 'Job cards';
+  private board!: HTMLElement;
+  private dragging: JobCard | null = null;
+
+  /** @param ctx what every screen shares (services, notices, the router) */
+  constructor(ctx: AppContext) { super(ctx); }
+
+  /**
+   * Builds the screen and fills the board.
+   * @param root where the screen is drawn
+   */
+  async render(root: HTMLElement): Promise<void> {
+    this.board = h('div', { class: 'board', id: 'job-board' });
+    root.append(
+      h('header', { class: 'page-head' }, h('h1', {}, 'Job cards'), h('a', { class: 'btn', href: '#/quotes' }, 'All quotes')),
+      h('p', { class: 'muted' }, 'Accepted quotes as jobs. Drag a card to the next column, or use its button. Starting a job records today as its start date.'),
+      this.board);
+    await this.reload();
+  }
+
+  /** Loads the jobs and draws the three columns again. */
+  private async reload(): Promise<void> {
+    const lists = await this.attempt(() => Promise.all(BOARD_STATUSES.map(status => this.s.quotes.search('', status))));
+    if (!lists) return;
+    const quotes = lists.flat() as unknown as JobQuote[];
+    // Invoices made from these jobs, by the quote they came from.
+    const invoices = new Map<number, JobInvoice>(((await this.attempt(() => this.s.invoices.search(''))) ?? []).map(i => [i.sourceQuoteId, i]));
+    // Accepted quotes carry their own copy of the customer; the customer list is only a fallback for old data.
+    const names = quotes.some(q => !q.customerSnapshot) ? new Map(((await this.attempt(() => this.s.customers.search('', true))) ?? []).map(c => [c.id, c.name])) : new Map<number, string>();
+    const cards = quotes.map(q => buildJobCard(q, q.customerId != null ? names.get(q.customerId) : undefined, invoices.get(q.id)));
+    this.board.replaceChildren(...JOB_COLUMNS.map(col => this.column(col, cards.filter(c => c.column === col.status))));
+  }
+
+  /**
+   * One column of the board.
+   * @param col which column this is
+   * @param cards the cards that belong in it
+   * @returns the column element, which accepts a dropped card when that card may move here
+   */
+  private column(col: (typeof JOB_COLUMNS)[number], cards: JobCard[]): HTMLElement {
+    const allows = (): boolean => !!this.dragging && JOB_COLUMNS.find(c => c.status === this.dragging!.column)?.next === col.status;
+    const { shown, hidden } = col.status === 'COMPLETED' ? newestCards(cards, COMPLETED_LIMIT) : { shown: cards, hidden: 0 };
+    const el = h('section', { class: 'board-col', 'data-status': col.status, 'aria-label': `${col.title}, ${cards.length} jobs` },
+      h('h2', {}, col.title, ' ', h('span', { class: 'board-count' }, String(cards.length))),
+      ...(shown.length ? shown.map(c => this.card(c)) : [h('p', { class: 'muted board-empty' }, 'Nothing here.')]),
+      hidden ? h('p', { class: 'muted board-more' }, `Showing the newest ${shown.length}. ${hidden} older ${hidden === 1 ? 'job is' : 'jobs are'} on the Quotes page.`) : null);
+    el.addEventListener('dragover', e => { if (allows()) { e.preventDefault(); el.classList.add('drop-ok'); } });
+    el.addEventListener('dragleave', () => el.classList.remove('drop-ok'));
+    el.addEventListener('drop', e => { e.preventDefault(); el.classList.remove('drop-ok'); if (allows()) void this.move(this.dragging!, col.status, col.title); });
+    return el;
+  }
+
+  /**
+   * One job card.
+   * @param c what the card says
+   * @returns the card element: draggable, with a button for the next step when there is one
+   */
+  private card(c: JobCard): HTMLElement {
+    const col = JOB_COLUMNS.find(x => x.status === c.column)!;
+    const row = (label: string, value: string) => h('div', { class: 'job-row' }, h('dt', {}, label), h('dd', {}, value));
+    const card = h('article', { class: 'job-card', draggable: col.next ? 'true' : 'false', 'data-id': c.id },
+      h('h3', {}, h('a', { href: `#/quotes/${c.id}` }, c.title)),
+      h('dl', { class: 'job-facts' }, row('Client', c.client), row('Product', c.products), row('Created', c.created), ...c.dates.map(([l, v]) => row(l, v))),
+      c.note ? h('p', { class: 'muted job-note' }, c.note) : null,
+      h('p', { class: 'job-price' }, c.price),
+      col.next ? h('button', { class: 'btn btn-small', type: 'button', onclick: () => void this.move(c, col.next, JOB_COLUMNS.find(x => x.status === col.next)!.title) }, col.nextLabel) : null,
+      c.invoiceButtons ? h('div', { class: 'job-invoice-actions' },
+        h('button', { class: 'btn btn-small', type: 'button', onclick: () => void this.invoicePdf(c, 'preview') }, 'Preview invoice'),
+        h('button', { class: 'btn btn-small', type: 'button', onclick: () => void this.invoicePdf(c, 'save') }, 'Download invoice PDF')) : null);
+    card.addEventListener('dragstart', e => { this.dragging = c; e.dataTransfer?.setData('text/plain', String(c.id)); card.classList.add('dragging'); });
+    card.addEventListener('dragend', () => { this.dragging = null; card.classList.remove('dragging'); });
+    return card;
+  }
+
+  /**
+   * Opens or saves the invoice of a completed job. If the invoice has not been made yet, asks first (making it takes the next invoice number and cannot be undone),
+   * then makes it through the normal quote-to-invoice conversion.
+   * @param c the card
+   * @param action "preview" opens the PDF in the viewer; "save" asks where to save it
+   */
+  private async invoicePdf(c: JobCard, action: 'preview' | 'save'): Promise<void> {
+    let invoiceId = c.invoice?.id;
+    if (invoiceId === undefined) {
+      if (!await Modal.confirm('Create the invoice now?', `${c.title} has no invoice yet. Creating it takes the next invoice number and cannot be undone. The quote then counts as invoiced.`, 'Create invoice')) return;
+      const made = await this.attempt(() => this.s.invoices.convert(c.id));
+      if (!made) return;
+      invoiceId = made.id;
+      this.ctx.notify.success(`${made.invoiceNumber} created.`);
+      await this.reload();
+    }
+    const id = invoiceId;
+    const path = await this.attempt(() => this.s.api.pdf('invoice', id, action));
+    if (action === 'save' && path) this.ctx.notify.success(`PDF saved to ${path}`);
+  }
+
+  /**
+   * Moves a job to the next column through the normal status change, then redraws the board.
+   * @param c the card
+   * @param to the status to move it to
+   * @param toTitle the column's name, for the confirmation notice
+   */
+  private async move(c: JobCard, to: string, toTitle: string): Promise<void> {
+    this.dragging = null;
+    const done = await this.attempt(() => this.s.quotes.setStatus(c.id, to));
+    if (done) this.ctx.notify.success(`${done.quoteNumber} moved to ${toTitle}.`);
+    await this.reload();
+  }
+}

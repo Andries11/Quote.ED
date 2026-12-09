@@ -86,7 +86,7 @@ export class AppContainer {
     this.materialService = new MaterialService(r.materials);
     this.productService = new ProductService(r.products, r.materials, database, r.productionUnits);
     this.productionUnitService = new ProductionUnitService(r.productionUnits, database);
-    this.quoteService = new QuoteService(database, r.quotes, r.customers, r.products, r.settings, r.sequences, calc, r.productionUnits);
+    this.quoteService = new QuoteService(database, r.quotes, r.customers, r.products, r.settings, r.sequences, calc, r.productionUnits, clock);
     this.invoiceService = new InvoiceService(database, r.quotes, r.invoices, r.sequences, r.settings, calc, clock);
     this.pdfService = new PdfService(r.quotes, r.invoices, r.customers, r.settings);
     this.dashboardService = new DashboardService(r.quotes, r.invoices);

@@ -4,7 +4,7 @@ import type { CustomerSnapshot, DocumentItem, Quote, QuoteStatus, SellerSettings
 
 type Row = Omit<Quote, 'items' | 'customerSnapshot' | 'sellerSnapshot'> & { customerSnapshot: string | null; sellerSnapshot: string | null };
 export type NewQuoteItem = Omit<DocumentItem, 'id'>;
-export type QuoteHeader = Omit<Quote, 'id' | 'items' | 'createdAt' | 'updatedAt' | 'customerSnapshot' | 'sellerSnapshot'>;
+export type QuoteHeader = Omit<Quote, 'id' | 'startedAt' | 'items' | 'createdAt' | 'updatedAt' | 'customerSnapshot' | 'sellerSnapshot'>;
 
 export class QuoteRepository extends BaseRepository {
   insert(header: QuoteHeader, items: NewQuoteItem[]): number {
@@ -34,8 +34,14 @@ export class QuoteRepository extends BaseRepository {
     for (const it of items) ins.run({ ...it, quoteId });
   }
 
-  setStatus(id: number, status: QuoteStatus): void {
-    this.db.prepare('UPDATE quote SET status = ?, updatedAt = ? WHERE id = ?').run(status, this.now(), id);
+  /**
+   * Changes the status of a quote.
+   * @param id the quote
+   * @param status the new status
+   * @param startedAt the day the job was started, given only when the quote moves to In production; otherwise the stored start day is left alone
+   */
+  setStatus(id: number, status: QuoteStatus, startedAt?: string): void {
+    this.db.prepare('UPDATE quote SET status = ?, startedAt = COALESCE(?, startedAt), updatedAt = ? WHERE id = ?').run(status, startedAt ?? null, this.now(), id);
   }
 
   setSnapshots(id: number, customer: CustomerSnapshot, seller: SellerSettings): void {

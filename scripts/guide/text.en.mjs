@@ -133,6 +133,24 @@ export default {
       ],
       notes: [{ kind: 'note', text: 'The buttons change. A draft shows Edit draft and Issue quote. An accepted quote shows Start production and Convert to invoice.' }],
     },
+    jobs: {
+      title: 'Job cards',
+      summary: 'A board of your accepted quotes as jobs, from To do to Completed.',
+      marks: [
+        'To do: accepted quotes that have not been started yet. A card here has no start date and no finish date.',
+        'In production: jobs that have been started. A card moves here when you press Start production or drag it here. That day becomes its start date.',
+        'Completed: jobs that are finished. A job stays here after its invoice is made, so you can still open the invoice.',
+        'The job: the quote number and subject. Press it to open the quote.',
+        'The facts about the job: the client, the product, Created (the date of the quote) and, once started, Started and Finish by.',
+        'The price of the job.',
+        'Start production: moves the card to the next column. On a started card the button says Mark completed. You can also drag the card to the next column.',
+        'Preview invoice (and Download invoice PDF beside it): on a completed job. Preview opens the invoice in your PDF viewer, where you can print it. If the invoice is not made yet, the app asks first, because making it uses the next invoice number and cannot be undone.',
+      ],
+      notes: [
+        { kind: 'note', text: 'A card can only move forward, one step at a time: To do, then In production, then Completed.' },
+        { kind: 'tip', text: 'Finish by is the day you started plus the expected production time on the quote (for example 3 weeks). If the unit on the quote is not days, weeks or months, the card says "not worked out".' },
+      ],
+    },
     invoices: {
       title: 'Invoices',
       summary: 'All your invoices in one list, newest first.',

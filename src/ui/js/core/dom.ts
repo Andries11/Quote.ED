@@ -17,12 +17,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = 
 
 export const clear = (el: HTMLElement): void => el.replaceChildren();
 
-const SYMBOLS: Record<string, string> = { ZAR: 'R', USD: '$', EUR: '€', GBP: '£' };
-export function money(amount: string | undefined, currency = 'ZAR'): string {
-  const n = Number(amount ?? 0);
-  const [whole, cents] = Math.abs(n).toFixed(2).split('.');
-  return `${n < 0 ? '-' : ''}${SYMBOLS[currency] ?? currency + ' '}${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${cents}`;
-}
+export { money } from './MoneyFormat.js';
 export const statusLabel = (s: string): string => s.replace(/_/g, ' ').toLowerCase().replace(/^\w/, c => c.toUpperCase());
 export const statusBadge = (s: string): HTMLElement => h('span', { class: `badge badge-${s.toLowerCase()}` }, statusLabel(s));
 export const todayIso = (): string => { const d = new Date(); const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
