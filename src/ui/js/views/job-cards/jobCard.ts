@@ -8,9 +8,9 @@ export type JobQuote = Pick<Quote, 'id' | 'quoteNumber' | 'subject' | 'status' |
 
 /** The three columns of the board, in order. Each is a quote status. */
 export const JOB_COLUMNS = [
-  { status: 'ACCEPTED', title: 'To do', next: 'IN_PRODUCTION', nextLabel: 'Start production' },
-  { status: 'IN_PRODUCTION', title: 'In production', next: 'COMPLETED', nextLabel: 'Mark completed' },
-  { status: 'COMPLETED', title: 'Completed', next: null, nextLabel: '' },
+  { status: 'ACCEPTED', title: 'To do', next: 'IN_PRODUCTION', nextLabel: 'Start production', back: null, backLabel: '' },
+  { status: 'IN_PRODUCTION', title: 'In production', next: 'COMPLETED', nextLabel: 'Mark completed', back: 'ACCEPTED', backLabel: 'Back to To do' },
+  { status: 'COMPLETED', title: 'Completed', next: null, nextLabel: '', back: null, backLabel: '' },
 ] as const;
 
 /** Every quote status that is shown on the board, in the order they are loaded. Invoiced jobs stay in Completed so their invoice buttons stay reachable. */

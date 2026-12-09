@@ -5,7 +5,8 @@ import { BOARD_STATUSES, COMPLETED_LIMIT, JOB_COLUMNS, buildJobCard, newestCards
 
 /**
  * The Job cards screen (ticket #199): a Kanban board of accepted quotes in three columns, To do, In production and Completed.
- * A card moves forward one column at a time, by dragging it or with its button; both use the normal status change, so the quote rules still apply.
+ * A card moves forward one column at a time, by dragging it or with its button; a job in production can also go back to To do. Both use the normal status change, so the quote rules still apply.
+ * Clicking a card opens its quote.
  * Moving a card into In production records that day as its start date, and the finish date is worked out from it.
  * A completed job offers "Preview invoice" and "Download invoice PDF"; if its invoice does not exist yet the person is asked first, then it is made.
  */
@@ -25,7 +26,7 @@ export class JobCardsView extends View {
     this.board = h('div', { class: 'board', id: 'job-board' });
     root.append(
       h('header', { class: 'page-head' }, h('h1', {}, 'Job cards'), h('a', { class: 'btn', href: '#/quotes' }, 'All quotes')),
-      h('p', { class: 'muted' }, 'Accepted quotes as jobs. Drag a card to the next column, or use its button. Starting a job records today as its start date.'),
+      h('p', { class: 'muted' }, 'Accepted quotes as jobs. Click a card to open its quote. Drag a card to the next column, or use its button; a job in production can go back to To do. Starting a job records today as its start date.'),
       this.board);
     await this.reload();
   }
@@ -50,7 +51,10 @@ export class JobCardsView extends View {
    * @returns the column element, which accepts a dropped card when that card may move here
    */
   private column(col: (typeof JOB_COLUMNS)[number], cards: JobCard[]): HTMLElement {
-    const allows = (): boolean => !!this.dragging && JOB_COLUMNS.find(c => c.status === this.dragging!.column)?.next === col.status;
+    const allows = (): boolean => {   // a card may go to the next column, or In production may go back to To do
+      const from = this.dragging && JOB_COLUMNS.find(c => c.status === this.dragging!.column);
+      return !!from && (from.next === col.status || from.back === col.status);
+    };
     const { shown, hidden } = col.status === 'COMPLETED' ? newestCards(cards, COMPLETED_LIMIT) : { shown: cards, hidden: 0 };
     const el = h('section', { class: 'board-col', 'data-status': col.status, 'aria-label': `${col.title}, ${cards.length} jobs` },
       h('h2', {}, col.title, ' ', h('span', { class: 'board-count' }, String(cards.length))),
@@ -70,15 +74,19 @@ export class JobCardsView extends View {
   private card(c: JobCard): HTMLElement {
     const col = JOB_COLUMNS.find(x => x.status === c.column)!;
     const row = (label: string, value: string) => h('div', { class: 'job-row' }, h('dt', {}, label), h('dd', {}, value));
-    const card = h('article', { class: 'job-card', draggable: col.next ? 'true' : 'false', 'data-id': c.id },
+    const card = h('article', { class: 'job-card', draggable: col.next || col.back ? 'true' : 'false', 'data-id': c.id },
       h('h3', {}, h('a', { href: `#/quotes/${c.id}` }, c.title)),
       h('dl', { class: 'job-facts' }, row('Client', c.client), row('Product', c.products), row('Created', c.created), ...c.dates.map(([l, v]) => row(l, v))),
       c.note ? h('p', { class: 'muted job-note' }, c.note) : null,
       h('p', { class: 'job-price' }, c.price),
-      col.next ? h('button', { class: 'btn btn-small', type: 'button', onclick: () => void this.move(c, col.next, JOB_COLUMNS.find(x => x.status === col.next)!.title) }, col.nextLabel) : null,
+      col.next || col.back ? h('div', { class: 'job-move-actions' },
+        col.next ? h('button', { class: 'btn btn-small', type: 'button', onclick: () => void this.move(c, col.next, JOB_COLUMNS.find(x => x.status === col.next)!.title) }, col.nextLabel) : null,
+        col.back ? h('button', { class: 'btn btn-small', type: 'button', onclick: () => void this.move(c, col.back, JOB_COLUMNS.find(x => x.status === col.back)!.title) }, col.backLabel) : null) : null,
       c.invoiceButtons ? h('div', { class: 'job-invoice-actions' },
         h('button', { class: 'btn btn-small', type: 'button', onclick: () => void this.invoicePdf(c, 'preview') }, 'Preview invoice'),
         h('button', { class: 'btn btn-small', type: 'button', onclick: () => void this.invoicePdf(c, 'save') }, 'Download invoice PDF')) : null);
+    // Clicking anywhere on the card (not on a button or link, which do their own thing) opens the whole quote.
+    card.addEventListener('click', e => { if (!(e.target as HTMLElement).closest('button, a')) this.ctx.router.go(`/quotes/${c.id}`); });
     card.addEventListener('dragstart', e => { this.dragging = c; e.dataTransfer?.setData('text/plain', String(c.id)); card.classList.add('dragging'); });
     card.addEventListener('dragend', () => { this.dragging = null; card.classList.remove('dragging'); });
     return card;
