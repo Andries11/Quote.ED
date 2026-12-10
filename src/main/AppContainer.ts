@@ -7,6 +7,8 @@ import { SettingsRepository } from '../repositories/SettingsRepository';
 import { CustomerRepository } from '../repositories/CustomerRepository';
 import { ProductRepository } from '../repositories/ProductRepository';
 import { MaterialRepository } from '../repositories/MaterialRepository';
+import { ProductionUnitRepository } from '../repositories/ProductionUnitRepository';
+import { ProductionUnitService } from '../services/ProductionUnitService';
 import { QuoteRepository } from '../repositories/QuoteRepository';
 import { InvoiceRepository } from '../repositories/InvoiceRepository';
 import { SequenceRepository } from '../repositories/SequenceRepository';
@@ -47,12 +49,13 @@ export interface PlatformServices {
 export class AppContainer {
   readonly repositories: {
     settings: SettingsRepository; customers: CustomerRepository; products: ProductRepository; materials: MaterialRepository;
-    quotes: QuoteRepository; invoices: InvoiceRepository; sequences: SequenceRepository;
+    quotes: QuoteRepository; invoices: InvoiceRepository; sequences: SequenceRepository; productionUnits: ProductionUnitRepository;
   };
   readonly settingsService: SettingsService;
   readonly customerService: CustomerService;
   readonly productService: ProductService;
   readonly materialService: MaterialService;
+  readonly productionUnitService: ProductionUnitService;
   readonly quoteService: QuoteService;
   readonly invoiceService: InvoiceService;
   readonly pdfService: PdfService;
@@ -73,7 +76,7 @@ export class AppContainer {
     const r = this.repositories = {
       settings: new SettingsRepository(database), customers: new CustomerRepository(database), products: new ProductRepository(database),
       materials: new MaterialRepository(database), quotes: new QuoteRepository(database), invoices: new InvoiceRepository(database),
-      sequences: new SequenceRepository(database),
+      sequences: new SequenceRepository(database), productionUnits: new ProductionUnitRepository(database),
     };
     // Known customer names are masked wherever they appear in log text (#158); the list is re-read every 30 s.
     logger.setTermMasker(new SensitiveTerms(() => r.customers.search('', true).flatMap(c => [c.name, c.companyName, c.email, c.phone])).mask);
@@ -81,8 +84,9 @@ export class AppContainer {
     this.settingsService = new SettingsService(r.settings);
     this.customerService = new CustomerService(r.customers, r.quotes, r.invoices);
     this.materialService = new MaterialService(r.materials);
-    this.productService = new ProductService(r.products, r.materials, database);
-    this.quoteService = new QuoteService(database, r.quotes, r.customers, r.products, r.settings, r.sequences, calc);
+    this.productService = new ProductService(r.products, r.materials, database, r.productionUnits);
+    this.productionUnitService = new ProductionUnitService(r.productionUnits, database);
+    this.quoteService = new QuoteService(database, r.quotes, r.customers, r.products, r.settings, r.sequences, calc, r.productionUnits, clock);
     this.invoiceService = new InvoiceService(database, r.quotes, r.invoices, r.sequences, r.settings, calc, clock);
     this.pdfService = new PdfService(r.quotes, r.invoices, r.customers, r.settings);
     this.dashboardService = new DashboardService(r.quotes, r.invoices);
@@ -103,7 +107,7 @@ export class AppContainer {
   get ipcServices(): Record<string, object> {
     return {
       SettingsService: this.settingsService, CustomerService: this.customerService, ProductService: this.productService,
-      MaterialService: this.materialService, QuoteService: this.quoteService, InvoiceService: this.invoiceService,
+      MaterialService: this.materialService, ProductionUnitService: this.productionUnitService, QuoteService: this.quoteService, InvoiceService: this.invoiceService,
       DashboardService: this.dashboardService, DiagnosticsService: this.diagnosticsService,
       ...(this.updateService ? { UpdateService: this.updateService } : {}),
       ...(this.whatsNewService ? { WhatsNewService: this.whatsNewService } : {}),

@@ -8,6 +8,7 @@ export const IPC_ALLOWLIST: Readonly<Record<string, readonly string[]>> = {
   CustomerService: ['search', 'create', 'update', 'deactivate', 'reactivate', 'history'],
   ProductService: ['search', 'create', 'update', 'deactivate', 'reactivate', 'getMaterials', 'setMaterials'],
   MaterialService: ['search', 'create', 'update', 'deactivate', 'reactivate'],
+  ProductionUnitService: ['list', 'add', 'rename', 'remove'],
   QuoteService: ['calculate', 'createDraft', 'updateDraft', 'issue', 'changeStatus', 'get', 'search'],
   InvoiceService: ['convertFromQuote', 'get', 'search', 'changeStatus', 'recordPayment'],
   DashboardService: ['load'],

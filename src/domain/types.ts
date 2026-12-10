@@ -53,6 +53,8 @@ export type InvoiceStatus = 'DRAFT' | 'ISSUED' | 'PAID' | 'PARTIALLY_PAID' | 'OV
 export interface Quote {
   id: number; quoteNumber: string; customerId: number | null; quoteDate: string; expiryDate: string | null;
   status: QuoteStatus; subject: string; productionValue: string; productionUnit: string;
+  /** The day the job was moved to In production (ticket #199); null until then, and for jobs started before this was recorded. */
+  startedAt: string | null;
   discountType: DiscountType; discountValue: string; discountAmount: string; subtotal: string; finalTotal: string;
   currencyCode: string; notes: string; terms: string;
   customerSnapshot: CustomerSnapshot | null; sellerSnapshot: SellerSettings | null;
