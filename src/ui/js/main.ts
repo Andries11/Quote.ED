@@ -4,6 +4,8 @@ import { Notifier } from './core/Notifier.js';
 import { Tracker } from './core/Tracker.js';
 import { Router } from './core/Router.js';
 import { h } from './core/dom.js';
+import { ThemeButton } from './core/ThemeButton.js';
+import { ThemeStore } from './core/ThemeChoice.js';
 import { DashboardView } from './views/DashboardView.js';
 import { CustomersView } from './views/CustomersView.js';
 import { ProductsView } from './views/ProductsView.js';
@@ -25,6 +27,7 @@ class App {
   private readonly links = new Map<string, HTMLElement>();
 
   start(): void {
+    document.getElementById('topbar')!.append(new ThemeButton(document.documentElement, new ThemeStore(localStorage)).element());   // Light / Dark / System (#197)
     const router = new Router(document.getElementById('view')!, key => this.highlight(key));
     const ctx = { services: new Services(new ApiClient()), notify: new Notifier(document.getElementById('toasts')!), router };
     router.bind(ctx);
