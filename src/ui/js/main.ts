@@ -27,7 +27,7 @@ class App {
   private readonly links = new Map<string, HTMLElement>();
 
   start(): void {
-    document.getElementById('topbar')!.append(new ThemeButton(document.documentElement, new ThemeStore(localStorage)).element());   // Light / Dark / System (#197)
+    document.getElementById('topbar')!.append(new ThemeButton(document.documentElement, ThemeStore.lazy(() => localStorage)).element());   // Light / Dark / System (#197)
     const router = new Router(document.getElementById('view')!, key => this.highlight(key));
     const ctx = { services: new Services(new ApiClient()), notify: new Notifier(document.getElementById('toasts')!), router };
     router.bind(ctx);
