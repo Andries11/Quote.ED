@@ -1,5 +1,5 @@
 import { ApiClient } from './ApiClient.js';
-import type { LogRow, LogSummary, StorageSummary, Customer, Dashboard, Invoice, Material, Product, ProductMaterial, Quote, Settings, Totals, UpdateStatus, WhatsNew } from '../types.js';
+import type { ProductionUnit, LogRow, LogSummary, StorageSummary, Customer, Dashboard, Invoice, Material, Product, ProductMaterial, Quote, Settings, Totals, UpdateStatus, WhatsNew } from '../types.js';
 
 export type QuoteInputDto = {
   customerId: number | null; quoteDate: string; expiryDate: string | null; subject: string; productionValue: string; productionUnit: string;
@@ -36,6 +36,12 @@ export class Services {
     create: (m: Partial<Material>) => this.c<Material>('MaterialService', 'create', m),
     update: (id: number, m: Partial<Material>) => this.c<Material>('MaterialService', 'update', id, m),
     setActive: (id: number, active: boolean) => this.c<void>('MaterialService', active ? 'reactivate' : 'deactivate', id),
+  };
+  productionUnits = {
+    list: () => this.c<ProductionUnit[]>('ProductionUnitService', 'list'),
+    add: (name: string) => this.c<ProductionUnit>('ProductionUnitService', 'add', name),
+    rename: (id: number, name: string) => this.c<ProductionUnit>('ProductionUnitService', 'rename', id, name),
+    remove: (id: number) => this.c<void>('ProductionUnitService', 'remove', id),
   };
   quotes = {
     calculate: (i: Pick<QuoteInputDto, 'items' | 'discountType' | 'discountValue'>) => this.c<Totals>('QuoteService', 'calculate', i),

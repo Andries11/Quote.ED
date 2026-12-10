@@ -43,8 +43,8 @@ export class QuoteBuilderView extends View {
    * @param root the element to build the page in
    */
   async render(root: HTMLElement): Promise<void> {
-    const [settings, products, customers, existing] = await Promise.all([
-      this.s.settings.load(), this.s.products.search(''), this.s.customers.search('', true), this.quoteId ? this.s.quotes.get(this.quoteId) : Promise.resolve(null),
+    const [settings, products, customers, existing, productionUnits] = await Promise.all([
+      this.s.settings.load(), this.s.products.search(''), this.s.customers.search('', true), this.quoteId ? this.s.quotes.get(this.quoteId) : Promise.resolve(null), this.s.productionUnits.list(),
     ]);
     this.settings = settings; this.products = products;
     if (existing && existing.status !== 'DRAFT') { this.ctx.notify.error('Only draft quotes can be edited.'); this.ctx.router.go(`/quotes/${existing.id}`); return; }
@@ -62,6 +62,8 @@ export class QuoteBuilderView extends View {
       this.f[key] = el; el.id = `qb-${key}`;
       return h('div', { class: `field${wide ? ' field-wide' : ''}` }, h('label', { for: el.id }, label), el);
     };
+    // The list is managed in Settings. A unit the draft already holds is kept as a choice, so opening an old draft never blanks it.
+    const unitChoices = [...new Set([...productionUnits.map(u => u.name), ...(q?.productionUnit ? [q.productionUnit] : [])])];
     const input = (type: string, value: string, extra: Record<string, string> = {}) => h('input', { type, value, ...extra, oninput: this.recalc });
 
     root.append(
@@ -71,8 +73,8 @@ export class QuoteBuilderView extends View {
         field('subject', 'Subject', input('text', q?.subject ?? '', { placeholder: 'e.g. Saddle bags for the spring range' })),
         field('quoteDate', 'Quote date', input('date', q?.quoteDate ?? date)),
         field('expiryDate', 'Valid until (optional)', input('date', q ? (q.expiryDate ?? '') : this.defaultExpiry(date))),
-        field('productionValue', 'Expected production time *', input('text', q?.productionValue ?? '', { placeholder: 'e.g. 3' })),
-        field('productionUnit', 'Production unit *', input('text', q?.productionUnit ?? '', { placeholder: 'days / weeks' })))),
+        field('productionValue', 'Expected production time *', input('number', q?.productionValue ?? '', { placeholder: 'e.g. 3', min: '1', step: '1' })),
+        field('productionUnit', 'Production unit *', this.selectField([['', 'Choose unit…'], ...unitChoices.map((n): [string, string] => [n, n])], q?.productionUnit ?? '')))),
       h('section', { class: 'panel' }, h('h2', {}, 'Items'),
         h('datalist', { id: 'product-list' }, ...this.products.map(p => h('option', { value: p.name }))),
         h('div', { class: 'item-head' }, h('span', {}, 'Item'), h('span', {}, 'Description'), h('span', {}, 'Qty'), h('span', {}, 'Unit'), h('span', {}, 'Price per unit'), h('span', { class: 'num' }, 'Amount'), h('span', {})),
