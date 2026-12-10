@@ -52,23 +52,23 @@ export class ProductionUnitRepository extends BaseRepository {
   remove(id: number): void { this.db.prepare('DELETE FROM production_unit WHERE id = ?').run(id); }
 
   /**
-   * Counts what still uses a unit.
+   * Counts what still uses a unit. Capitals and stray spaces are ignored, the same way the list itself ignores them (ticket #207).
    * @param name the unit's name
    * @returns how many products and draft quotes use it
    */
   usage(name: string): UnitUse {
-    const products = (this.db.prepare('SELECT COUNT(*) AS n FROM product WHERE defaultProductionUnit = ?').get(name) as { n: number }).n;
-    const draftQuotes = (this.db.prepare("SELECT COUNT(*) AS n FROM quote WHERE status = 'DRAFT' AND productionUnit = ?").get(name) as { n: number }).n;
+    const products = (this.db.prepare('SELECT COUNT(*) AS n FROM product WHERE TRIM(defaultProductionUnit) = ? COLLATE NOCASE').get(name) as { n: number }).n;
+    const draftQuotes = (this.db.prepare("SELECT COUNT(*) AS n FROM quote WHERE status = 'DRAFT' AND TRIM(productionUnit) = ? COLLATE NOCASE").get(name) as { n: number }).n;
     return { products, draftQuotes };
   }
 
   /**
-   * Moves every product and draft quote from one name to another. Issued and later quotes are left exactly as they were issued.
+   * Moves every product and draft quote from one name to another (capitals and stray spaces in the old value are ignored, ticket #207). Issued and later quotes are left exactly as they were issued.
    * @param from the old name
    * @param to the new name
    */
   moveUsers(from: string, to: string): void {
-    this.db.prepare('UPDATE product SET defaultProductionUnit = ? WHERE defaultProductionUnit = ?').run(to, from);
-    this.db.prepare("UPDATE quote SET productionUnit = ? WHERE status = 'DRAFT' AND productionUnit = ?").run(to, from);
+    this.db.prepare('UPDATE product SET defaultProductionUnit = ? WHERE TRIM(defaultProductionUnit) = ? COLLATE NOCASE').run(to, from);
+    this.db.prepare("UPDATE quote SET productionUnit = ? WHERE status = 'DRAFT' AND TRIM(productionUnit) = ? COLLATE NOCASE").run(to, from);
   }
 }
