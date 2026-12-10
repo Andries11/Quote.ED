@@ -81,7 +81,8 @@
     },
     "app-builder-lib": {
       "minimatch": "11.0.9"
-    }
+    },
+    "tar": "8.1.0"
   },
   "engines": {
     "node": ">=26"
