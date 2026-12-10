@@ -4,6 +4,8 @@ import { Notifier } from './core/Notifier.js';
 import { Tracker } from './core/Tracker.js';
 import { Router } from './core/Router.js';
 import { h } from './core/dom.js';
+import { ThemeButton } from './core/ThemeButton.js';
+import { ThemeStore } from './core/ThemeChoice.js';
 import { DashboardView } from './views/DashboardView.js';
 import { CustomersView } from './views/CustomersView.js';
 import { ProductsView } from './views/ProductsView.js';
@@ -11,6 +13,7 @@ import { MaterialsView } from './views/MaterialsView.js';
 import { QuotesView } from './views/QuotesView.js';
 import { QuoteBuilderView } from './views/QuoteBuilderView.js';
 import { QuoteDetailView } from './views/QuoteDetailView.js';
+import { JobCardsView } from './views/JobCardsView.js';
 import { InvoicesView } from './views/InvoicesView.js';
 import { InvoiceDetailView } from './views/InvoiceDetailView.js';
 import { SettingsView } from './views/SettingsView.js';
@@ -24,6 +27,7 @@ class App {
   private readonly links = new Map<string, HTMLElement>();
 
   start(): void {
+    document.getElementById('topbar')!.append(new ThemeButton(document.documentElement, new ThemeStore(localStorage)).element());   // Light / Dark / System (#197)
     const router = new Router(document.getElementById('view')!, key => this.highlight(key));
     const ctx = { services: new Services(new ApiClient()), notify: new Notifier(document.getElementById('toasts')!), router };
     router.bind(ctx);
@@ -34,6 +38,7 @@ class App {
       .add('/quotes/new', 'quotes', c => new QuoteBuilderView(c))
       .add('/quotes/:id/edit', 'quotes', (c, [id]) => new QuoteBuilderView(c, Number(id)))
       .add('/quotes/:id', 'quotes', (c, [id]) => new QuoteDetailView(c, Number(id)))
+      .add('/jobs', 'jobs', c => new JobCardsView(c))
       .add('/invoices', 'invoices', c => new InvoicesView(c))
       .add('/invoices/:id', 'invoices', (c, [id]) => new InvoiceDetailView(c, Number(id)))
       .add('/customers', 'customers', c => new CustomersView(c))
@@ -48,7 +53,7 @@ class App {
   }
 
   private buildNav(): void {
-    const items: [string, string, string][] = [['dashboard', '/dashboard', 'Dashboard'], ['quotes', '/quotes', 'Quotes'], ['invoices', '/invoices', 'Invoices'], ['customers', '/customers', 'Customers'],
+    const items: [string, string, string][] = [['dashboard', '/dashboard', 'Dashboard'], ['quotes', '/quotes', 'Quotes'], ['jobs', '/jobs', 'Job cards'], ['invoices', '/invoices', 'Invoices'], ['customers', '/customers', 'Customers'],
       ['products', '/products', 'Products'], ['materials', '/materials', 'Materials'], ['settings', '/settings', 'Business settings'], ['backup', '/backup', 'Backup & restore'], ['help', '/help', 'Help']];
     for (const [key, path, label] of items) {
       const a = h('a', { href: `#${path}` }, label);

@@ -12,7 +12,7 @@ export interface ProductMaterial { materialId: number; quantityRequired: string;
 export interface DocItem { productId: number | null; productNameSnapshot: string; descriptionSnapshot: string; unitLabelSnapshot: string; quantity: string; unitPrice: string; lineTotal: string }
 export interface Quote {
   id: number; quoteNumber: string; customerId: number | null; quoteDate: string; expiryDate: string | null; status: string; subject: string;
-  productionValue: string; productionUnit: string; discountType: DiscountType; discountValue: string; discountAmount: string;
+  productionValue: string; productionUnit: string; startedAt: string | null; discountType: DiscountType; discountValue: string; discountAmount: string;
   subtotal: string; finalTotal: string; currencyCode: string; notes: string; terms: string; customerSnapshot: { name: string; companyName: string } | null; items: DocItem[];
 }
 export interface Invoice {
@@ -31,3 +31,6 @@ export interface LogRow { t: string; level: string; message: string; detail: str
 /** Disk use shown on the Diagnostics screen (sizes and plain warnings only). */
 export interface StorageSummary { databaseBytes: number; logsBytes: number; backupsBytes: number | null; warnings: string[] }
 export interface LogSummary { files: number; bytes: number; errors: number; lastErrorAt: string | null }
+
+/** One entry of the master list of production units, managed in Settings. */
+export interface ProductionUnit { id: number; name: string }

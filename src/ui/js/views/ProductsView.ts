@@ -7,10 +7,13 @@ import type { Product } from '../types.js';
 export class ProductsView extends MasterDataView<Product> {
   readonly title = 'Products';
   protected readonly noun = 'product';
+  /** The names in the master list of units (Settings); refreshed every time the list is loaded, and read by the unit drop-down when a form opens. */
+  private readonly unitNames: string[] = [];
   protected readonly fields: FieldDef[] = [
     { key: 'name', label: 'Name', required: true }, { key: 'unitLabel', label: 'Unit label', placeholder: 'each, pair, m…' },
     { key: 'defaultUnitPrice', label: 'Default unit price', type: 'number', step: '0.01' },
-    { key: 'defaultProductionValue', label: 'Production time', placeholder: 'e.g. 14' }, { key: 'defaultProductionUnit', label: 'Production unit', placeholder: 'days, weeks…' },
+    { key: 'defaultProductionValue', label: 'Production time', type: 'number', step: '1', min: '1', placeholder: 'e.g. 14' },
+    { key: 'defaultProductionUnit', label: 'Production unit', type: 'select', options: this.unitNames, placeholder: 'Choose unit…' },
     { key: 'description', label: 'Description', type: 'textarea', wide: true },
   ];
   protected readonly columns: Column<Product>[] = [
@@ -19,7 +22,11 @@ export class ProductsView extends MasterDataView<Product> {
     { header: 'Production', cell: p => [p.defaultProductionValue, p.defaultProductionUnit].filter(Boolean).join(' ') },
   ];
   protected override blank() { return { unitLabel: 'each', defaultUnitPrice: '0.00' }; }
-  protected load(q: string, all: boolean) { return this.s.products.search(q, all); }
+  protected async load(q: string, all: boolean) {
+    const [items, units] = await Promise.all([this.s.products.search(q, all), this.s.productionUnits.list()]);
+    this.unitNames.splice(0, this.unitNames.length, ...units.map(u => u.name));
+    return items;
+  }
   protected create(v: Record<string, unknown>) { return this.s.products.create(v); }
   protected update(id: number, v: Record<string, unknown>) { return this.s.products.update(id, v); }
   protected setActive(id: number, a: boolean) { return this.s.products.setActive(id, a); }
