@@ -60,6 +60,16 @@ export class ThemeStore {
   /** @param store where to keep the choice (the window's localStorage in the app) */
   constructor(private readonly store: KeyValueStore) {}
 
+  /**
+   * Builds a store that looks the storage up only when it is used, inside the same guard as load and save.
+   * Needed because reading the browser's `localStorage` global can itself throw when storage is blocked (ticket #205).
+   * @param get returns the storage, for example `() => localStorage`; it may throw
+   * @returns a store that falls back to "system" instead of ever throwing
+   */
+  static lazy(get: () => KeyValueStore): ThemeStore {
+    return new ThemeStore({ getItem: key => get().getItem(key), setItem: (key, value) => get().setItem(key, value) });
+  }
+
   /** @returns the saved choice, or "system" when nothing valid is saved or the store cannot be read */
   load(): ThemeChoice {
     try { return ThemeChoices.parse(this.store.getItem(ThemeStore.KEY)); } catch { return 'system'; }
