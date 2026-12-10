@@ -64,6 +64,7 @@ describe('R3 the calls the screens really make', () => {
     ['QuoteService', 'calculate', [{ items: [], discountType: 'NONE', discountValue: '0' }]], ['QuoteService', 'createDraft', [{ customerId: null, items: [] }]],
     ['QuoteService', 'updateDraft', [4, {}]], ['QuoteService', 'issue', [4]], ['QuoteService', 'changeStatus', [4, 'ACCEPTED']], ['QuoteService', 'get', [4]], ['QuoteService', 'search', ['', undefined]], ['QuoteService', 'search', ['x', 'DRAFT']],
     ['InvoiceService', 'convertFromQuote', [4]], ['InvoiceService', 'get', [1]], ['InvoiceService', 'search', ['', 'PAID']], ['InvoiceService', 'changeStatus', [1, 'ISSUED']], ['InvoiceService', 'recordPayment', [1, '100.50']],
+    ['ProductionUnitService', 'list', []], ['ProductionUnitService', 'add', ['weeks']], ['ProductionUnitService', 'rename', [1, 'working days']], ['ProductionUnitService', 'remove', [1]],
     ['SettingsService', 'load', []], ['SettingsService', 'update', [{ businessName: 'X' }]], ['DashboardService', 'load', []],
     ['UpdateService', 'status', []], ['UpdateService', 'checkNow', []], ['UpdateService', 'setEnabled', [true]],
     ['WhatsNewService', 'pending', []], ['WhatsNewService', 'acknowledge', []],

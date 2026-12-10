@@ -29,6 +29,11 @@ export const FIGURES = [
     { sel: 'h1' }, { sel: 'button:has-text("Mark accepted")' }, { sel: 'button:has-text("Mark rejected")' }, { sel: 'button:has-text("Mark expired")' },
     { sel: 'button:has-text("Preview PDF")' }, { sel: 'button:has-text("Download PDF")' }, { sel: 'table' },
   ] },
+  { id: 'jobs', route: '/jobs', covers: ['/jobs'], size: [1200, 1500], marks: [
+    { sel: '.board-col', nth: 0 }, { sel: '.board-col', nth: 1 }, { sel: '.board-col', nth: 2 },
+    { sel: '.job-card h3', nth: 0 }, { sel: '.job-card .job-facts', nth: 0 }, { sel: '.job-price', nth: 0 }, { sel: '.job-card button:has-text("Start production")', nth: 0 },
+    { sel: '.job-card button:has-text("Preview invoice")', nth: 0 },
+  ] },
   { id: 'invoices', route: '/invoices', covers: ['/invoices'], size: [1200, 700], marks: [
     { sel: 'input[aria-label="Search invoices"]' }, { sel: 'select[aria-label="Filter by status"]' }, { sel: 'thead' }, { sel: row(3) }, { sel: row(3, ' .badge') }, { sel: row(3, ' td.num:last-child') },
   ] },

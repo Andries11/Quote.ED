@@ -60,3 +60,9 @@ electron-updater can only cancel a download that was started with its own `Cance
 
 ## Dark mode (ticket #197, owner request)
 A button in a top bar at the top right cycles System, Light, Dark. System follows the Windows setting; Light and Dark are fixed. The choice is kept in the window's own `localStorage` (`quoted-theme`), so there is no IPC channel, database change or network use; if storage is blocked the app starts on System. Every colour in `src/ui/css/app.css` is a variable with a light and a dark set; `tests/themeCss.test.ts` fails on any hard-coded colour or any text pair below 4.5:1 contrast. Quote and invoice PDFs stay light: they are documents for customers. Choice is per PC, not per business, so a restored backup does not change it.
+
+## Production units are one master list (ticket #174, owner decision)
+- Production time is a whole number from 1 to 999. The production unit is NEVER typed: quotes and products pick from one master list of units, managed in Settings > Production units (add, rename, remove). It starts with days, weeks and months, plus any unit already used by existing data (the migration copies them in so nothing is orphaned).
+- Renaming a unit updates products and draft quotes. Quotes already issued keep the text they were issued with (like their customer details).
+- A unit cannot be removed while a product or a draft quote uses it; the message says what uses it. Issued quotes do not block a removal.
+- The unit on the quote ITEM lines (each, pair, hour...) is a separate thing and keeps its own "Add unit..." drop-down; it is not part of this list.

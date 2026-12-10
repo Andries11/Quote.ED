@@ -6,9 +6,11 @@ import { SettingsRepository } from '../repositories/SettingsRepository';
 import { SequenceRepository } from '../repositories/SequenceRepository';
 import { QuoteCalculator } from '../domain/QuoteCalculator';
 import { StatusRules } from '../domain/StatusRules';
-import { addDays } from '../domain/Clock';
+import { addDays, type Clock } from '../domain/Clock';
 import { NotFoundError, ValidationError } from '../domain/errors';
 import { Validators } from './Validators';
+import { ProductionRules } from './ProductionRules';
+import type { ProductionUnitRepository } from '../repositories/ProductionUnitRepository';
 import type { CustomerSnapshot, ItemInput, Quote, QuoteInput, QuoteStatus, Totals } from '../domain/types';
 
 export class QuoteService {
@@ -20,6 +22,8 @@ export class QuoteService {
     private readonly settings: SettingsRepository,
     private readonly sequences: SequenceRepository,
     private readonly calculator: QuoteCalculator,
+    private readonly units: ProductionUnitRepository,
+    private readonly clock: Clock,
   ) {}
 
   /** Live totals for the builder. The same code path is re-run on every save (NFR-04). */
@@ -80,7 +84,7 @@ export class QuoteService {
     if (to === 'INVOICED') throw new ValidationError('A quote becomes INVOICED only by converting it to an invoice.');
     const q = this.get(id);
     StatusRules.assertQuoteTransition(q.status, to);
-    this.quotes.setStatus(id, to);
+    this.quotes.setStatus(id, to, to === 'IN_PRODUCTION' ? this.clock.today() : undefined);   // the day it is started is its start date (#199)
     return this.get(id);
   }
 
@@ -116,7 +120,7 @@ export class QuoteService {
       items,
       header: {
         customerId: input.customerId, quoteDate, expiryDate: expiry, subject: (input.subject ?? '').trim(),
-        productionValue: (input.productionValue ?? '').trim(), productionUnit: (input.productionUnit ?? '').trim(),
+        productionValue: ProductionRules.time(input.productionValue), productionUnit: ProductionRules.unit(this.units, input.productionUnit),
         discountType: input.discountType, discountValue: input.discountType === 'NONE' ? '0.00' : Validators.amount(input.discountValue, 'Discount'),
         discountAmount: totals.discountAmount, subtotal: totals.subtotal, finalTotal: totals.finalTotal, currencyCode: currency,
         notes: input.notes ?? defaultNotes, terms: input.terms ?? defaultTerms,

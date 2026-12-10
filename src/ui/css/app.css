@@ -132,3 +132,30 @@ input, select, textarea { font: inherit; padding: 8px 10px; border: 1px solid va
 /* Diagnostics (#97) */
 .diagnostics .table-wrap { max-height: 260px; overflow: auto; }
 .diagnostics .log-error td { color: var(--danger); }
+
+/* Settings: the master list of production units (#174) */
+.unit-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.unit-row { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.unit-row .unit-name { flex: 1; }
+
+/* Job cards board (#199). Only existing colour variables, so dark mode follows. */
+.board { display: grid; grid-template-columns: repeat(3, minmax(240px, 1fr)); gap: 14px; align-items: start; }
+.board-col { border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-height: 160px; }
+.board-col h2 { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.board-col.drop-ok { outline: 3px dashed var(--focus); outline-offset: 2px; }
+.board-count { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); }
+.board-empty { text-align: center; padding: 18px 0; }
+.job-card { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+.job-card { cursor: pointer; }
+.job-card.dragging { opacity: .5; }
+.job-card h3 { margin: 0 0 8px; font-size: 15px; word-break: break-word; }
+.job-card h3 a { color: inherit; text-decoration: none; } .job-card h3 a:hover { text-decoration: underline; }
+.job-facts { margin: 0; display: grid; gap: 3px; }
+.job-row { display: grid; grid-template-columns: 78px 1fr; gap: 8px; font-size: 13px; }
+.job-row dt { color: var(--muted); } .job-row dd { margin: 0; word-break: break-word; }
+.job-note { margin: 8px 0 0; font-size: 13px; }
+.job-price { margin: 10px 0 0; font-weight: 700; font-size: 16px; text-align: right; }
+.job-card .btn { margin-top: 8px; }
+.job-invoice-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; } .job-invoice-actions .btn { margin-top: 0; }
+.board-more { font-size: 13px; text-align: center; }
+.job-move-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; } .job-move-actions .btn { margin-top: 0; }
