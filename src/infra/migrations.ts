@@ -96,6 +96,38 @@ CREATE TABLE invoice_item (
 );
 `,
   },
+  {
+    version: 2,
+    name: 'database refuses unknown status and discount type values (ticket #175)',
+    // Triggers, not CHECK constraints: SQLite cannot add a CHECK to an existing table without rebuilding it, and a rebuild risks customer data.
+    // Triggers only look at NEW writes, so a row that already holds an odd value is kept as it is.
+    sql: `
+CREATE TRIGGER quote_status_insert BEFORE INSERT ON quote
+WHEN NEW.status NOT IN ('DRAFT','ISSUED','ACCEPTED','REJECTED','EXPIRED','IN_PRODUCTION','COMPLETED','INVOICED')
+BEGIN SELECT RAISE(ABORT, 'Unknown quote status'); END;
+CREATE TRIGGER quote_status_update BEFORE UPDATE OF status ON quote
+WHEN NEW.status NOT IN ('DRAFT','ISSUED','ACCEPTED','REJECTED','EXPIRED','IN_PRODUCTION','COMPLETED','INVOICED')
+BEGIN SELECT RAISE(ABORT, 'Unknown quote status'); END;
+CREATE TRIGGER invoice_status_insert BEFORE INSERT ON invoice
+WHEN NEW.status NOT IN ('DRAFT','ISSUED','PAID','PARTIALLY_PAID','OVERDUE','CANCELLED')
+BEGIN SELECT RAISE(ABORT, 'Unknown invoice status'); END;
+CREATE TRIGGER invoice_status_update BEFORE UPDATE OF status ON invoice
+WHEN NEW.status NOT IN ('DRAFT','ISSUED','PAID','PARTIALLY_PAID','OVERDUE','CANCELLED')
+BEGIN SELECT RAISE(ABORT, 'Unknown invoice status'); END;
+CREATE TRIGGER quote_discount_insert BEFORE INSERT ON quote
+WHEN NEW.discountType NOT IN ('NONE','FIXED','PERCENT')
+BEGIN SELECT RAISE(ABORT, 'Unknown discount type'); END;
+CREATE TRIGGER quote_discount_update BEFORE UPDATE OF discountType ON quote
+WHEN NEW.discountType NOT IN ('NONE','FIXED','PERCENT')
+BEGIN SELECT RAISE(ABORT, 'Unknown discount type'); END;
+CREATE TRIGGER invoice_discount_insert BEFORE INSERT ON invoice
+WHEN NEW.discountType NOT IN ('NONE','FIXED','PERCENT')
+BEGIN SELECT RAISE(ABORT, 'Unknown discount type'); END;
+CREATE TRIGGER invoice_discount_update BEFORE UPDATE OF discountType ON invoice
+WHEN NEW.discountType NOT IN ('NONE','FIXED','PERCENT')
+BEGIN SELECT RAISE(ABORT, 'Unknown discount type'); END;
+`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
