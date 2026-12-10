@@ -98,3 +98,8 @@ input, select, textarea { font: inherit; padding: 8px 10px; border: 1px solid #c
 /* Diagnostics (#97) */
 .diagnostics .table-wrap { max-height: 260px; overflow: auto; }
 .diagnostics .log-error td { color: var(--danger, #b3261e); }
+
+/* Settings: the master list of production units (#174) */
+.unit-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.unit-row { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line, #ddd); }
+.unit-row .unit-name { flex: 1; }

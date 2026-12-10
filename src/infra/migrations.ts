@@ -138,6 +138,17 @@ CREATE INDEX idx_quote_item_quote ON quote_item(quoteId, position);
 CREATE INDEX idx_invoice_item_invoice ON invoice_item(invoiceId, position);
 `,
   },
+  {
+    version: 4,
+    name: 'one master list of production units (ticket #174)',
+    // Units already in use (including odd free-text ones) are copied into the list, so no old quote or product is left pointing at a unit that is not in it.
+    sql: `
+CREATE TABLE production_unit (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE COLLATE NOCASE);
+INSERT INTO production_unit (name) VALUES ('days'), ('weeks'), ('months');
+INSERT OR IGNORE INTO production_unit (name)
+  SELECT TRIM(unit) FROM (SELECT defaultProductionUnit AS unit FROM product UNION SELECT productionUnit AS unit FROM quote) WHERE TRIM(unit) <> '';
+`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

@@ -31,3 +31,6 @@ export interface LogRow { t: string; level: string; message: string; detail: str
 /** Disk use shown on the Diagnostics screen (sizes and plain warnings only). */
 export interface StorageSummary { databaseBytes: number; logsBytes: number; backupsBytes: number | null; warnings: string[] }
 export interface LogSummary { files: number; bytes: number; errors: number; lastErrorAt: string | null }
+
+/** One entry of the master list of production units, managed in Settings. */
+export interface ProductionUnit { id: number; name: string }

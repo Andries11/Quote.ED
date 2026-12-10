@@ -25,7 +25,7 @@ export default async function (t) {
     await win.fill('.modal input[name=name]', 'Leather Belt');
     await win.fill('.modal input[name=defaultUnitPrice]', '450');
     await win.fill('.modal input[name=defaultProductionValue]', '14');
-    await win.fill('.modal input[name=defaultProductionUnit]', 'days');
+    await win.selectOption('.modal select[name=defaultProductionUnit]', 'days');
     await win.fill('.modal textarea[name=description]', 'Full-grain, hand stitched');
     await win.click('.modal button:has-text("Save")');
     await win.waitForSelector('td:has-text("Leather Belt")');
