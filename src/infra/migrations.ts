@@ -128,6 +128,16 @@ WHEN NEW.discountType NOT IN ('NONE','FIXED','PERCENT')
 BEGIN SELECT RAISE(ABORT, 'Unknown discount type'); END;
 `,
   },
+  {
+    version: 3,
+    name: 'indexes for the lookups by customer, quote and invoice (ticket #176)',
+    sql: `
+CREATE INDEX idx_quote_customer ON quote(customerId);
+CREATE INDEX idx_invoice_customer ON invoice(customerId);
+CREATE INDEX idx_quote_item_quote ON quote_item(quoteId, position);
+CREATE INDEX idx_invoice_item_invoice ON invoice_item(invoiceId, position);
+`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

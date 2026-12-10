@@ -1,5 +1,6 @@
 {
   "_note": "SHA-256 of each RELEASED migration's sql (version 1 taken from master at v0.3.0). A released migration must never change. A NEW migration needs its checksum added here in the same PR, which makes appending a deliberate act. See docs/DATABASE-CHANGES.md.",
   "1": "875a3b95d46019841bca110d829adb4d4ff180e8a19256f9ea4429062c5cfc64",
-  "2": "13ae779d015eb34c3fb775fd74f14889d2653bf77cffb312643d75d0e337ed4b"
+  "2": "13ae779d015eb34c3fb775fd74f14889d2653bf77cffb312643d75d0e337ed4b",
+  "3": "beb4d1b8d51559dc9bb46df9fcb6711e45ea9b67579b094e92d631c6d20b260e"
 }
