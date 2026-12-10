@@ -1,12 +1,14 @@
 import { h } from './dom.js';
 
 export interface FieldDef {
-  key: string; label: string; type?: 'text' | 'email' | 'number' | 'textarea' | 'date'; required?: boolean; placeholder?: string; wide?: boolean; step?: string;
+  key: string; label: string; type?: 'text' | 'email' | 'number' | 'textarea' | 'date' | 'select'; required?: boolean; placeholder?: string; wide?: boolean; step?: string; min?: string;
+  /** For type 'select': the choices. Read when the form opens, so the caller can refresh the same array. */
+  options?: readonly string[];
 }
 
 /** Renders labelled inputs from definitions and reads the values back. Used by every master-data form. */
 export class FormBuilder {
-  private readonly inputs = new Map<string, HTMLInputElement | HTMLTextAreaElement>();
+  private readonly inputs = new Map<string, HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>();
   readonly element: HTMLElement;
 
   constructor(private readonly fields: FieldDef[], values: Record<string, unknown> = {}) {
@@ -14,9 +16,13 @@ export class FormBuilder {
     for (const f of this.fields) {
       const id = `f-${f.key}-${Math.random().toString(36).slice(2, 7)}`;
       const common = { id, name: f.key, placeholder: f.placeholder, required: f.required, value: String(values[f.key] ?? '') };
+      const current = String(values[f.key] ?? '');
+      const choices = f.type === 'select' ? [...new Set([...(f.options ?? []), ...(current && !(f.options ?? []).includes(current) ? [current] : [])])] : [];
       const input = f.type === 'textarea'
-        ? h('textarea', { ...common, rows: 3 }, String(values[f.key] ?? ''))
-        : h('input', { ...common, type: f.type ?? 'text', step: f.step });
+        ? h('textarea', { ...common, rows: 3 }, current)
+        : f.type === 'select'
+          ? h('select', { id, name: f.key, required: f.required }, h('option', { value: '' }, f.placeholder ?? 'Choose…'), ...choices.map(c => h('option', { value: c, selected: c === current }, c)))
+          : h('input', { ...common, type: f.type ?? 'text', step: f.step, min: f.min });
       this.inputs.set(f.key, input);
       this.element.append(h('div', { class: `field${f.wide ? ' field-wide' : ''}` }, h('label', { for: id }, f.label + (f.required ? ' *' : '')), input));
     }

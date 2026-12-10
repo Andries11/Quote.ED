@@ -6,7 +6,7 @@ export type Result<T = unknown> = { ok: true; value: T } | { ok: false; message:
 export class UiError extends Error {}
 
 /** Methods that only read; not worth a line in the activity trail. */
-const READ_ONLY = new Set(['search', 'get', 'load', 'calculate', 'status', 'pending', 'history', 'getMaterials', 'recent', 'summary']);
+const READ_ONLY = new Set(['search', 'get', 'load', 'calculate', 'status', 'pending', 'history', 'getMaterials', 'recent', 'summary', 'list']);
 
 /** The only class that talks to the preload bridge. Everything else uses typed calls from here. */
 export class ApiClient {

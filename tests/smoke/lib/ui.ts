@@ -30,7 +30,7 @@ export async function createProduct(win: Page, name: string, price = '450', prod
   await win.fill('.modal input[name=name]', name);
   await win.fill('.modal input[name=defaultUnitPrice]', price);
   await win.fill('.modal input[name=defaultProductionValue]', productionValue);
-  await win.fill('.modal input[name=defaultProductionUnit]', 'days');
+  await win.selectOption('.modal select[name=defaultProductionUnit]', 'days');
   await win.fill('.modal textarea[name=description]', 'Smoke test item');
   await saveInModal(win);
   await win.waitForSelector(`td:has-text("${name}")`);
@@ -47,7 +47,7 @@ export async function fillQuote(win: Page, q: QuoteSpec): Promise<void> {
   await win.fill('.item-row input[aria-label=Item]', q.item);
   await win.fill('.item-row input[aria-label=Quantity]', q.qty);
   // production time and unit are mandatory to issue (#51); the subject is optional
-  if (!await win.inputValue('#qb-productionValue')) { await win.fill('#qb-productionValue', '5'); await win.fill('#qb-productionUnit', 'days'); }
+  if (!await win.inputValue('#qb-productionValue')) { await win.fill('#qb-productionValue', '5'); await win.selectOption('#qb-productionUnit', 'days'); }
   if (q.discountType) { await win.selectOption('#qb-discountType', q.discountType); await win.fill('#qb-discountValue', q.discountValue ?? '0'); }
   await expectVisibleText(win, '.totals-host', q.expectTotal);
 }

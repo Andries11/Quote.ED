@@ -4,10 +4,12 @@ import { Database } from '../infra/Database';
 import { NotFoundError, ValidationError } from '../domain/errors';
 import { Money } from '../domain/Money';
 import { Validators } from './Validators';
+import { ProductionRules } from './ProductionRules';
+import type { ProductionUnitRepository } from '../repositories/ProductionUnitRepository';
 import type { Product, ProductInput, ProductMaterial } from '../domain/types';
 
 export class ProductService {
-  constructor(private readonly repo: ProductRepository, private readonly materials: MaterialRepository, private readonly database: Database) {}
+  constructor(private readonly repo: ProductRepository, private readonly materials: MaterialRepository, private readonly database: Database, private readonly units: ProductionUnitRepository) {}
 
   create(input: ProductInput): Product { return this.repo.create(this.clean(input)); }
   update(id: number, input: ProductInput): Product { this.get(id); this.repo.update(id, this.clean(input)); return this.get(id); }
@@ -40,7 +42,7 @@ export class ProductService {
     return {
       name: Validators.required(i.name, 'Product name'), description: (i.description ?? '').trim(),
       defaultUnitPrice: Validators.amount(i.defaultUnitPrice, 'Unit price'), unitLabel: (i.unitLabel ?? '').trim() || 'each',
-      defaultProductionValue: (i.defaultProductionValue ?? '').trim(), defaultProductionUnit: (i.defaultProductionUnit ?? '').trim(),
+      defaultProductionValue: ProductionRules.time(i.defaultProductionValue), defaultProductionUnit: ProductionRules.unit(this.units, i.defaultProductionUnit),
     };
   }
 }
