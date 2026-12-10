@@ -149,6 +149,16 @@ INSERT OR IGNORE INTO production_unit (name)
   SELECT TRIM(unit) FROM (SELECT defaultProductionUnit AS unit FROM product UNION SELECT productionUnit AS unit FROM quote) WHERE TRIM(unit) <> '';
 `,
   },
+  {
+    version: 5,
+    name: 'the day a job was moved to In production, for the Job cards board (ticket #199)',
+    // One new nullable column. Quotes already In production get their last-update day as the start day (the best the old data knows; it can be a day
+    // out, because updatedAt is in UTC). Accepted, completed and invoiced quotes stay empty: the app never recorded when they were started.
+    sql: `
+ALTER TABLE quote ADD COLUMN startedAt TEXT;
+UPDATE quote SET startedAt = substr(updatedAt, 1, 10) WHERE status = 'IN_PRODUCTION';
+`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

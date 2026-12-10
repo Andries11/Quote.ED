@@ -134,6 +134,24 @@ export default {
       ],
       notes: [{ kind: 'note', text: 'Die knoppies verander. \'n Konsep wys "Edit draft" en "Issue quote". \'n Aanvaarde kwotasie wys "Start production" en "Convert to invoice".' }],
     },
+    jobs: {
+      title: 'Werkkaarte (Job cards)',
+      summary: 'ʼn Bord met jou aanvaarde kwotasies as werke, van "To do" tot "Completed".',
+      marks: [
+        '"To do" (om te doen): aanvaarde kwotasies wat nog nie begin is nie. ʼn Kaart hier het nog geen begindatum of voltooiingsdatum nie.',
+        '"In production" (in produksie): werke wat begin is. ʼn Kaart skuif hierheen as jy "Start production" druk of dit hierheen sleep. Daardie dag word die begindatum.',
+        '"Completed" (voltooi): werke wat klaar is. ʼn Werk bly hier nadat sy faktuur gemaak is, sodat jy die faktuur steeds kan oopmaak.',
+        'Die werk: die kwotasienommer en die onderwerp. Klik oral op ʼn kaart om die hele kwotasie met al sy besonderhede oop te maak.',
+        'Die feite oor die werk: die kliënt, die produk, "Created" (die datum van die kwotasie) en, sodra dit begin is, "Started" en "Finish by".',
+        'Die prys van die werk.',
+        '"Start production": skuif die kaart na die volgende kolom. Op ʼn kaart wat begin is, sê die knoppie "Mark completed". Jy kan die kaart ook na die volgende kolom sleep.',
+        '"Preview invoice" (en "Download invoice PDF" langsaan): op ʼn voltooide werk. "Preview" maak die faktuur in jou PDF-leser oop, waar jy dit kan druk. As die faktuur nog nie gemaak is nie, vra die program eers, want dit gebruik die volgende faktuurnommer en kan nie ongedaan gemaak word nie.',
+      ],
+      notes: [
+        { kind: 'note', text: 'ʼn Kaart skuif een stap op ʼn slag vorentoe: "To do", dan "In production", dan "Completed". Die enigste pad terug is van "In production" na "To do" (die knoppie "Back to To do", of sleep dit). Dan wys dit geen datums nie totdat dit weer begin word, en die nuwe begindag word gebruik. ʼn Voltooide werk kan nie terug nie.' },
+        { kind: 'tip', text: '"Finish by" is die dag waarop jy begin het plus die verwagte produksietyd op die kwotasie (byvoorbeeld 3 weke). As die eenheid op die kwotasie nie "days", "weeks" of "months" is nie, sê die kaart "not worked out".' },
+      ],
+    },
     invoices: {
       title: 'Fakture (Invoices)',
       summary: 'Al jou fakture in een lys, die nuutste eerste.',
