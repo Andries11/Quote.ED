@@ -127,7 +127,7 @@ export class QuoteService {
     const items: NewQuoteItem[] = resolved.map((r, i) => ({
       position: i + 1, productId: r.productId, productNameSnapshot: r.name, descriptionSnapshot: r.description, unitLabelSnapshot: r.unitLabel,
       quantity: r.quantity, unitPrice: r.unitPrice, lineTotal: totals.lineTotals[i],
-      productionValue: r.productionValue, productionUnit: r.productionUnit,
+      productionValue: r.productionValue, productionUnit: r.productionUnit, unitCost: r.unitCost,
     }));
     return {
       items,
@@ -172,7 +172,7 @@ export class QuoteService {
         description: (row.description ?? product?.description ?? '').trim(),
         unitLabel: (row.unitLabel ?? product?.unitLabel ?? 'each').trim(),
         quantity: String(row.quantity).trim(), unitPrice: String(unitPrice).trim(),
-        ...this.lineTime(row, product),
+        ...this.lineTime(row, product), unitCost: product?.defaultUnitCost ?? '',
       };
     });
   }

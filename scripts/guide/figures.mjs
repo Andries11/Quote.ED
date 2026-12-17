@@ -61,15 +61,18 @@ export const FIGURES = [
     { sel: 'button:has-text("New material")' }, { sel: 'input[aria-label="Search materials"]' }, { sel: 'th:has-text("Unit cost")' },
     { sel: 'button:has-text("Edit")', nth: 0 }, { sel: 'button:has-text("Deactivate")', nth: 0 },
   ] },
-  { id: 'settings-top', route: '/settings', covers: ['/settings'], size: [1200, 1700], region: 'auto', marks: [
+  { id: 'finance', route: '/finance', covers: ['/finance'], size: [1200, 600], marks: [
+    { sel: '#fin-from' }, { sel: '#fin-to' }, { sel: '#fin-show' }, { sel: '.cards' },
+  ] },
+  { id: 'settings-top', route: '/settings', covers: ['/settings'], size: [1200, 2800], region: 'auto', marks: [
     { sel: 'input[name=businessName]' }, { sel: 'input[name=contactName]' }, { sel: 'input[name=phone]' }, { sel: 'input[name=email]' },
     { sel: 'input[name=salesPerson]' }, { sel: 'input[name=currencyCode]' }, { sel: 'textarea[name=address]' },
   ] },
-  { id: 'settings-bottom', route: '/settings', covers: [], size: [1200, 1700], region: 'auto', marks: [
+  { id: 'settings-bottom', route: '/settings', covers: [], size: [1200, 2800], region: 'auto', marks: [
     { sel: 'textarea[name=bankingDetails]' }, { sel: 'textarea[name=defaultTerms]' }, { sel: 'textarea[name=defaultNotes]' }, { sel: 'textarea[name=defaultDepositText]' }, { sel: 'input[name=defaultExpiryDays]' },
     { sel: 'input[name=defaultPaymentTerms]' }, { sel: 'button:has-text("Choose logo")' }, { sel: '#update-toggle' }, { sel: 'button:has-text("Check now")' }, { sel: 'button:has-text("Save settings")' },
   ] },
-  { id: 'diagnostics', route: '/settings', covers: [], size: [1200, 1700], region: 'auto', marks: [
+  { id: 'diagnostics', route: '/settings', covers: [], size: [1200, 2800], region: 'auto', marks: [
     { sel: '#diag-info' }, { sel: '#diag-export' }, { sel: 'button:has-text("Open log folder")' }, { sel: 'button:has-text("Clear log")' }, { sel: '#diag-level' }, { sel: '#diag-table' },
   ] },
   { id: 'help', route: '/help', covers: ['/help'], size: [1200, 760], marks: [

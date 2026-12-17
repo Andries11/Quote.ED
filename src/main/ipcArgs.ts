@@ -29,6 +29,7 @@ export const ARG_RULES: Readonly<Record<string, readonly Kind[]>> = {
   'InvoiceService.convertFromQuote': ['id'], 'InvoiceService.get': ['id'], 'InvoiceService.search': ['optText', 'optText'],
   'InvoiceService.changeStatus': ['id', 'text'], 'InvoiceService.recordPayment': ['id', 'text'],
   'DashboardService.load': [],
+  'FinanceService.sales': ['optText', 'optText'],
   'UpdateService.status': [], 'UpdateService.checkNow': [], 'UpdateService.setEnabled': ['any'],      // setEnabled validates its own boolean ("Invalid setting.")
   'WhatsNewService.pending': [], 'WhatsNewService.acknowledge': [],
   'DiagnosticsService.recordEvent': ['any'], 'DiagnosticsService.recent': ['optObject'], 'DiagnosticsService.summary': [], 'DiagnosticsService.clear': [], 'DiagnosticsService.storage': [],

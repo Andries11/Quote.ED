@@ -214,6 +214,16 @@ ALTER TABLE customer ADD COLUMN shippingProvince TEXT NOT NULL DEFAULT '';
 ALTER TABLE customer ADD COLUMN shippingPostalCode TEXT NOT NULL DEFAULT '';
 `,
   },
+  {
+    version: 10,
+    name: 'cost of a product and of each line, for the finance tracker (ticket #255)',
+    // Additive only. An empty cost means "not set": old products and old lines stay as they are and are shown as "cost not recorded".
+    sql: `
+ALTER TABLE product ADD COLUMN defaultUnitCost TEXT NOT NULL DEFAULT '';
+ALTER TABLE quote_item ADD COLUMN unitCost TEXT NOT NULL DEFAULT '';
+ALTER TABLE invoice_item ADD COLUMN unitCost TEXT NOT NULL DEFAULT '';
+`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

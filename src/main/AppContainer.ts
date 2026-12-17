@@ -20,6 +20,8 @@ import { QuoteService } from '../services/QuoteService';
 import { InvoiceService } from '../services/InvoiceService';
 import { PdfService } from '../services/PdfService';
 import { DashboardService } from '../services/DashboardService';
+import { FinanceService } from '../services/FinanceService';
+import { FinanceRepository } from '../repositories/FinanceRepository';
 import { UpdateService, UpdaterPort } from './UpdateService';
 import { WhatsNewService } from './WhatsNewService';
 import type { AppPreferences } from './AppPreferences';
@@ -60,6 +62,7 @@ export class AppContainer {
   readonly invoiceService: InvoiceService;
   readonly pdfService: PdfService;
   readonly dashboardService: DashboardService;
+  readonly financeService: FinanceService;
   readonly backupService: BackupService;
   readonly updateService?: UpdateService;
   readonly whatsNewService?: WhatsNewService;
@@ -90,6 +93,7 @@ export class AppContainer {
     this.invoiceService = new InvoiceService(database, r.quotes, r.invoices, r.sequences, r.settings, calc, clock);
     this.pdfService = new PdfService(r.quotes, r.invoices, r.customers, r.settings);
     this.dashboardService = new DashboardService(r.quotes, r.invoices);
+    this.financeService = new FinanceService(new FinanceRepository(database));
     this.backupService = new BackupService(database, logger);
     const counts = new DiagnosticsRepository(database);
     const storage = new StorageReport({ databaseFile: database.path, logsDir: logger.folder ?? '', backupsDir: platform?.backupsDir ?? null }, DEFAULT_LIMITS);
@@ -108,7 +112,7 @@ export class AppContainer {
     return {
       SettingsService: this.settingsService, CustomerService: this.customerService, ProductService: this.productService,
       MaterialService: this.materialService, ProductionUnitService: this.productionUnitService, QuoteService: this.quoteService, InvoiceService: this.invoiceService,
-      DashboardService: this.dashboardService, DiagnosticsService: this.diagnosticsService,
+      DashboardService: this.dashboardService, FinanceService: this.financeService, DiagnosticsService: this.diagnosticsService,
       ...(this.updateService ? { UpdateService: this.updateService } : {}),
       ...(this.whatsNewService ? { WhatsNewService: this.whatsNewService } : {}),
     };

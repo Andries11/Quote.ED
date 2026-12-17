@@ -19,7 +19,8 @@
 4. **Default expiry**: new quotes get `quoteDate + defaultExpiryDays` (setting, default 30). Clearing the field means no expiry.
 5. **Invoice due date** is parsed from payment terms: "Net 30" / "30 days" gives +30 days, anything else is due on the invoice date.
 6. **Payments** set the status automatically (partial or paid). Overpayment is rejected.
-7. Materials and costs are internal only; PDFs never include them (tested).
+7. Materials and costs are internal only; PDFs never include them (tested). The product cost, the cost frozen on each quote and invoice line, and the profit (ticket #255) are private too: they appear only on Products and on the Sales & profit tab.
+   Price = cost + profit, typed as amounts, never percentages. A sale = an issued or paid invoice; profit = invoice total minus the frozen line costs; a sale with an unrecorded cost is in total sales but not in profit.
 
 ## Known gaps and not yet verified
 - **Not yet run on Windows.** All tests and the Electron e2e ran on Linux. CI runs the same suite on `windows-latest`;

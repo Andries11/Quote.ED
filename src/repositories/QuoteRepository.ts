@@ -29,8 +29,8 @@ export class QuoteRepository extends BaseRepository {
 
   private replaceItems(quoteId: number, items: NewQuoteItem[]): void {
     this.db.prepare('DELETE FROM quote_item WHERE quoteId = ?').run(quoteId);
-    const ins = this.db.prepare(`INSERT INTO quote_item (quoteId, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal, productionValue, productionUnit)
-      VALUES (@quoteId, @position, @productId, @productNameSnapshot, @descriptionSnapshot, @unitLabelSnapshot, @quantity, @unitPrice, @lineTotal, @productionValue, @productionUnit)`);
+    const ins = this.db.prepare(`INSERT INTO quote_item (quoteId, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal, productionValue, productionUnit, unitCost)
+      VALUES (@quoteId, @position, @productId, @productNameSnapshot, @descriptionSnapshot, @unitLabelSnapshot, @quantity, @unitPrice, @lineTotal, @productionValue, @productionUnit, @unitCost)`);
     for (const it of items) ins.run({ ...it, quoteId });
   }
 
@@ -72,7 +72,7 @@ export class QuoteRepository extends BaseRepository {
   }
 
   private hydrate(r: Row): Quote {
-    const items = this.db.prepare('SELECT id, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal, productionValue, productionUnit FROM quote_item WHERE quoteId = ? ORDER BY position').all(r.id) as DocumentItem[];
+    const items = this.db.prepare('SELECT id, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal, productionValue, productionUnit, unitCost FROM quote_item WHERE quoteId = ? ORDER BY position').all(r.id) as DocumentItem[];
     return { ...r, customerSnapshot: parseJson<CustomerSnapshot>(r.customerSnapshot), sellerSnapshot: parseJson<SellerSettings>(r.sellerSnapshot), items };
   }
 }

@@ -37,9 +37,12 @@ export type CustomerInput = Omit<Customer, 'id' | 'createdDate' | 'updatedDate' 
 
 export interface Product {
   id: number; name: string; description: string; defaultUnitPrice: string; unitLabel: string;
+  /** What one unit costs the merchant, typed. Empty = not set. Private: never printed (ticket #255). */
+  defaultUnitCost: string;
   defaultProductionValue: string; defaultProductionUnit: string; active: boolean;
 }
-export type ProductInput = Omit<Product, 'id' | 'active'> & { active?: boolean };
+/** `profit` is typed with the cost; the price is then cost + profit (ticket #255). */
+export type ProductInput = Omit<Product, 'id' | 'active' | 'defaultUnitCost'> & { active?: boolean; defaultUnitCost?: string; profit?: string };
 
 export interface Material {
   id: number; name: string; description: string; unitOfMeasure: string; currentUnitCost: string; active: boolean;
@@ -68,6 +71,8 @@ export interface DocumentItem {
   quantity: string; unitPrice: string; lineTotal: string;
   /** The merchant's own production time for this line (quote lines only). NEVER printed on a document or shown to the customer (ticket #241). */
   productionValue?: string; productionUnit?: string;
+  /** What one unit cost the merchant when the quote was made (frozen). Empty = not recorded. NEVER printed (ticket #255). */
+  unitCost?: string;
 }
 /** What a new quote promises the customer: 14 days (2 weeks). The merchant may change it per quote (ticket #241). */
 export const DEFAULT_QUOTE_PRODUCTION = { value: '14', unit: 'days' } as const;

@@ -65,7 +65,7 @@ describe('R3 the calls the screens really make', () => {
     ['QuoteService', 'updateDraft', [4, {}]], ['QuoteService', 'issue', [4]], ['QuoteService', 'changeStatus', [4, 'ACCEPTED']], ['QuoteService', 'get', [4]], ['QuoteService', 'search', ['', undefined]], ['QuoteService', 'search', ['x', 'DRAFT']],
     ['InvoiceService', 'convertFromQuote', [4]], ['InvoiceService', 'get', [1]], ['InvoiceService', 'search', ['', 'PAID']], ['InvoiceService', 'changeStatus', [1, 'ISSUED']], ['InvoiceService', 'recordPayment', [1, '100.50']],
     ['ProductionUnitService', 'list', []], ['ProductionUnitService', 'add', ['weeks']], ['ProductionUnitService', 'rename', [1, 'working days']], ['ProductionUnitService', 'remove', [1]],
-    ['SettingsService', 'load', []], ['SettingsService', 'update', [{ businessName: 'X' }]], ['DashboardService', 'load', []],
+    ['SettingsService', 'load', []], ['SettingsService', 'update', [{ businessName: 'X' }]], ['DashboardService', 'load', []], ['FinanceService', 'sales', ['2026-03-01', '2026-03-31']],
     ['UpdateService', 'status', []], ['UpdateService', 'checkNow', []], ['UpdateService', 'setEnabled', [true]],
     ['WhatsNewService', 'pending', []], ['WhatsNewService', 'acknowledge', []],
     ['DiagnosticsService', 'recent', [{ level: 'ERROR', search: 'x', limit: 200 }]], ['DiagnosticsService', 'recent', []], ['DiagnosticsService', 'summary', []], ['DiagnosticsService', 'storage', []], ['DiagnosticsService', 'clear', []],
