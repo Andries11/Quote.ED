@@ -1,11 +1,12 @@
 [
   "tests/backupFiles.test.ts",
   "tests/backupScratchSweep.test.ts",
-  "tests/dataFolderChoice.test.ts",
   "tests/databaseIdentity.test.ts",
   "tests/databaseIdentityLegacy.test.ts",
   "tests/databaseIndexes.test.ts",
   "tests/databaseValueRules.test.ts",
+  "tests/dataFolderChoice.test.ts",
+  "tests/logoLocation.test.ts",
   "tests/logPrivacy.test.ts",
   "tests/migrationBusinessDetails.test.ts",
   "tests/migrationCancelledBalance.test.ts",
