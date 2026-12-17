@@ -120,3 +120,14 @@ describe('N7 many customers (#264)', () => {
     expect(terms.mask('Dlamini called')).toBe('[name] called');
   });
 });
+
+describe('N8 shared surname (issue #278)', () => {
+  it('a surname shared by a person and their own company is still masked (issue #278)', () => {
+    const terms = new SensitiveTerms(() => [['Anandi Richter', 'Richter Leather', 'x@y.co'], ['Pieter Richter']]);
+    expect(terms.mask('Error for Richter on quote 5')).toBe('Error for [name] on quote 5');
+  });
+  it('a word in the terms of three or more different customers stays unmasked (issue #278)', () => {
+    const terms = new SensitiveTerms(() => [['Ann Leather Works'], ['Bo Leather Hub'], ['Cy Leather Depot']]);
+    expect(terms.mask('Leather goods')).toBe('Leather goods');
+  });
+});

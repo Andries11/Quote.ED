@@ -17,11 +17,11 @@ export class SensitiveTerms {
   private loadedAt = Number.NEGATIVE_INFINITY;
 
   /**
-   * @param provider gives the current terms (for example every customer's name, company, e-mail and phone)
+   * @param provider gives the current terms: one entry per customer (an array of that customer's name, company, e-mail and phone), or a plain string for a single term. A word is "common" when it is shared by several different customers, never by one customer's own terms.
    * @param now the clock in milliseconds (replaceable in tests)
    * @param ttlMs how long a loaded list is used before it is read again
    */
-  constructor(private readonly provider: () => string[], private readonly now: () => number = Date.now, private readonly ttlMs: number = 30_000) {}
+  constructor(private readonly provider: () => Array<string | string[]>, private readonly now: () => number = Date.now, private readonly ttlMs: number = 30_000) {}
 
   /**
    * Replaces every known term in the text by "[name]".
@@ -42,19 +42,23 @@ export class SensitiveTerms {
   }
 
   /**
-   * Builds one case-insensitive whole-word pattern from the terms, longest first. A term with two or more words also contributes each of its words of 4 or more letters, unless that word is in 3 or more terms (a common word).
-   * @param terms the raw terms
+   * Builds one case-insensitive whole-word pattern from the terms, longest first. A term with two or more words also contributes each of its words of 4 or more letters, unless that word belongs to 3 or more different customers (a common word).
+   * @param terms the raw terms, grouped per customer (a plain string is a group of one)
    * @returns the pattern, or null when there is nothing to mask
    */
-  private static build(terms: string[]): RegExp | null {
+  private static build(terms: Array<string | string[]>): RegExp | null {
     const full = new Set<string>();
     const wordCount = new Map<string, number>();
-    for (const raw of terms) {
-      const term = String(raw ?? '').trim().replace(/\s+/g, ' ');
-      if (term.length < MIN_TERM) continue;
-      full.add(term);
-      const words = term.split(' ');
-      if (words.length >= 2) for (const w of new Set(words)) { const letters = w.replace(/[^\p{L}]/gu, ''); if (letters.length >= MIN_WORD && letters === w) wordCount.set(w.toLowerCase(), (wordCount.get(w.toLowerCase()) ?? 0) + 1); }
+    for (const group of terms) {
+      const seen = new Set<string>();
+      for (const raw of Array.isArray(group) ? group : [group]) {
+        const term = String(raw ?? '').trim().replace(/\s+/g, ' ');
+        if (term.length < MIN_TERM) continue;
+        full.add(term);
+        const words = term.split(' ');
+        if (words.length >= 2) for (const w of words) { const letters = w.replace(/[^\p{L}]/gu, ''); if (letters.length >= MIN_WORD && letters === w) seen.add(w.toLowerCase()); }
+      }
+      for (const w of seen) wordCount.set(w, (wordCount.get(w) ?? 0) + 1);
     }
     // Whole terms come first and are never crowded out by derived words; a word shared by many terms ("Leather", "Trading") is common, so it is not masked on its own.
     const words = [...wordCount].filter(([, n]) => n < COMMON_WORD).map(([w]) => w).slice(0, MAX_WORDS);
