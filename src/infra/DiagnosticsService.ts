@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { ValidationError } from '../domain/errors';
 import { Logger } from './Logger';
@@ -76,9 +76,9 @@ export class DiagnosticsService {
    */
   summary(): LogSummary {
     this.logger.flush();
-    const files = this.logger.files();
-    const errors = this.lines().map(toRow).filter((r): r is LogRow => !!r && r.level === 'ERROR');
-    return { files: files.length, bytes: files.reduce((n, f) => n + statSync(f).size, 0), errors: errors.length, lastErrorAt: errors.length ? errors[errors.length - 1].t : null };
+    const read = this.readFiles();   // one read of every file; a file rotated away meanwhile is skipped (#271)
+    const errors = read.flatMap(f => f.lines).map(toRow).filter((r): r is LogRow => !!r && r.level === 'ERROR');
+    return { files: read.length, bytes: read.reduce((n, f) => n + f.bytes, 0), errors: errors.length, lastErrorAt: errors.length ? errors[errors.length - 1].t : null };
   }
 
   /** Deletes every log file after the user confirmed. */
@@ -108,7 +108,17 @@ export class DiagnosticsService {
    */
   private lines(): string[] {
     this.logger.flush();
-    return this.logger.files().reverse().flatMap(f => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean) : []);
+    return this.readFiles().flatMap(f => f.lines);
+  }
+
+  /**
+   * Reads each log file once. A file that vanished or cannot be read (rotated at the wrong moment) is skipped.
+   * @returns per file its non-empty lines and its size in bytes, oldest file first
+   */
+  private readFiles(): Array<{ lines: string[]; bytes: number }> {
+    return this.logger.files().reverse().flatMap(f => {
+      try { const buf = readFileSync(f); return [{ lines: buf.toString('utf8').split('\n').filter(Boolean), bytes: buf.length }]; } catch { return []; }
+    });
   }
 }
 
