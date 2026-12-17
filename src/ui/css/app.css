@@ -159,3 +159,6 @@ input, select, textarea { font: inherit; padding: 8px 10px; border: 1px solid va
 .job-invoice-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; } .job-invoice-actions .btn { margin-top: 0; }
 .board-more { font-size: 13px; text-align: center; }
 .job-move-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; } .job-move-actions .btn { margin-top: 0; }
+.promise { margin: 6px 0; padding: 6px 10px; border-radius: 6px; font-size: 13px; background: var(--badge-bg); color: var(--badge-fg); }
+.promise-half { background: var(--warn-bg); color: var(--warn-fg); } .promise-soon, .promise-overdue { background: var(--bad-bg); color: var(--bad-fg); font-weight: 600; }
+.promise-list { list-style: none; margin: 0; padding: 0; } .promise-list a { font-weight: 600; }

@@ -1,10 +1,11 @@
 import { BaseRepository } from './BaseRepository';
+import { finishBy } from '../domain/FinishDate';
 import { parseJson, toJson } from './DocumentRows';
 import type { CustomerSnapshot, DocumentItem, Quote, QuoteStatus, SellerSettings } from '../domain/types';
 
-type Row = Omit<Quote, 'items' | 'customerSnapshot' | 'sellerSnapshot'> & { customerSnapshot: string | null; sellerSnapshot: string | null };
+type Row = Omit<Quote, 'items' | 'customerSnapshot' | 'sellerSnapshot' | 'promisedDate'> & { customerSnapshot: string | null; sellerSnapshot: string | null };
 export type NewQuoteItem = Omit<DocumentItem, 'id'>;
-export type QuoteHeader = Omit<Quote, 'id' | 'startedAt' | 'items' | 'createdAt' | 'updatedAt' | 'customerSnapshot' | 'sellerSnapshot'>;
+export type QuoteHeader = Omit<Quote, 'id' | 'startedAt' | 'promisedDate' | 'items' | 'createdAt' | 'updatedAt' | 'customerSnapshot' | 'sellerSnapshot'>;
 
 export class QuoteRepository extends BaseRepository {
   insert(header: QuoteHeader, items: NewQuoteItem[]): number {
@@ -73,6 +74,6 @@ export class QuoteRepository extends BaseRepository {
 
   private hydrate(r: Row): Quote {
     const items = this.db.prepare('SELECT id, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal, productionValue, productionUnit, unitCost FROM quote_item WHERE quoteId = ? ORDER BY position').all(r.id) as DocumentItem[];
-    return { ...r, customerSnapshot: parseJson<CustomerSnapshot>(r.customerSnapshot), sellerSnapshot: parseJson<SellerSettings>(r.sellerSnapshot), items };
+    return { ...r, promisedDate: r.startedAt ? finishBy(r.startedAt, r.productionValue, r.productionUnit) : null, customerSnapshot: parseJson<CustomerSnapshot>(r.customerSnapshot), sellerSnapshot: parseJson<SellerSettings>(r.sellerSnapshot), items };
   }
 }

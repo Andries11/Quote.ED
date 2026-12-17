@@ -12,7 +12,7 @@ export interface DocumentViewModel {
   /** Heading of the delivery block: "Ship To" (courier) or "Collection" (ticket #234). Missing = "Ship To". */
   shipLabel?: string;
   subject: string;
-  highlight: { label: string; value: string } | null;   // expected production time (quote)
+  highlight: { label: string; value: string; note?: string } | null;   // expected production time (quote)
   items: { no: string; text: string; detail: string; qty: string; rate: string; amount: string }[];
   totals: { label: string; value: string; strong?: boolean }[];
   sections: { heading: string; text: string }[];

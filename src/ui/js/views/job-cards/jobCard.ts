@@ -1,10 +1,11 @@
 import { money } from '../../core/MoneyFormat.js';
 import { finishBy } from '../../core/FinishDate.js';
+import { promiseState, type PromiseStage } from '../../core/PromiseWatch.js';
 import type { Quote } from '../../types.js';
 
 /** The parts of a quote a job card needs. */
 export type JobQuote = Pick<Quote, 'id' | 'quoteNumber' | 'subject' | 'status' | 'quoteDate' | 'startedAt' | 'productionValue' | 'productionUnit' | 'finalTotal' | 'currencyCode' | 'customerId' | 'customerSnapshot'>
-  & { items: { productNameSnapshot: string; productionValue?: string; productionUnit?: string }[] };
+  & { promisedDate?: string | null; items: { productNameSnapshot: string; productionValue?: string; productionUnit?: string }[] };
 
 /** The three columns of the board, in order. Each is a quote status. */
 export const JOB_COLUMNS = [
@@ -53,6 +54,8 @@ export interface JobCard {
   created: string;
   /** Label and value pairs for Started and Finish by; empty while the job is in To do. */
   dates: [label: string, value: string][];
+  /** How a started job stands against the date promised to the customer; null before it starts (ticket #248). */
+  promise: { stage: PromiseStage; text: string } | null;
   /** A one-line note instead of dates, e.g. "Not started yet". */
   note: string;
   price: string;
@@ -67,9 +70,10 @@ export interface JobCard {
  * @param q the quote (an accepted, started or completed one)
  * @param listedName the customer's name from the customer list, used only when the quote has no copy of it
  * @param invoice the invoice already made from this quote, if any
+ * @param today today as yyyy-mm-dd (the promise check compares against it); defaults to the current day
  * @returns the card
  */
-export function buildJobCard(q: JobQuote, listedName: string | undefined, invoice?: JobInvoice): JobCard {
+export function buildJobCard(q: JobQuote, listedName: string | undefined, invoice?: JobInvoice, today = new Date().toISOString().slice(0, 10)): JobCard {
   const names = [...new Set(q.items.map(i => i.productNameSnapshot).filter(Boolean))];
   const products = names.length === 0 ? 'No products' : names.length <= 2 ? names.join(', ') : `${names.slice(0, 2).join(', ')} + ${names.length - 2} more`;
   const dates: JobCard['dates'] = [];
@@ -83,6 +87,7 @@ export function buildJobCard(q: JobQuote, listedName: string | undefined, invoic
   return {
     id: q.id, status: q.status, column, invoice: invoice ? { id: invoice.id, number: invoice.invoiceNumber } : null, invoiceButtons, title: q.subject ? `${q.quoteNumber} · ${q.subject}` : q.quoteNumber,
     client: q.customerSnapshot?.name ?? listedName ?? 'No client', products, created: q.quoteDate, dates, note, price: money(q.finalTotal, q.currencyCode),
+    promise: column === 'IN_PRODUCTION' && q.startedAt && q.promisedDate ? (({ stage, text }) => ({ stage, text }))(promiseState(q.startedAt, q.promisedDate, today)) : null,
   };
 }
 

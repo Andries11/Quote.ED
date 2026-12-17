@@ -21,6 +21,7 @@ import { SettingsView } from './views/SettingsView.js';
 import { BackupView } from './views/BackupView.js';
 import { HelpView } from './views/HelpView.js';
 import { WhatsNewPrompt } from './views/WhatsNewPrompt.js';
+import { PromisePrompt } from './views/PromisePrompt.js';
 
 /** UI composition root. No login: the first thing rendered is the Dashboard (spec §2.2). */
 class App {
@@ -51,7 +52,8 @@ class App {
       .add('/help', 'help', c => new HelpView(c));
     this.buildNav();
     router.start();
-    void new WhatsNewPrompt(ctx).show();   // only appears on the first start after an update
+    // The "what's new" window (first start after an update) goes first; the promised-date window waits for a start without one, so two windows never stack (#248).
+    void new WhatsNewPrompt(ctx).show().then(shown => { if (!shown) return new PromisePrompt(ctx).show(); });
   }
 
   private buildNav(): void {

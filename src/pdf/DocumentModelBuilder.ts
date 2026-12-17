@@ -25,7 +25,7 @@ export class DocumentModelBuilder {
       meta: compact2([['Quote #', q.quoteNumber], ['Quote Date', q.quoteDate], q.expiryDate ? ['Expiry Date', q.expiryDate] : null, seller.salesPerson ? ['Sales Person', seller.salesPerson] : null]),
       ...this.parties(customer, seller),
       subject: q.subject,
-      highlight: production ? { label: 'Expected production time', value: production } : null,
+      highlight: production ? { label: 'Expected production time', value: production, ...(q.promisedDate ? { note: `Promised completion date: ${q.promisedDate}` } : {}) } : null,
       items: this.items(q.items, fmt),
       totals: this.totals(q.subtotal, q.discountAmount, q.discountType, q.discountValue, q.finalTotal, fmt),
       sections: compact3([
