@@ -66,12 +66,12 @@ describe('F1-F3 one folder or none (#183)', () => {
   it('F2: only the current folder holds a database: it is used', () => {
     const p = layout();
     database(p.current, 2);
-    expect(resolveDataFolder(p, io().real)).toMatchObject({ folder: p.current, use: 'current' });
+    expect(resolveDataFolder(p, io().real)).toEqual({ folder: p.current, use: 'current', reason: 'only the current folder exists' });
   });
 
   it('F3: a new install uses the current folder and creates nothing in the older one', () => {
     const p = layout();
-    expect(resolveDataFolder(p, io().real)).toMatchObject({ folder: p.current, use: 'current' });
+    expect(resolveDataFolder(p, io().real)).toEqual({ folder: p.current, use: 'current', reason: 'new install' });
     expect(existsSync(p.older)).toBe(false);
   });
 });

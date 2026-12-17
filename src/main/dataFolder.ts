@@ -19,7 +19,7 @@ export type DataSet = 'current' | 'older';
 export interface Candidate { exists: boolean; counts: RecordCounts | null }
 
 /** Why a set was chosen; logged, so it never holds a path or a name. */
-export type Reason = 'only the current folder exists' | 'only the older folder exists' | 'older file cannot be read' | 'older folder holds no records'
+export type Reason = 'new install' | 'only the current folder exists' | 'only the older folder exists' | 'older file cannot be read' | 'older folder holds no records'
   | 'only the older folder holds records' | 'chosen by the user earlier' | 'chosen by the user now';
 
 /** What the question shows about one set: its record counts and the day it last changed. */
@@ -55,7 +55,7 @@ export interface DataFolderIo {
  * @returns the set to open with the reason, or 'ask' when only the user can decide
  */
 export function decideDataSet(current: Candidate, older: Candidate, remembered: DataSet | null): { use: DataSet; reason: Reason } | { use: 'ask' } {
-  if (!older.exists) return { use: 'current', reason: 'only the current folder exists' };
+  if (!older.exists) return { use: 'current', reason: current.exists ? 'only the current folder exists' : 'new install' };
   if (older.counts === null) return { use: 'current', reason: 'older file cannot be read' };
   if (!current.exists) return { use: 'older', reason: 'only the older folder exists' };
   if (total(older.counts) === 0) return { use: 'current', reason: 'older folder holds no records' };
