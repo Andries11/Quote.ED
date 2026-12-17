@@ -7,8 +7,11 @@ export interface Settings {
   addressStreet: string; addressSuburb: string; addressCity: string; addressProvince: string; addressPostalCode: string;
   bankName: string; bankAccountOwner: string; bankAccountNumber: string; bankAccountType: string; bankBranchCode: string;
 }
-export interface Customer { id: number; name: string; companyName: string; phone: string; email: string; billingAddress: string; shippingAddress: string; deliveryMethod: 'COLLECTION' | 'COURIER'; active: boolean }
-export interface Product { id: number; name: string; description: string; defaultUnitPrice: string; unitLabel: string; defaultProductionValue: string; defaultProductionUnit: string; active: boolean }
+export interface Customer extends Record<`${'billing' | 'shipping'}${'Street' | 'Suburb' | 'City' | 'Province' | 'PostalCode'}`, string> { id: number; name: string; companyName: string; phone: string; email: string; billingAddress: string; shippingAddress: string; deliveryMethod: 'COLLECTION' | 'COURIER'; active: boolean }
+export interface Product { id: number; name: string; description: string; defaultUnitPrice: string; defaultUnitCost: string; profit?: string; unitLabel: string; defaultProductionValue: string; defaultProductionUnit: string; active: boolean }
+/** One line of the sales history (ticket #255). cost and profit are '' when a line of the sale has no recorded cost. */
+export interface SaleItem { invoiceId: number; invoiceNumber: string; date: string; customer: string; status: string; sales: string; cost: string; profit: string; complete: boolean }
+export interface SalesReport { rows: SaleItem[]; totals: { sales: string; cost: string; profit: string; count: number; missingCost: number } }
 export interface Material { id: number; name: string; description: string; unitOfMeasure: string; currentUnitCost: string; active: boolean }
 export interface ProductMaterial { materialId: number; quantityRequired: string; materialName?: string; unitOfMeasure?: string }
 export interface DocItem { productId: number | null; productNameSnapshot: string; descriptionSnapshot: string; unitLabelSnapshot: string; quantity: string; unitPrice: string; lineTotal: string; productionValue?: string; productionUnit?: string }

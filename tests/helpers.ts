@@ -45,8 +45,8 @@ export const productInput = (over = {}) => ({
 });
 
 /** Creates a customer + product and a 10 x R450 draft quote. */
-export function seedQuote(app: AppContainer, over: Partial<QuoteInput> = {}) {
-  const customer = app.customerService.create(customerInput());
+export function seedQuote(app: AppContainer, over: Partial<QuoteInput> = {}, customerOver: Record<string, unknown> = {}) {
+  const customer = app.customerService.create(customerInput(customerOver));
   const product = app.productService.create(productInput());
   const quote = app.quoteService.createDraft({
     customerId: customer.id, quoteDate: '2026-03-01', discountType: 'NONE',
@@ -56,8 +56,8 @@ export function seedQuote(app: AppContainer, over: Partial<QuoteInput> = {}) {
 }
 
 /** Quote taken all the way to ACCEPTED, ready to convert. */
-export function acceptedQuote(app: AppContainer, over: Partial<QuoteInput> = {}) {
-  const seeded = seedQuote(app, over);
+export function acceptedQuote(app: AppContainer, over: Partial<QuoteInput> = {}, customerOver: Record<string, unknown> = {}) {
+  const seeded = seedQuote(app, over, customerOver);
   app.quoteService.issue(seeded.quote.id);
   app.quoteService.changeStatus(seeded.quote.id, 'ACCEPTED');
   return seeded;

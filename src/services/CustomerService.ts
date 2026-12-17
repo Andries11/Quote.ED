@@ -1,4 +1,5 @@
 import { CustomerRepository, type CleanCustomer } from '../repositories/CustomerRepository';
+import { AddressRules } from './AddressRules';
 import { QuoteRepository } from '../repositories/QuoteRepository';
 import { InvoiceRepository } from '../repositories/InvoiceRepository';
 import { NotFoundError } from '../domain/errors';
@@ -38,6 +39,7 @@ export class CustomerService {
       name: Validators.required(i.name, 'Customer name'), companyName: (i.companyName ?? '').trim(), phone: (i.phone ?? '').trim(),
       email: Validators.email(i.email), billingAddress: (i.billingAddress ?? '').trim(), shippingAddress: (i.shippingAddress ?? '').trim(),
       deliveryMethod: Validators.deliveryMethod(i.deliveryMethod),
+      ...AddressRules.clean(i, 'billing'), ...AddressRules.clean(i, 'shipping'),
     };
   }
 }

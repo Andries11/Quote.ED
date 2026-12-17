@@ -38,10 +38,22 @@ export class ProductService {
     return this.repo.getMaterials(productId);
   }
 
+  /**
+   * Works out the cost and the selling price (ticket #255). With a cost typed, price = cost + profit; with none, the typed price stands (older products).
+   * @param i the typed product
+   * @returns the cost ('' when none) and the price to store
+   */
+  private costAndPrice(i: ProductInput): { defaultUnitCost: string; defaultUnitPrice: string } {
+    if (!(i.defaultUnitCost ?? '').trim()) return { defaultUnitCost: '', defaultUnitPrice: Validators.amount(i.defaultUnitPrice, 'Unit price') };
+    if (!(i.profit ?? '').trim()) throw new ValidationError('Profit is needed when a cost is given (type 0 for none).');
+    const cost = Validators.amount(i.defaultUnitCost, 'Cost'), profit = Validators.amount(i.profit, 'Profit');
+    return { defaultUnitCost: cost, defaultUnitPrice: Money.of(cost).plus(Money.of(profit)).toString() };
+  }
+
   private clean(i: ProductInput): ProductInput {
     return {
       name: Validators.required(i.name, 'Product name'), description: (i.description ?? '').trim(),
-      defaultUnitPrice: Validators.amount(i.defaultUnitPrice, 'Unit price'), unitLabel: (i.unitLabel ?? '').trim() || 'each',
+      ...this.costAndPrice(i), unitLabel: (i.unitLabel ?? '').trim() || 'each',
       defaultProductionValue: ProductionRules.time(i.defaultProductionValue), defaultProductionUnit: ProductionRules.unit(this.units, i.defaultProductionUnit),
     };
   }

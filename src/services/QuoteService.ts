@@ -1,4 +1,5 @@
 import { Database } from '../infra/Database';
+import { AddressRules } from './AddressRules';
 import { QuoteRepository, NewQuoteItem } from '../repositories/QuoteRepository';
 import { CustomerRepository } from '../repositories/CustomerRepository';
 import { ProductRepository } from '../repositories/ProductRepository';
@@ -68,11 +69,11 @@ export class QuoteService {
     // Re-verify stored totals from the stored lines before locking.
     const t = this.calculator.calculate(q.items, { type: q.discountType, value: q.discountValue });
     if (t.finalTotal !== q.finalTotal || t.subtotal !== q.subtotal) throw new ValidationError('Quote totals are inconsistent. Save the draft again.');
-    if (q.deliveryMethod === 'COURIER' && !customer.shippingAddress.trim()) throw new ValidationError('This quote is set to Deliver by courier, but the customer has no shipping address. Add one, or change the quote to Collection.');
+    if (q.deliveryMethod === 'COURIER' && !customer.shippingAddress.trim() && !AddressRules.has(customer, 'shipping')) throw new ValidationError('This quote is set to Deliver by courier, but the customer has no shipping address. Add one, or change the quote to Collection.');
     const snap: CustomerSnapshot = {
       name: customer.name, companyName: customer.companyName, phone: customer.phone, email: customer.email,
       billingAddress: customer.billingAddress, shippingAddress: customer.shippingAddress,
-      deliveryMethod: q.deliveryMethod,
+      deliveryMethod: q.deliveryMethod, ...AddressRules.clean(customer, 'billing'), ...AddressRules.clean(customer, 'shipping'),
     };
     this.database.transaction(() => {
       this.quotes.setSnapshots(id, snap, this.settings.get());
@@ -126,7 +127,7 @@ export class QuoteService {
     const items: NewQuoteItem[] = resolved.map((r, i) => ({
       position: i + 1, productId: r.productId, productNameSnapshot: r.name, descriptionSnapshot: r.description, unitLabelSnapshot: r.unitLabel,
       quantity: r.quantity, unitPrice: r.unitPrice, lineTotal: totals.lineTotals[i],
-      productionValue: r.productionValue, productionUnit: r.productionUnit,
+      productionValue: r.productionValue, productionUnit: r.productionUnit, unitCost: r.unitCost,
     }));
     return {
       items,
@@ -171,7 +172,7 @@ export class QuoteService {
         description: (row.description ?? product?.description ?? '').trim(),
         unitLabel: (row.unitLabel ?? product?.unitLabel ?? 'each').trim(),
         quantity: String(row.quantity).trim(), unitPrice: String(unitPrice).trim(),
-        ...this.lineTime(row, product),
+        ...this.lineTime(row, product), unitCost: product?.defaultUnitCost ?? '',
       };
     });
   }

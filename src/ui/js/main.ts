@@ -15,6 +15,7 @@ import { QuoteBuilderView } from './views/QuoteBuilderView.js';
 import { QuoteDetailView } from './views/QuoteDetailView.js';
 import { JobCardsView } from './views/JobCardsView.js';
 import { InvoicesView } from './views/InvoicesView.js';
+import { FinanceView } from './views/FinanceView.js';
 import { InvoiceDetailView } from './views/InvoiceDetailView.js';
 import { SettingsView } from './views/SettingsView.js';
 import { BackupView } from './views/BackupView.js';
@@ -41,6 +42,7 @@ class App {
       .add('/quotes/:id', 'quotes', (c, [id]) => new QuoteDetailView(c, Number(id)))
       .add('/jobs', 'jobs', c => new JobCardsView(c))
       .add('/invoices', 'invoices', c => new InvoicesView(c))
+      .add('/finance', 'finance', c => new FinanceView(c))
       .add('/invoices/:id', 'invoices', (c, [id]) => new InvoiceDetailView(c, Number(id)))
       .add('/customers', 'customers', c => new CustomersView(c))
       .add('/products', 'products', c => new ProductsView(c))
@@ -56,7 +58,7 @@ class App {
 
   private buildNav(): void {
     const items: [string, string, string][] = [['dashboard', '/dashboard', 'Dashboard'], ['quotes', '/quotes', 'Quotes'], ['jobs', '/jobs', 'Job cards'], ['invoices', '/invoices', 'Invoices'], ['customers', '/customers', 'Customers'],
-      ['products', '/products', 'Products'], ['materials', '/materials', 'Materials'], ['settings', '/settings', 'Business settings'], ['backup', '/backup', 'Backup & restore'], ['help', '/help', 'Help']];
+      ['products', '/products', 'Products'], ['materials', '/materials', 'Materials'], ['finance', '/finance', 'Sales & profit'], ['settings', '/settings', 'Business settings'], ['backup', '/backup', 'Backup & restore'], ['help', '/help', 'Help']];
     for (const [key, path, label] of items) {
       const a = h('a', { href: `#${path}` }, label);
       this.links.set(key, a);
