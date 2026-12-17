@@ -2,6 +2,8 @@
 //   L1 the 200-character search limit comes from the rule kind (`searchText`) of the search methods, not from a method name.
 //   L2 a method that is not a search keeps the 40-character limit on a text position, even one called "search" in another position.
 //   L3 8 arguments of 100,000 characters each are refused (the total is capped); one 100,000-character value alone still passes.
+//   L5 issue #301: every value costs 1 against the same 300,000 total, so the cap also limits how many values one call can carry, and the
+//      key part of the total (#284) is tested on its own with keys short enough to pass the 200-character key limit.
 import { describe, it, expect } from 'vitest';
 import { checkArgs, ARG_RULES } from '../src/main/ipcArgs';
 
@@ -44,5 +46,20 @@ describe('L4 object keys count too (issue #284)', () => {
     for (let i = 0; i < 50; i++) o[`${i}`.padEnd(100_000, 'k')] = 1;
     expect(() => checkArgs('SettingsService', 'update', [o])).toThrow(bad());
     expect(() => checkArgs('SettingsService', 'update', [{ businessName: 'x', ['k'.repeat(200)]: 1 }])).not.toThrow();
+  });
+});
+describe('L5 every value counts, and many short keys reach the total (issue #301)', () => {
+  it('a very long array of numbers is refused, alone or inside an object', () => {
+    expect(() => checkArgs('DiagnosticsService', 'recordEvent', [new Array(5_000_000).fill(0)])).toThrow(bad());
+    expect(() => checkArgs('SettingsService', 'update', [{ a: new Array(5_000_000).fill(1) }])).toThrow(bad());
+  });
+  it('the limit is exact: one array of 299,999 numbers costs 1 + 299,999 = 300,000 and passes; 300,000 numbers do not', () => {
+    expect(() => checkArgs('DiagnosticsService', 'recordEvent', [new Array(299_999).fill(0)])).not.toThrow();
+    expect(() => checkArgs('DiagnosticsService', 'recordEvent', [new Array(300_000).fill(0)])).toThrow(bad());
+  });
+  it('2,000 keys of 200 characters (400,000) are refused; 1,000 of them (about 200,000) pass', () => {
+    const keys = (n: number) => { const o: Record<string, number> = {}; for (let i = 0; i < n; i++) o[`${i}`.padEnd(200, 'k')] = 1; return o; };
+    expect(() => checkArgs('SettingsService', 'update', [keys(2_000)])).toThrow(bad());
+    expect(() => checkArgs('SettingsService', 'update', [keys(1_000)])).not.toThrow();
   });
 });
