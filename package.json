@@ -13,6 +13,7 @@
     "test": "node scripts/run-tests.mjs",
     "test:fast": "node scripts/run-tests.mjs fast",
     "test:heavy": "node scripts/run-tests.mjs heavy",
+    "test:db": "node scripts/run-tests.mjs db",
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win --publish never",
     "test:e2e": "node tests/e2e/e2e.mjs",
