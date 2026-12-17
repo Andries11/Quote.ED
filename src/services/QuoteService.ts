@@ -126,6 +126,7 @@ export class QuoteService {
     const items: NewQuoteItem[] = resolved.map((r, i) => ({
       position: i + 1, productId: r.productId, productNameSnapshot: r.name, descriptionSnapshot: r.description, unitLabelSnapshot: r.unitLabel,
       quantity: r.quantity, unitPrice: r.unitPrice, lineTotal: totals.lineTotals[i],
+      productionValue: r.productionValue, productionUnit: r.productionUnit,
     }));
     return {
       items,
@@ -138,6 +139,19 @@ export class QuoteService {
         notes: input.notes ?? defaultNotes, terms: input.terms ?? defaultTerms,
       },
     };
+  }
+
+  /**
+   * The merchant's private production time of a line: what was typed, else the product's own time, else nothing (ticket #241).
+   * It is for the merchant's tracking only and is never printed.
+   * @param row the line as given
+   * @param product the saved product of the line, if any
+   * @returns the checked time and unit (both empty when there is none)
+   */
+  private lineTime(row: ItemInput, product: { defaultProductionValue: string; defaultProductionUnit: string } | null | undefined) {
+    const typed = row.productionValue !== undefined || row.productionUnit !== undefined;
+    const value = ProductionRules.time(typed ? row.productionValue : product?.defaultProductionValue);
+    return { productionValue: value, productionUnit: value ? ProductionRules.unit(this.units, typed ? row.productionUnit : product?.defaultProductionUnit) : '' };
   }
 
   /**
@@ -157,6 +171,7 @@ export class QuoteService {
         description: (row.description ?? product?.description ?? '').trim(),
         unitLabel: (row.unitLabel ?? product?.unitLabel ?? 'each').trim(),
         quantity: String(row.quantity).trim(), unitPrice: String(unitPrice).trim(),
+        ...this.lineTime(row, product),
       };
     });
   }

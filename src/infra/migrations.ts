@@ -188,6 +188,15 @@ ALTER TABLE seller_settings ADD COLUMN bankAccountType TEXT NOT NULL DEFAULT '';
 ALTER TABLE seller_settings ADD COLUMN bankBranchCode TEXT NOT NULL DEFAULT '';
 `,
   },
+  {
+    version: 8,
+    name: 'private production time on quote lines (ticket #241)',
+    // Additive only. The time of each line is for the merchant's own tracking and is never printed on a document.
+    sql: `
+ALTER TABLE quote_item ADD COLUMN productionValue TEXT NOT NULL DEFAULT '';
+ALTER TABLE quote_item ADD COLUMN productionUnit TEXT NOT NULL DEFAULT '';
+`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

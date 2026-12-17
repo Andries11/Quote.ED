@@ -72,7 +72,8 @@ describe('conversion', () => {
       sourceQuoteId: quote.id, invoiceNumber: 'INV-000001', status: 'DRAFT', subtotal: q.subtotal, discountAmount: q.discountAmount,
       finalTotal: q.finalTotal, balanceDue: q.finalTotal, paymentMade: '0.00', currencyCode: q.currencyCode, notes: q.notes, terms: q.terms,
     });
-    expect(inv.items.map(({ id: _i, ...r }) => r)).toEqual(q.items.map(({ id: _i, ...r }) => r));
+    // The invoice copies every printed value of the lines. The merchant's private production time stays on the quote only (ticket #241).
+    expect(inv.items.map(({ id: _i, ...r }) => r)).toEqual(q.items.map(({ id: _i, productionValue: _v, productionUnit: _u, ...r }) => r));
     expect(inv.customerSnapshot).toEqual(q.customerSnapshot);
     expect(app.quoteService.get(quote.id).status).toBe('INVOICED');
   });

@@ -58,9 +58,13 @@ export interface DocumentItem {
   id: number; position: number; productId: number | null;
   productNameSnapshot: string; descriptionSnapshot: string; unitLabelSnapshot: string;
   quantity: string; unitPrice: string; lineTotal: string;
+  /** The merchant's own production time for this line (quote lines only). NEVER printed on a document or shown to the customer (ticket #241). */
+  productionValue?: string; productionUnit?: string;
 }
+/** What a new quote promises the customer: 14 days (2 weeks). The merchant may change it per quote (ticket #241). */
+export const DEFAULT_QUOTE_PRODUCTION = { value: '14', unit: 'days' } as const;
 export interface ItemInput {
-  productId?: number | null; name?: string; description?: string; unitLabel?: string; quantity: string; unitPrice?: string;
+  productId?: number | null; name?: string; description?: string; unitLabel?: string; quantity: string; unitPrice?: string; productionValue?: string; productionUnit?: string;
 }
 
 export type QuoteStatus = 'DRAFT' | 'ISSUED' | 'ACCEPTED' | 'REJECTED' | 'EXPIRED' | 'IN_PRODUCTION' | 'COMPLETED' | 'INVOICED';

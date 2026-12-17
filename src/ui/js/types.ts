@@ -11,7 +11,7 @@ export interface Customer { id: number; name: string; companyName: string; phone
 export interface Product { id: number; name: string; description: string; defaultUnitPrice: string; unitLabel: string; defaultProductionValue: string; defaultProductionUnit: string; active: boolean }
 export interface Material { id: number; name: string; description: string; unitOfMeasure: string; currentUnitCost: string; active: boolean }
 export interface ProductMaterial { materialId: number; quantityRequired: string; materialName?: string; unitOfMeasure?: string }
-export interface DocItem { productId: number | null; productNameSnapshot: string; descriptionSnapshot: string; unitLabelSnapshot: string; quantity: string; unitPrice: string; lineTotal: string }
+export interface DocItem { productId: number | null; productNameSnapshot: string; descriptionSnapshot: string; unitLabelSnapshot: string; quantity: string; unitPrice: string; lineTotal: string; productionValue?: string; productionUnit?: string }
 export interface Quote {
   id: number; quoteNumber: string; customerId: number | null; quoteDate: string; expiryDate: string | null; status: string; subject: string;
   productionValue: string; productionUnit: string; deliveryMethod: 'COLLECTION' | 'COURIER'; startedAt: string | null; discountType: DiscountType; discountValue: string; discountAmount: string;

@@ -52,8 +52,8 @@ export class QuoteBuilderView extends View {
     // otherwise the select would show blank and saving would silently wipe the customer from the quote.
     this.customerField = new CustomerField(customers.filter(c => c.active || c.id === existing?.customerId), data => this.attempt(() => this.s.customers.create(data)), m => this.ctx.notify.success(m));
     this.customerField.fill(existing?.customerId ?? null);
-    this.itemRows = new ItemRows(() => this.products, this.units, {
-      typed: () => this.recalc(), changed: () => { this.remember(); void this.updateTotals(); }, productPicked: p => this.applyProductionDefaults(p),
+    this.itemRows = new ItemRows(() => this.products, this.units, () => productionUnits.map(u => u.name), {
+      typed: () => this.recalc(), changed: () => { this.remember(); void this.updateTotals(); },
     });
 
     const date = todayIso();
@@ -73,8 +73,8 @@ export class QuoteBuilderView extends View {
         field('subject', 'Subject', input('text', q?.subject ?? '', { placeholder: 'e.g. Saddle bags for the spring range' })),
         field('quoteDate', 'Quote date', input('date', q?.quoteDate ?? date)),
         field('expiryDate', 'Valid until (optional)', input('date', q ? (q.expiryDate ?? '') : this.defaultExpiry(date))),
-        field('productionValue', 'Expected production time *', input('number', q?.productionValue ?? '', { placeholder: 'e.g. 3', min: '1', step: '1' })),
-        field('productionUnit', 'Production unit *', this.selectField([['', 'Choose unit…'], ...unitChoices.map((n): [string, string] => [n, n])], q?.productionUnit ?? '')),
+        field('productionValue', 'Time promised to the customer *', input('number', q?.productionValue ?? '14', { placeholder: 'e.g. 14', min: '1', step: '1' })),
+        field('productionUnit', 'Production unit *', this.selectField([['', 'Choose unit…'], ...unitChoices.map((n): [string, string] => [n, n])], q ? q.productionUnit : 'days')),
         field('deliveryMethod', 'Delivery', this.selectField([['', q ? 'Collection' : "Customer's default"], ['COLLECTION', 'Collection'], ['COURIER', 'Deliver by courier (customer shipping address)']], q?.deliveryMethod ?? '')))),
       h('section', { class: 'panel' }, h('h2', {}, 'Items'),
         h('datalist', { id: 'product-list' }, ...this.products.map(p => h('option', { value: p.name }))),
@@ -122,15 +122,7 @@ export class QuoteBuilderView extends View {
     set('productionValue', d.productionValue ?? ''); set('productionUnit', d.productionUnit ?? ''); set('deliveryMethod', d.deliveryMethod ?? '');
     set('discountType', d.discountType); set('discountValue', d.discountValue ?? '0'); set('notes', d.notes ?? ''); set('terms', d.terms ?? '');
     this.customerField.select(d.customerId);
-    this.itemRows.replaceAll(d.items.map(i => ({ productNameSnapshot: i.name, descriptionSnapshot: i.description, unitLabelSnapshot: i.unitLabel, quantity: i.quantity, unitPrice: i.unitPrice })));
-  }
-
-  /**
-   * When a saved product is picked and the quote has no production time yet, uses the product's own production time and unit.
-   * @param p the product that was picked
-   */
-  private applyProductionDefaults(p: Product): void {
-    if (!this.f.productionValue.value && p.defaultProductionValue) { this.f.productionValue.value = p.defaultProductionValue; this.f.productionUnit.value = p.defaultProductionUnit; }
+    this.itemRows.replaceAll(d.items.map(i => ({ productNameSnapshot: i.name, descriptionSnapshot: i.description, unitLabelSnapshot: i.unitLabel, quantity: i.quantity, unitPrice: i.unitPrice, productionValue: i.productionValue, productionUnit: i.productionUnit })));
   }
 
   /**

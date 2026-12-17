@@ -4,7 +4,7 @@ import type { Product } from '../../types.js';
 import type { UnitDropdowns } from './UnitDropdowns.js';
 
 /** The values of one quote line as they are shown in its boxes. A stored quote item has all of these. */
-export interface LineValues { productNameSnapshot: string; descriptionSnapshot: string; unitLabelSnapshot: string; quantity: string; unitPrice: string }
+export interface LineValues { productNameSnapshot: string; descriptionSnapshot: string; unitLabelSnapshot: string; quantity: string; unitPrice: string; productionValue?: string; productionUnit?: string }
 
 /** What the item lines tell the rest of the quote form. */
 export interface ItemRowHooks {
@@ -12,12 +12,10 @@ export interface ItemRowHooks {
   typed: () => void;
   /** The set of lines changed (a line was removed): remember the quote and recalculate the totals now. */
   changed: () => void;
-  /** The user picked a saved product on a line: lets the form fill in the production time of the quote. */
-  productPicked: (product: Product) => void;
 }
 
 /** One line of the quote: its row element and the boxes in it. */
-interface Row { el: HTMLElement; name: HTMLInputElement; desc: HTMLInputElement; qty: HTMLInputElement; unit: HTMLSelectElement; price: HTMLInputElement; total: HTMLElement }
+interface Row { el: HTMLElement; name: HTMLInputElement; desc: HTMLInputElement; qty: HTMLInputElement; unit: HTMLSelectElement; price: HTMLInputElement; total: HTMLElement; pval: HTMLInputElement; punit: HTMLSelectElement }
 
 /** The "Items" list of a quote: adding and removing lines, filling a line from a saved product, and collecting the lines for saving. */
 export class ItemRows {
@@ -28,9 +26,10 @@ export class ItemRows {
   /**
    * @param products returns the saved products to search; read every time, so it is always current
    * @param units the unit dropdowns, used to create a unit box for each line
+   * @param timeUnits returns the production units (days, weeks...) for the private time of a line
    * @param hooks how the lines tell the rest of the form that something happened
    */
-  constructor(private readonly products: () => Product[], private readonly units: UnitDropdowns, private readonly hooks: ItemRowHooks) {}
+  constructor(private readonly products: () => Product[], private readonly units: UnitDropdowns, private readonly timeUnits: () => string[], private readonly hooks: ItemRowHooks) {}
 
   /**
    * Adds one line at the end.
@@ -44,9 +43,12 @@ export class ItemRows {
     const unit = this.units.create(item?.unitLabelSnapshot ?? 'each');
     const price = h('input', { type: 'number', step: '0.01', min: '0', 'aria-label': 'Unit price', value: item?.unitPrice ?? '', oninput: typed });
     const total = h('span', { class: 'num line-total' }, '');
+    // The merchant's own production time for this line. It is never printed on any document (ticket #241).
+    const pval = h('input', { type: 'number', min: '1', step: '1', 'aria-label': 'Our production time', placeholder: 'e.g. 4', value: item?.productionValue ?? '' });
+    const punit = h('select', { 'aria-label': 'Our production unit' }, h('option', { value: '' }, 'unit'), ...[...new Set([...this.timeUnits(), ...(item?.productionUnit ? [item.productionUnit] : [])])].map(u => h('option', { value: u, selected: u === item?.productionUnit }, u)));
     // A white button with a red dustbin. It is hidden (see syncRemoveButtons) while there is only one line, because the last line cannot be removed.
     const remove = h('button', { class: 'btn btn-small btn-remove', type: 'button', 'aria-label': 'Remove item', title: 'Remove this item', onclick: () => this.remove(row) }, trashIcon());
-    const row: Row = { el: h('div', { class: 'item-row' }, name, desc, qty, unit, price, total, remove), name, desc, qty, unit, price, total };
+    const row: Row = { el: h('div', { class: 'item-row' }, name, desc, qty, unit, price, total, remove, h('div', { class: 'item-private' }, h('span', { class: 'muted' }, 'Our production time (private, never on the quote):'), pval, punit)), name, desc, qty, unit, price, total, pval, punit };
     this.rows.push(row);
     this.host.append(row.el);
     this.syncRemoveButtons();
@@ -69,7 +71,7 @@ export class ItemRows {
   toInput(): QuoteInputDto['items'] {
     return this.rows.map(r => ({
       productId: this.products().find(p => p.name.toLowerCase() === r.name.value.trim().toLowerCase())?.id ?? null,
-      name: r.name.value, description: r.desc.value, unitLabel: r.unit.value, quantity: r.qty.value, unitPrice: r.price.value,
+      name: r.name.value, description: r.desc.value, unitLabel: r.unit.value, quantity: r.qty.value, unitPrice: r.price.value, productionValue: r.pval.value, productionUnit: r.punit.value,
     }));
   }
 
@@ -107,7 +109,7 @@ export class ItemRows {
     const p = this.products().find(x => x.name.toLowerCase() === row.name.value.trim().toLowerCase());
     if (p) {
       row.desc.value = p.description; this.units.set(row.unit, p.unitLabel); row.price.value = p.defaultUnitPrice;
-      this.hooks.productPicked(p);
+      row.pval.value = p.defaultProductionValue; row.punit.value = p.defaultProductionUnit;
     }
     this.hooks.typed();
   }
