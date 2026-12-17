@@ -11,7 +11,7 @@ import { NotFoundError, ValidationError } from '../domain/errors';
 import { Validators } from './Validators';
 import { ProductionRules } from './ProductionRules';
 import type { ProductionUnitRepository } from '../repositories/ProductionUnitRepository';
-import type { CustomerSnapshot, ItemInput, Quote, QuoteInput, QuoteStatus, Totals } from '../domain/types';
+import type { CustomerSnapshot, DeliveryMethod, ItemInput, Quote, QuoteInput, QuoteStatus, Totals } from '../domain/types';
 
 export class QuoteService {
   constructor(
@@ -68,9 +68,11 @@ export class QuoteService {
     // Re-verify stored totals from the stored lines before locking.
     const t = this.calculator.calculate(q.items, { type: q.discountType, value: q.discountValue });
     if (t.finalTotal !== q.finalTotal || t.subtotal !== q.subtotal) throw new ValidationError('Quote totals are inconsistent. Save the draft again.');
+    if (q.deliveryMethod === 'COURIER' && !customer.shippingAddress.trim()) throw new ValidationError('This quote is set to Deliver by courier, but the customer has no shipping address. Add one, or change the quote to Collection.');
     const snap: CustomerSnapshot = {
       name: customer.name, companyName: customer.companyName, phone: customer.phone, email: customer.email,
       billingAddress: customer.billingAddress, shippingAddress: customer.shippingAddress,
+      deliveryMethod: q.deliveryMethod,
     };
     this.database.transaction(() => {
       this.quotes.setSnapshots(id, snap, this.settings.get());
@@ -103,6 +105,15 @@ export class QuoteService {
   }
 
   /** Validates input, fills product defaults, recomputes all money. Throws before anything is written. */
+  /**
+   * The delivery method a new quote starts with: the customer's saved default, or Collection when there is no customer yet.
+   * @param customerId the quote's customer, or null
+   * @returns the customer's default method
+   */
+  private customerDefaultMethod(customerId: number | null): DeliveryMethod {
+    return (customerId != null ? this.customers.get(customerId)?.deliveryMethod : undefined) ?? 'COLLECTION';
+  }
+
   private prepare(input: QuoteInput, currency: string, defaultNotes: string, defaultTerms: string, defaultExpiry: string | null | undefined) {
     const quoteDate = Validators.date(input.quoteDate, 'Quote date');
     const expiry = defaultExpiry !== undefined ? defaultExpiry : (input.expiryDate ? Validators.date(input.expiryDate, 'Expiry date') : null);
@@ -115,17 +126,32 @@ export class QuoteService {
     const items: NewQuoteItem[] = resolved.map((r, i) => ({
       position: i + 1, productId: r.productId, productNameSnapshot: r.name, descriptionSnapshot: r.description, unitLabelSnapshot: r.unitLabel,
       quantity: r.quantity, unitPrice: r.unitPrice, lineTotal: totals.lineTotals[i],
+      productionValue: r.productionValue, productionUnit: r.productionUnit,
     }));
     return {
       items,
       header: {
         customerId: input.customerId, quoteDate, expiryDate: expiry, subject: (input.subject ?? '').trim(),
         productionValue: ProductionRules.time(input.productionValue), productionUnit: ProductionRules.unit(this.units, input.productionUnit),
+        deliveryMethod: input.deliveryMethod === undefined || input.deliveryMethod === '' ? this.customerDefaultMethod(input.customerId) : Validators.deliveryMethod(input.deliveryMethod),
         discountType: input.discountType, discountValue: input.discountType === 'NONE' ? '0.00' : Validators.amount(input.discountValue, 'Discount'),
         discountAmount: totals.discountAmount, subtotal: totals.subtotal, finalTotal: totals.finalTotal, currencyCode: currency,
         notes: input.notes ?? defaultNotes, terms: input.terms ?? defaultTerms,
       },
     };
+  }
+
+  /**
+   * The merchant's private production time of a line: what was typed, else the product's own time, else nothing (ticket #241).
+   * It is for the merchant's tracking only and is never printed.
+   * @param row the line as given
+   * @param product the saved product of the line, if any
+   * @returns the checked time and unit (both empty when there is none)
+   */
+  private lineTime(row: ItemInput, product: { defaultProductionValue: string; defaultProductionUnit: string } | null | undefined) {
+    const typed = row.productionValue !== undefined || row.productionUnit !== undefined;
+    const value = ProductionRules.time(typed ? row.productionValue : product?.defaultProductionValue);
+    return { productionValue: value, productionUnit: value ? ProductionRules.unit(this.units, typed ? row.productionUnit : product?.defaultProductionUnit) : '' };
   }
 
   /**
@@ -145,6 +171,7 @@ export class QuoteService {
         description: (row.description ?? product?.description ?? '').trim(),
         unitLabel: (row.unitLabel ?? product?.unitLabel ?? 'each').trim(),
         quantity: String(row.quantity).trim(), unitPrice: String(unitPrice).trim(),
+        ...this.lineTime(row, product),
       };
     });
   }

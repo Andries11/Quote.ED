@@ -1,19 +1,21 @@
 import { BaseRepository } from './BaseRepository';
-import type { Customer, CustomerInput } from '../domain/types';
+import type { Customer, CustomerInput, DeliveryMethod } from '../domain/types';
 
+/** A customer after the service has checked it: the delivery method is known to be valid. */
+export type CleanCustomer = Omit<CustomerInput, 'deliveryMethod'> & { deliveryMethod: DeliveryMethod };
 type Row = Omit<Customer, 'active'> & { active: number };
 const toCustomer = (r: Row): Customer => ({ ...r, active: r.active === 1 });
 
 export class CustomerRepository extends BaseRepository {
-  create(c: CustomerInput): Customer {
+  create(c: CleanCustomer): Customer {
     const now = this.now();
-    const info = this.db.prepare(`INSERT INTO customer (name, companyName, phone, email, billingAddress, shippingAddress, active, createdDate, updatedDate)
-      VALUES (@name, @companyName, @phone, @email, @billingAddress, @shippingAddress, 1, @now, @now)`).run({ ...c, now });
+    const info = this.db.prepare(`INSERT INTO customer (name, companyName, phone, email, billingAddress, shippingAddress, deliveryMethod, active, createdDate, updatedDate)
+      VALUES (@name, @companyName, @phone, @email, @billingAddress, @shippingAddress, @deliveryMethod, 1, @now, @now)`).run({ ...c, now });
     return this.get(Number(info.lastInsertRowid))!;
   }
-  update(id: number, c: CustomerInput): void {
+  update(id: number, c: CleanCustomer): void {
     this.db.prepare(`UPDATE customer SET name=@name, companyName=@companyName, phone=@phone, email=@email,
-      billingAddress=@billingAddress, shippingAddress=@shippingAddress, updatedDate=@now WHERE id=@id`).run({ ...c, id, now: this.now() });
+      billingAddress=@billingAddress, shippingAddress=@shippingAddress, deliveryMethod=@deliveryMethod, updatedDate=@now WHERE id=@id`).run({ ...c, id, now: this.now() });
   }
   get(id: number): Customer | null {
     const r = this.db.prepare('SELECT * FROM customer WHERE id = ?').get(id) as Row | undefined;
