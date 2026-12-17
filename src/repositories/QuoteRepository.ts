@@ -5,6 +5,8 @@ import type { CustomerSnapshot, DocumentItem, Quote, QuoteStatus, SellerSettings
 
 type Row = Omit<Quote, 'items' | 'customerSnapshot' | 'sellerSnapshot' | 'promisedDate'> & { customerSnapshot: string | null; sellerSnapshot: string | null };
 export type NewQuoteItem = Omit<DocumentItem, 'id'>;
+/** The item columns every quote read returns, in this order. */
+const ITEM_COLUMNS = 'id, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal, productionValue, productionUnit, unitCost';
 export type QuoteHeader = Omit<Quote, 'id' | 'startedAt' | 'promisedDate' | 'items' | 'createdAt' | 'updatedAt' | 'customerSnapshot' | 'sellerSnapshot'>;
 
 export class QuoteRepository extends BaseRepository {
@@ -60,11 +62,11 @@ export class QuoteRepository extends BaseRepository {
       WHERE (q.quoteNumber LIKE @q ESCAPE '\\' OR c.name LIKE @q ESCAPE '\\' OR c.companyName LIKE @q ESCAPE '\\' OR q.subject LIKE @q ESCAPE '\\'
         OR q.customerSnapshot LIKE @q ESCAPE '\\')
       AND (@status IS NULL OR q.status = @status) ORDER BY q.id DESC LIMIT 500`).all({ q: this.like(text), status: status ?? null }) as Row[];
-    return rows.map(r => this.hydrate(r));
+    return this.hydrateAll(rows);
   }
 
   forCustomer(customerId: number): Quote[] {
-    return (this.db.prepare('SELECT * FROM quote WHERE customerId = ? ORDER BY id DESC').all(customerId) as Row[]).map(r => this.hydrate(r));
+    return this.hydrateAll(this.db.prepare('SELECT * FROM quote WHERE customerId = ? ORDER BY id DESC').all(customerId) as Row[]);
   }
 
   countByStatus(): Record<string, number> {
@@ -72,8 +74,41 @@ export class QuoteRepository extends BaseRepository {
     return Object.fromEntries(rows.map(r => [r.status, r.n]));
   }
 
+  /**
+   * Turns one stored quote row into a quote with its items (one query for the items).
+   * @param r the stored row
+   * @returns the quote
+   */
   private hydrate(r: Row): Quote {
-    const items = this.db.prepare('SELECT id, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal, productionValue, productionUnit, unitCost FROM quote_item WHERE quoteId = ? ORDER BY position').all(r.id) as DocumentItem[];
+    const items = this.db.prepare(`SELECT ${ITEM_COLUMNS} FROM quote_item WHERE quoteId = ? ORDER BY position`).all(r.id) as DocumentItem[];
+    return this.toQuote(r, items);
+  }
+
+  /**
+   * Turns a list of stored quote rows into quotes, reading the items of all of them in ONE query instead of one per quote (#299).
+   * @param rows the stored rows, in the order the list wants
+   * @returns the quotes, in the same order, each exactly as `hydrate` would give it
+   */
+  private hydrateAll(rows: Row[]): Quote[] {
+    if (!rows.length) return [];
+    const all = this.db.prepare(`SELECT quoteId, ${ITEM_COLUMNS} FROM quote_item WHERE quoteId IN (SELECT value FROM json_each(?)) ORDER BY quoteId, position`)
+      .all(JSON.stringify(rows.map(r => r.id))) as (DocumentItem & { quoteId: number })[];
+    const byQuote = new Map<number, DocumentItem[]>();
+    for (const { quoteId, ...item } of all) {
+      const list = byQuote.get(quoteId) ?? [];
+      list.push(item);
+      byQuote.set(quoteId, list);
+    }
+    return rows.map(r => this.toQuote(r, byQuote.get(r.id) ?? []));
+  }
+
+  /**
+   * Builds the quote the rest of the app sees from a stored row and its items.
+   * @param r the stored row
+   * @param items its items, in position order
+   * @returns the quote, with its promised date worked out and its snapshots read
+   */
+  private toQuote(r: Row, items: DocumentItem[]): Quote {
     return { ...r, promisedDate: r.startedAt ? finishBy(r.startedAt, r.productionValue, r.productionUnit) : null, customerSnapshot: parseJson<CustomerSnapshot>(r.customerSnapshot), sellerSnapshot: parseJson<SellerSettings>(r.sellerSnapshot), items };
   }
 }
