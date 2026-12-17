@@ -74,6 +74,7 @@ class Application {
       isExistingInstall: existingInstall,
       backupsDir: dirs.backups,
     });
+    this.container.backupService.sweepScratch();   // backup check copies hold customer data: removed at start (#263)
     this.router = new IpcRouter(this.container.ipcServices, IPC_ALLOWLIST, this.logger);
     this.files = new FileActions(dirs, this.container.settingsService, this.container.backupService, this.container.diagnosticsService, this.previews,
       new GuideFiles(app.isPackaged ? join(process.resourcesPath, 'user-guide') : join(app.getAppPath(), 'docs', 'user-guide')));

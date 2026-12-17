@@ -1,5 +1,5 @@
 import BetterSqlite3 from 'better-sqlite3';
-import { copyFileSync, existsSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { Database } from './Database';
@@ -9,13 +9,32 @@ import { ValidationError } from '../domain/errors';
 
 const REQUIRED_TABLES = ['seller_settings', 'customer', 'product', 'material', 'quote', 'quote_item', 'invoice', 'invoice_item', 'sequence'];
 
+/** The only folder name the backup scratch sweep will ever clear. */
+export const BACKUP_SCRATCH_NAME = 'lq-backup-scratch';
+
 /** Manual backup/restore of the whole local database (spec §8). PDFs are not included. */
 export class BackupService {
   /**
    * @param db the live database
    * @param logger where backups and failures are logged
+   * @param scratchRoot the folder for throwaway copies used to check a backup; its last part must be "lq-backup-scratch". It is emptied by sweepScratch()
+   *   at start-up, so a copy of customer data left behind by a crash does not stay in the temp folder (ticket #263)
+   * @throws Error when the scratch folder has any other name (nothing is touched)
    */
-  constructor(private readonly db: Database, private readonly logger: Logger) {}
+  constructor(private readonly db: Database, private readonly logger: Logger, private readonly scratchRoot: string = join(tmpdir(), BACKUP_SCRATCH_NAME)) {
+    if (basename(scratchRoot) !== BACKUP_SCRATCH_NAME) throw new Error(`The backup scratch folder must be named ${BACKUP_SCRATCH_NAME}.`);
+  }
+
+  /** Empties the scratch folder. Call once at start-up, before any backup work, so crash leftovers do not stay in the temp folder. A locked leftover never stops the app. */
+  sweepScratch(): void {
+    try { rmSync(this.scratchRoot, { recursive: true, force: true }); } catch { /* ignore: logging and start-up must not break */ }
+  }
+
+  /** @returns a new empty folder for one throwaway copy, inside the swept scratch folder */
+  private newScratch(): string {
+    mkdirSync(this.scratchRoot, { recursive: true });
+    return mkdtempSync(join(this.scratchRoot, 'job-'));
+  }
 
   /**
    * Writes the whole database as ONE self-contained file.
@@ -40,7 +59,7 @@ export class BackupService {
     if (!existsSync(file)) throw new ValidationError('Backup file was not found.');
     let probe: BetterSqlite3.Database | null = null;
     // Check a temporary copy, never the user's file: opening a WAL-mode backup (older versions wrote those) creates helper files beside it (#58).
-    const scratch = mkdtempSync(join(tmpdir(), 'lq-check-'));
+    const scratch = this.newScratch();
     try {
       const checked = join(scratch, 'check.sqlite');
       copyFileSync(file, checked);
@@ -105,7 +124,7 @@ export class BackupService {
    * @throws ValidationError when this version of the app cannot open it
    */
   private proveItOpens(file: string): void {
-    const scratch = mkdtempSync(join(tmpdir(), 'lq-restore-'));
+    const scratch = this.newScratch();
     try {
       const copy = join(scratch, 'check.sqlite');
       copyFileSync(file, copy);
