@@ -58,6 +58,13 @@ function plain(v: unknown, depth = 0): boolean {
 }
 
 /**
+ * The one rule for a record id, shared by the data calls and the PDF channel.
+ * @param v the value sent by the screen
+ * @returns true when it is a safe whole number of at least 1
+ */
+export function isRecordId(v: unknown): v is number { return typeof v === 'number' && Number.isSafeInteger(v) && v >= 1; }
+
+/**
  * Central argument check run by the IPC router before any service method.
  * @param service the service name
  * @param method the method name
@@ -76,7 +83,7 @@ export function checkArgs(service: string, method: string, args: readonly unknow
     const text = (max: number) => typeof v === 'string' && v.length <= max;
     const ok =
       kind === 'any' ? true :
-      kind === 'id' ? typeof v === 'number' && Number.isSafeInteger(v) && v >= 1 :
+      kind === 'id' ? isRecordId(v) :
       kind === 'text' ? text(STATUS_MAX) :
       kind === 'optText' ? none || text(method === 'search' && i === 0 ? TEXT_MAX : STATUS_MAX) :
       kind === 'optFlag' ? none || typeof v === 'boolean' :
