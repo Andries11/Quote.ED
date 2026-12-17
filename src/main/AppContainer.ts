@@ -81,8 +81,9 @@ export class AppContainer {
       materials: new MaterialRepository(database), quotes: new QuoteRepository(database), invoices: new InvoiceRepository(database),
       sequences: new SequenceRepository(database), productionUnits: new ProductionUnitRepository(database),
     };
-    // Known customer names are masked wherever they appear in log text (#158); the list is re-read every 30 s.
-    logger.setTermMasker(new SensitiveTerms(() => r.customers.search('', true).map(c => [c.name, c.companyName, c.email, c.phone])).mask);
+    // Known customer names are masked wherever they appear in log text (#158); the list is re-read every 30 s. Every customer, not the
+    // first 500 a screen list shows (#315).
+    logger.setTermMasker(new SensitiveTerms(() => r.customers.maskingTerms()).mask);
     const calc = new QuoteCalculator();
     this.settingsService = new SettingsService(r.settings);
     this.customerService = new CustomerService(r.customers, r.quotes, r.invoices);

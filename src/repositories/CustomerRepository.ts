@@ -27,6 +27,16 @@ export class CustomerRepository extends BaseRepository {
       AND (@all = 1 OR active = 1) ORDER BY name COLLATE NOCASE LIMIT 500`).all({ q: this.like(text), all: includeInactive ? 1 : 0 }) as Row[];
     return rows.map(toCustomer);
   }
+  /**
+   * The terms the log masker hides (#158): name, company, e-mail and phone of EVERY customer, active or inactive, with no list cap.
+   * Only the masker uses this; the screens keep their capped `search()` (#315). Newest first, so if the masker's own term limit (#264) is ever
+   * reached, the customers most likely to appear in today's log are the ones still covered.
+   * @returns one group of four terms per customer
+   */
+  maskingTerms(): string[][] {
+    const rows = this.db.prepare('SELECT name, companyName, email, phone FROM customer ORDER BY id DESC').all() as Pick<Customer, 'name' | 'companyName' | 'email' | 'phone'>[];
+    return rows.map(c => [c.name, c.companyName, c.email, c.phone]);
+  }
   setActive(id: number, active: boolean): void {
     this.db.prepare('UPDATE customer SET active = ?, updatedDate = ? WHERE id = ?').run(active ? 1 : 0, this.now(), id);
   }
