@@ -212,6 +212,7 @@ export class UpdateService {
     this.checkedOnce = true;
     if (this.inFlight) return this.shown;
     this.base = 'checking';
+    let settled = false;
     const real = (async () => {
       try {
         await this.updater.checkForUpdates();
@@ -219,11 +220,12 @@ export class UpdateService {
       } catch (e) {
         this.fail(e);
       } finally {
+        settled = true;
         this.inFlight = null;
         this.endManualCheck();
       }
     })();
-    this.inFlight = real;
+    if (!settled) this.inFlight = real;   // an updater that throws at once has already finished here; holding it would block every later check (#285)
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timedOut = new Promise<void>(resolve => {
       timer = setTimeout(() => { if (this.inFlight === real) this.fail(new Error('update check timed out')); resolve(); }, UPDATE_CHECK_TIMEOUT_MS);
@@ -240,7 +242,8 @@ export class UpdateService {
   }
 
   /**
-   * Logs a failed check and, unless updates are switched off, shows the friendly "offline" state.
+   * Logs a failed check or download and, unless updates are switched off, shows the friendly "offline" state. A download that fails after a
+   * "Check now" made while updates are off also ends that manual check, so nothing installs on quit.
    * @param e what went wrong
    */
   private fail(e: unknown): void {
@@ -248,6 +251,7 @@ export class UpdateService {
     if (!this.listening()) return;               // switched off: a late failure must not change what the screen says (#118)
     this.downloading = false;                    // an interrupted download falls back to any finished one
     this.base = 'offline';
+    if (!this.inFlight) this.endManualCheck();   // a download that fails after a manual check has ended: back to "off" (#285); a running check does this when it ends
   }
 
   /**
