@@ -171,6 +171,23 @@ UPDATE customer SET deliveryMethod = 'COURIER' WHERE TRIM(shippingAddress) <> ''
 UPDATE quote SET deliveryMethod = 'COURIER' WHERE customerId IN (SELECT id FROM customer WHERE deliveryMethod = 'COURIER');
 `,
   },
+  {
+    version: 7,
+    name: 'structured business address and banking details (ticket #238)',
+    // Additive only. The old free-text address and bankingDetails columns stay, and keep printing until the new fields are filled in.
+    sql: `
+ALTER TABLE seller_settings ADD COLUMN addressStreet TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN addressSuburb TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN addressCity TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN addressProvince TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN addressPostalCode TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN bankName TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN bankAccountOwner TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN bankAccountNumber TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN bankAccountType TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN bankBranchCode TEXT NOT NULL DEFAULT '';
+`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

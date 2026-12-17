@@ -73,3 +73,8 @@ A button in a top bar at the top right cycles System, Light, Dark. System follow
 - The PDF prints a **Collection** block with that address, or a **Ship To** block with the customer's shipping address. Both are frozen when the quote is issued (customer and seller snapshots), so later edits never change an issued document.
 - **Courier needs a shipping address to issue** (a draft may stay incomplete). This and "print on the PDFs" were my defaults for two questions the owner had not answered; the owner can overturn them.
 - Documents issued before this feature have no method in their snapshot and print exactly as they did (Ship To when there is an address). Migration 6 starts customers who already have a shipping address on Courier.
+
+## Structured business address and banking details (ticket #238, owner request)
+- Business settings have separate fields: **street, suburb, city, province, postal code**, and **account owner, bank name, account number, account type, branch code**. Province is a drop-down of the nine South African provinces, postal code is 4 digits, branch code 6 digits, account number digits only, account type Savings / Cheque / Current / Transmission.
+- Quotes and invoices print the address as street, suburb, city, then "Province Postal code"; the invoice prints one labelled banking line per filled field (Bank, Account owner, Account number, Account type, Branch code).
+- The old free-text address and banking text are **kept** (migration 7 is additive) and still print **only while the new fields are all empty**. Nothing is split or guessed. Documents issued before this feature hold only the old text in their frozen copy and print exactly as before.

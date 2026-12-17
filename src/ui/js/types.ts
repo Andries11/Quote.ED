@@ -4,6 +4,8 @@ export interface Settings {
   businessName: string; contactName: string; phone: string; email: string; address: string; logoPath: string; salesPerson: string;
   bankingDetails: string; defaultTerms: string; defaultNotes: string; currencyCode: string; defaultExpiryDays: number;
   defaultPaymentTerms: string; defaultDepositText: string; collectionAddress: string;
+  addressStreet: string; addressSuburb: string; addressCity: string; addressProvince: string; addressPostalCode: string;
+  bankName: string; bankAccountOwner: string; bankAccountNumber: string; bankAccountType: string; bankBranchCode: string;
 }
 export interface Customer { id: number; name: string; companyName: string; phone: string; email: string; billingAddress: string; shippingAddress: string; deliveryMethod: 'COLLECTION' | 'COURIER'; active: boolean }
 export interface Product { id: number; name: string; description: string; defaultUnitPrice: string; unitLabel: string; defaultProductionValue: string; defaultProductionUnit: string; active: boolean }

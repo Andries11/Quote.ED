@@ -13,7 +13,16 @@ export interface SellerSettings {
   defaultDepositText: string;
   /** Where customers collect their orders; printed on quotes and invoices marked Collection (ticket #234). */
   collectionAddress: string;
+  /** Structured business address (ticket #238). While all five are empty the old free-text `address` prints instead. */
+  addressStreet: string; addressSuburb: string; addressCity: string; addressProvince: string; addressPostalCode: string;
+  /** Structured banking details (ticket #238). While all five are empty the old free-text `bankingDetails` prints instead. */
+  bankName: string; bankAccountOwner: string; bankAccountNumber: string; bankAccountType: string; bankBranchCode: string;
 }
+
+/** The nine South African provinces, the only values the province field accepts (ticket #238). */
+export const PROVINCES = ['Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo', 'Mpumalanga', 'North West', 'Northern Cape', 'Western Cape'] as const;
+/** The bank account types the account type field accepts (ticket #238). */
+export const ACCOUNT_TYPES = ['Savings', 'Cheque / Current', 'Transmission'] as const;
 
 /** How the order reaches the customer: they collect it, or it is sent by courier to the shipping address (ticket #234). */
 export type DeliveryMethod = 'COLLECTION' | 'COURIER';

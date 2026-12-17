@@ -47,12 +47,35 @@ export class DocumentModelBuilder {
       subject: inv.subject, highlight: null,
       items: this.items(inv.items, fmt),
       totals,
-      sections: compact3([['Notes', inv.notes], ['Terms & Conditions', inv.terms], ['Banking Details', seller.bankingDetails]]),
+      sections: compact3([['Notes', inv.notes], ['Terms & Conditions', inv.terms], ['Banking Details', this.bankingText(seller)]]),
     };
   }
 
   private sellerLines(s: SellerSettings): string[] {
-    return compact([s.businessName, s.contactName, ...lines(s.address), s.phone, s.email]);
+    return compact([s.businessName, s.contactName, ...this.addressLines(s), s.phone, s.email]);
+  }
+
+  /**
+   * The seller's address as printed lines: street, suburb, city, then "Province Postal code".
+   * While the structured fields are all empty (including on documents issued before ticket #238) the old free-text address prints instead.
+   * @param s the seller details
+   * @returns the address lines
+   */
+  private addressLines(s: SellerSettings): string[] {
+    const structured = compact([s.addressStreet, s.addressSuburb, s.addressCity, [s.addressProvince, s.addressPostalCode].filter(Boolean).join(' ')]);
+    return structured.length ? structured : lines(s.address);
+  }
+
+  /**
+   * The seller's banking details as printed text, one labelled line per filled field.
+   * While the structured fields are all empty (including on documents issued before ticket #238) the old free-text details print instead.
+   * @param s the seller details
+   * @returns the banking text, or an empty string
+   */
+  private bankingText(s: SellerSettings): string {
+    const rows: [string, string | undefined][] = [['Bank', s.bankName], ['Account owner', s.bankAccountOwner], ['Account number', s.bankAccountNumber], ['Account type', s.bankAccountType], ['Branch code', s.bankBranchCode]];
+    const structured = rows.filter(([, v]) => !!v && v.trim() !== '').map(([k, v]) => `${k}: ${v}`);
+    return structured.length ? structured.join('\n') : s.bankingDetails;
   }
 
   /**
