@@ -67,7 +67,9 @@ describe('R3 explicit allowlist of service methods', () => {
     expect(await router().dispatch('CustomerService', 'create', [customerInput()])).toMatchObject({ ok: true, value: { name: 'Thandi Nkosi' } });
   });
   it.each([
-    ['a real public method that is not on the allowlist', 'CustomerService', 'get'],
+    // CHANGED for #316: CustomerService.get is now allowlisted (a draft's customer past the 500-row list is read by id), so the example
+    // of a real public method that is NOT on the allowlist is now ProductService.get. Same requirement, another method.
+    ['a real public method that is not on the allowlist', 'ProductService', 'get'],
     ['a public method on PdfService', 'PdfService', 'renderQuote'],
     ['a service that is not exposed', 'BackupService', 'restoreBackup'],
     ['an inherited prototype method', 'CustomerService', 'hasOwnProperty'],

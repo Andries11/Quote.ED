@@ -18,6 +18,7 @@ export class Services {
   };
   customers = {
     search: (q = '', all = false) => this.c<Customer[]>('CustomerService', 'search', q, all),
+    get: (id: number) => this.c<Customer>('CustomerService', 'get', id),
     create: (c: Partial<Customer>) => this.c<Customer>('CustomerService', 'create', c),
     update: (id: number, c: Partial<Customer>) => this.c<Customer>('CustomerService', 'update', id, c),
     setActive: (id: number, active: boolean) => this.c<void>('CustomerService', active ? 'reactivate' : 'deactivate', id),

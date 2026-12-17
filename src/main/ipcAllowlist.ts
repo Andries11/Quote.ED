@@ -5,7 +5,7 @@
  */
 export const IPC_ALLOWLIST: Readonly<Record<string, readonly string[]>> = {
   SettingsService: ['load', 'update'],
-  CustomerService: ['search', 'create', 'update', 'deactivate', 'reactivate', 'history'],
+  CustomerService: ['search', 'get', 'create', 'update', 'deactivate', 'reactivate', 'history'],
   ProductService: ['search', 'create', 'update', 'deactivate', 'reactivate', 'getMaterials', 'setMaterials'],
   MaterialService: ['search', 'create', 'update', 'deactivate', 'reactivate'],
   ProductionUnitService: ['list', 'add', 'rename', 'remove'],

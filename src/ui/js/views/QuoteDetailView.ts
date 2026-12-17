@@ -20,7 +20,8 @@ export class QuoteDetailView extends View {
   async render(root: HTMLElement): Promise<void> {
     const q = await this.attempt(() => this.s.quotes.get(this.id));
     if (!q) return;
-    const customer: Pick<Customer, 'name' | 'companyName'> | null = q.customerSnapshot ?? (q.customerId ? (await this.s.customers.search('', true)).find(c => c.id === q.customerId) ?? null : null);
+    // A draft has no frozen customer copy: its customer is read by id, because the customer list stops at 500 (#316).
+    const customer: Pick<Customer, 'name' | 'companyName'> | null = q.customerSnapshot ?? (q.customerId ? await this.s.customers.get(q.customerId) : null);
     const cur = q.currencyCode;
     const canConvert = ['ACCEPTED', 'IN_PRODUCTION', 'COMPLETED'].includes(q.status);
     const reload = async () => { root.replaceChildren(); await this.render(root); };
