@@ -14,7 +14,6 @@ const SLUG = /^[\w:.\-/# ]{1,80}$/;
 const MAX_PER_SECOND = 20;
 const VIEW_DEFAULT = 200;
 const VIEW_MAX = 500;
-const ERROR_LINES_IN_BUNDLE = 100;
 
 /**
  * Diagnostics for the Settings screen and for support (ticket #97): takes usage events from the screen, shows recent log lines, builds
@@ -89,16 +88,16 @@ export class DiagnosticsService {
   }
 
   /**
-   * Builds the support bundle: header, system facts, the last 100 error lines, then the full redacted log. Contains no database content.
+   * Builds the support bundle: header, system facts, then the full redacted log, in which each warning and error appears once (owner decision, #298).
+   * Contains no database content.
    * @returns the bundle as plain text, ready to save
    */
   buildBundle(): string {
     const all = this.lines();
-    const errorLines = all.filter(l => /"level":"(ERROR|WARN)"/.test(l)).slice(-ERROR_LINES_IN_BUNDLE);
     return [
       'LEATHER QUOTING SYSTEM - DIAGNOSTICS', 'This file holds no database. Personal details are masked as far as possible (names, e-mail addresses, numbers, folder paths), but please glance through it before you send it to your developer.',
       `Created: ${new Date(this.now()).toISOString()}`, '', '== SYSTEM ==', JSON.stringify(this.systemInfo(), (_k, v) => (typeof v === 'string' ? redactText(v) : v), 2), '',
-      `== LAST ${ERROR_LINES_IN_BUNDLE} WARNINGS AND ERRORS ==`, ...errorLines, '', '== FULL LOG (oldest first) ==', ...all, '',
+      '== FULL LOG (oldest first) ==', ...all, '',
     ].join('\n');
   }
 
