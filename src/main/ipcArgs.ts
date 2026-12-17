@@ -19,7 +19,7 @@ const LIST_MAX = 200;
  */
 export const ARG_RULES: Readonly<Record<string, readonly Kind[]>> = {
   'SettingsService.load': [], 'SettingsService.update': ['object'],
-  'CustomerService.search': ['searchText', 'optFlag'], 'CustomerService.create': ['object'], 'CustomerService.update': ['id', 'object'],
+  'CustomerService.search': ['searchText', 'optFlag'], 'CustomerService.get': ['id'], 'CustomerService.create': ['object'], 'CustomerService.update': ['id', 'object'],
   'CustomerService.deactivate': ['id'], 'CustomerService.reactivate': ['id'], 'CustomerService.history': ['id'],
   'ProductService.search': ['searchText', 'optFlag'], 'ProductService.create': ['object'], 'ProductService.update': ['id', 'object'],
   'ProductService.deactivate': ['id'], 'ProductService.reactivate': ['id'], 'ProductService.getMaterials': ['id'], 'ProductService.setMaterials': ['id', 'list'],

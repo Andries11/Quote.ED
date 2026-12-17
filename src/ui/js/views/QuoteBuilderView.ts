@@ -49,11 +49,16 @@ export class QuoteBuilderView extends View {
    * @param root the element to build the page in
    */
   async render(root: HTMLElement): Promise<void> {
-    const [settings, products, customers, existing, productionUnits] = await Promise.all([
+    const [settings, products, listed, existing, productionUnits] = await Promise.all([
       this.s.settings.load(), this.s.products.search(''), this.s.customers.search('', true), this.quoteId ? this.s.quotes.get(this.quoteId) : Promise.resolve(null), this.s.productionUnits.list(),
     ]);
     this.settings = settings; this.products = products;
     if (existing && existing.status !== 'DRAFT') { this.ctx.notify.error('Only draft quotes can be edited.'); this.ctx.router.go(`/quotes/${existing.id}`); return; }
+    // The customer list stops at 500 (#316): a draft's own customer past it is read by id and added, so the draft never shows blank and
+    // leaving the screen can never save it without its customer (the same loss #52 fixed for inactive customers).
+    const ownId = existing?.customerId ?? null;
+    const own = ownId != null && !listed.some(c => c.id === ownId) ? await this.attempt(() => this.s.customers.get(ownId)) : undefined;
+    const customers = own ? [...listed, own] : listed;
     // New quotes offer active customers only. A draft also keeps ITS customer even if that customer was deactivated since (#52),
     // otherwise the select would show blank and saving would silently wipe the customer from the quote.
     this.customerField = new CustomerField(customers.filter(c => c.active || c.id === existing?.customerId), data => this.attempt(() => this.s.customers.create(data)), m => this.ctx.notify.success(m));

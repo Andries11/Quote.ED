@@ -1,4 +1,5 @@
 import { View, AppContext } from '../core/View.js';
+import { liveCustomerNames } from '../core/CustomerNames.js';
 import { h, todayIso } from '../core/dom.js';
 import { Modal } from '../core/Modal.js';
 import { BOARD_STATUSES, COMPLETED_LIMIT, JOB_COLUMNS, buildJobCard, newestCards, type JobCard, type JobInvoice, type JobQuote } from './job-cards/jobCard.js';
@@ -38,8 +39,8 @@ export class JobCardsView extends View {
     const quotes = lists.flat() as unknown as JobQuote[];
     // Invoices made from these jobs, by the quote they came from.
     const invoices = new Map<number, JobInvoice>(((await this.attempt(() => this.s.invoices.search(''))) ?? []).map(i => [i.sourceQuoteId, i]));
-    // Accepted quotes carry their own copy of the customer; the customer list is only a fallback for old data.
-    const names = quotes.some(q => !q.customerSnapshot) ? new Map(((await this.attempt(() => this.s.customers.search('', true))) ?? []).map(c => [c.id, c.name])) : new Map<number, string>();
+    // Accepted quotes carry their own copy of the customer; for old data without one the live name is read by id (the customer list stops at 500, #316).
+    const names = (await this.attempt(() => liveCustomerNames(id => this.s.customers.get(id), quotes))) ?? new Map<number, string>();
     const cards = quotes.map(q => buildJobCard(q, q.customerId != null ? names.get(q.customerId) : undefined, invoices.get(q.id), todayIso()));
     this.board.replaceChildren(...JOB_COLUMNS.map(col => this.column(col, cards.filter(c => c.column === col.status))));
   }

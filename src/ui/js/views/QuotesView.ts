@@ -1,4 +1,5 @@
 import { View } from '../core/View.js';
+import { liveCustomerNames } from '../core/CustomerNames.js';
 import { h, clear, debounce, money, statusBadge } from '../core/dom.js';
 
 const STATUSES = ['DRAFT', 'ISSUED', 'ACCEPTED', 'REJECTED', 'EXPIRED', 'IN_PRODUCTION', 'COMPLETED', 'INVOICED'];
@@ -24,9 +25,8 @@ export class QuotesView extends View {
   private async reload(): Promise<void> {
     const quotes = await this.attempt(() => this.s.quotes.search(this.query, this.status));
     if (!quotes) return;
-    // Only issued quotes carry a frozen customer copy; a draft shows its live customer's name (#56).
-    const customers = await this.attempt(() => this.s.customers.search('', true));
-    const names = new Map((customers ?? []).map(c => [c.id, c.name]));
+    // Only issued quotes carry a frozen customer copy; a draft shows its live customer's name (#56), read by id: the customer list stops at 500 (#316).
+    const names = (await this.attempt(() => liveCustomerNames(id => this.s.customers.get(id), quotes))) ?? new Map<number, string>();
     clear(this.tbody);
     if (!quotes.length) this.tbody.append(h('tr', {}, h('td', { colspan: 6, class: 'empty' }, 'No quotes found.')));
     for (const q of quotes) {
