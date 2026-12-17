@@ -29,9 +29,10 @@ describe('customers', () => {
   });
   it('shipping address is optional and appears in the PDF model only when present', () => {
     const app = memoryApp();
-    const { quote } = seedQuote(app);
+    // Ticket #234: the delivery method decides what prints. This test is about the Courier case, so it asks for it (Collection is covered in deliveryMethod.test.ts).
+    const { quote } = seedQuote(app, { deliveryMethod: 'COURIER' });
     expect(app.pdfService.quoteModel(quote.id).shipTo).toBeNull();
-    const c2 = app.customerService.create(customerInput({ name: 'Ship Me', shippingAddress: '1 Depot Rd' }));
+    const c2 = app.customerService.create(customerInput({ name: 'Ship Me', shippingAddress: '1 Depot Rd', deliveryMethod: 'COURIER' }));
     const q2 = app.quoteService.createDraft({ customerId: c2.id, quoteDate: '2026-03-01', discountType: 'NONE', items: [{ name: 'a', unitPrice: '1', quantity: '1' }] });
     expect(app.pdfService.quoteModel(q2.id).shipTo).toEqual(['Ship Me', '1 Depot Rd']);
   });

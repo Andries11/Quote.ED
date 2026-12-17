@@ -98,7 +98,7 @@ input, select, textarea { font: inherit; padding: 8px 10px; border: 1px solid va
 
 .item-head, .item-row { display: grid; grid-template-columns: 1.4fr 1.6fr 70px 96px 110px 110px 36px; gap: 8px; align-items: center; }
 .item-head { font-size: 12px; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
-.item-row { margin-bottom: 8px; } .line-total { font-weight: 600; }
+.item-row { margin-bottom: 8px; } .item-private { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; } .line-total { font-weight: 600; }
 
 .totals, .facts { display: grid; gap: 6px 18px; margin: 14px 0 0; }
 .totals { grid-template-columns: 1fr auto; max-width: 340px; margin-left: auto; }

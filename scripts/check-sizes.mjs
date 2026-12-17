@@ -19,7 +19,7 @@ export function checkDependencies(pkg, budgets) {
 }
 
 /**
- * Adds up the size of every file under a folder.
+ * Adds up the size of every file under a folder. Line endings are counted as one byte (CRLF as LF), so Windows CI and Linux give the same number (ticket #257).
  * @param {string} dir the folder
  * @returns {number} bytes
  */
@@ -27,9 +27,21 @@ function folderBytes(dir) {
   let total = 0;
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, e.name);
-    total += e.isDirectory() ? folderBytes(p) : e.isFile() ? statSync(p).size : 0;
+    total += e.isDirectory() ? folderBytes(p) : e.isFile() ? lfBytes(p) : 0;
   }
   return total;
+}
+
+/**
+ * Size of one file with every CRLF counted as a single byte.
+ * @param {string} file the file
+ * @returns {number} bytes
+ */
+export function lfBytes(file) {
+  const buf = readFileSync(file);
+  let n = buf.length;
+  for (let i = 0; i < buf.length - 1; i++) if (buf[i] === 13 && buf[i + 1] === 10) n--;
+  return n;
 }
 
 /**

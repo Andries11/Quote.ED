@@ -1,4 +1,4 @@
-import { CustomerRepository } from '../repositories/CustomerRepository';
+import { CustomerRepository, type CleanCustomer } from '../repositories/CustomerRepository';
 import { QuoteRepository } from '../repositories/QuoteRepository';
 import { InvoiceRepository } from '../repositories/InvoiceRepository';
 import { NotFoundError } from '../domain/errors';
@@ -33,10 +33,11 @@ export class CustomerService {
     return { quotes: this.quotes.forCustomer(id), invoices: this.invoices.forCustomer(id) };
   }
 
-  private clean(i: CustomerInput): CustomerInput {
+  private clean(i: CustomerInput): CleanCustomer {
     return {
       name: Validators.required(i.name, 'Customer name'), companyName: (i.companyName ?? '').trim(), phone: (i.phone ?? '').trim(),
       email: Validators.email(i.email), billingAddress: (i.billingAddress ?? '').trim(), shippingAddress: (i.shippingAddress ?? '').trim(),
+      deliveryMethod: Validators.deliveryMethod(i.deliveryMethod),
     };
   }
 }

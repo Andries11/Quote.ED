@@ -67,7 +67,7 @@ export abstract class DocumentPdfRenderer {
       ly += 8;
     };
     block('Bill To', m.billTo.length ? m.billTo : ['—']);
-    if (m.shipTo) block('Ship To', m.shipTo);
+    if (m.shipTo) block(m.shipLabel ?? 'Ship To', m.shipTo);
 
     let ry = y;
     for (const [label, value] of m.meta) {

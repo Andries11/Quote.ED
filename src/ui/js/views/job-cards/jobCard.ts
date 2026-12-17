@@ -5,7 +5,7 @@ import type { Quote } from '../../types.js';
 
 /** The parts of a quote a job card needs. */
 export type JobQuote = Pick<Quote, 'id' | 'quoteNumber' | 'subject' | 'status' | 'quoteDate' | 'startedAt' | 'productionValue' | 'productionUnit' | 'finalTotal' | 'currencyCode' | 'customerId' | 'customerSnapshot'>
-  & { promisedDate?: string | null; items: { productNameSnapshot: string }[] };
+  & { promisedDate?: string | null; items: { productNameSnapshot: string; productionValue?: string; productionUnit?: string }[] };
 
 /** The three columns of the board, in order. Each is a quote status. */
 export const JOB_COLUMNS = [
@@ -16,6 +16,18 @@ export const JOB_COLUMNS = [
 
 /** Every quote status that is shown on the board, in the order they are loaded. Invoiced jobs stay in Completed so their invoice buttons stay reachable. */
 export const BOARD_STATUSES = ['ACCEPTED', 'IN_PRODUCTION', 'COMPLETED', 'INVOICED'] as const;
+
+/**
+ * The day a started job should be finished (ticket #241): the LATEST finish day of the line production times the merchant recorded;
+ * when no line has a time that can be worked out, the time promised to the customer on the quote.
+ * @param startedAt the day the job was started, as yyyy-mm-dd
+ * @param q the quote (its promised time and its lines)
+ * @returns the finish day as yyyy-mm-dd, or null when it cannot be worked out
+ */
+function jobFinishBy(startedAt: string, q: JobQuote): string | null {
+  const lines = q.items.map(i => finishBy(startedAt, i.productionValue ?? '', i.productionUnit ?? '')).filter((d): d is string => d !== null);
+  return lines.length ? lines.sort().at(-1) ?? null : finishBy(startedAt, q.productionValue, q.productionUnit);
+}
 
 /**
  * The board column a quote status belongs to.
@@ -68,7 +80,7 @@ export function buildJobCard(q: JobQuote, listedName: string | undefined, invoic
   let note = '';
   if (q.status === 'ACCEPTED') note = 'Not started yet';
   else if (!q.startedAt) dates.push(['Started', 'not recorded']);
-  else dates.push(['Started', q.startedAt], ['Finish by', finishBy(q.startedAt, q.productionValue, q.productionUnit) ?? 'not worked out']);
+  else dates.push(['Started', q.startedAt], ['Finish by', jobFinishBy(q.startedAt, q) ?? 'not worked out']);
   const column = columnOf(q.status) ?? 'COMPLETED';
   const invoiceButtons = column === 'COMPLETED';
   if (invoiceButtons) note = invoice ? `Invoice ${invoice.invoiceNumber} · ${statusWords(invoice.status)}` : 'No invoice yet';

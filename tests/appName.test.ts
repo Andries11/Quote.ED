@@ -48,7 +48,7 @@ describe('N2 the data folder does not move', () => {
 describe('N3 file names and folders are unchanged', () => {
   it('backup, export and diagnostics names keep their prefixes and folders', () => {
     expect(read('src/main/backupName.ts')).toContain('LeatherQuoting-backup-');
-    expect(read('src/infra/DiagnosticsService.ts')).toContain('LeatherQuoting-diagnostics-');
+    expect(read('src/infra/DiagnosticsService.ts')).toContain('QuoteED-diagnostics-');   // owner request (#250): the diagnostics file is named QuoteED-diagnostics-...
     expect(read('src/main/main.ts')).toContain("'Leather Quoting', 'Exports'");
     expect(read('src/main/main.ts')).toContain("'Leather Quoting', 'Backups'");
   });

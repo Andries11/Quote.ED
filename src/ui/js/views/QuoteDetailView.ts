@@ -37,9 +37,11 @@ export class QuoteDetailView extends View {
       h('section', { class: 'panel' }, DocumentParts.facts([
         ['Customer', customer ? `${customer.name}${customer.companyName ? ' — ' + customer.companyName : ''}` : '—'], ['Subject', q.subject], ['Quote date', q.quoteDate], ['Valid until', q.expiryDate],
         ['Expected production', [q.productionValue, q.productionUnit].filter(Boolean).join(' ')],
+        ['Delivery', q.deliveryMethod === 'COURIER' ? 'Deliver by courier' : 'Collection'],
         ['Promised completion', q.promisedDate ?? (q.status === 'IN_PRODUCTION' ? 'could not be worked out' : 'Set when production starts')]])),
       h('section', { class: 'panel' }, DocumentParts.items(q.items, cur), DocumentParts.totals([
         ['Sub total', money(q.subtotal, cur)], ...(Number(q.discountAmount) > 0 ? [['Discount', `(-) ${money(q.discountAmount, cur)}`] as [string, string]] : []), ['Total', money(q.finalTotal, cur), true]])),
+      ...(q.items.some(i => i.productionValue) ? [h('section', { class: 'panel' }, h('h2', {}, 'Our production time (private, not on any PDF)'), DocumentParts.facts(q.items.map((i): [string, string] => [i.productNameSnapshot, `${i.productionValue ?? ''} ${i.productionUnit ?? ''}`.trim()])))] : []),
       ...(q.notes || q.terms ? [h('section', { class: 'panel' }, q.notes ? h('p', { class: 'pre' }, q.notes) : null, q.terms ? h('p', { class: 'pre muted' }, q.terms) : null)] : []),
       h('div', { class: 'actions sticky' },
         q.status === 'DRAFT' ? h('a', { class: 'btn', href: `#/quotes/${q.id}/edit` }, 'Edit draft') : null,

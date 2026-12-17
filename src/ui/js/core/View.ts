@@ -10,6 +10,8 @@ export abstract class View {
   constructor(protected readonly ctx: AppContext) {}
   abstract readonly title: string;
   abstract render(root: HTMLElement): Promise<void> | void;
+  /** Called just before the user moves to another screen, while this screen is still showing (for example to save a quote being typed). */
+  leave?(): Promise<void> | void;
 
   protected get s(): Services { return this.ctx.services; }
 

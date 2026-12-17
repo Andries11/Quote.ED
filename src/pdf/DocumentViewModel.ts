@@ -8,6 +8,8 @@ export interface DocumentViewModel {
   meta: [label: string, value: string][];
   billTo: string[];
   shipTo: string[] | null;
+  /** Heading of the delivery block: "Ship To" (courier) or "Collection" (ticket #234). Missing = "Ship To". */
+  shipLabel?: string;
   subject: string;
   highlight: { label: string; value: string; note?: string } | null;   // expected production time (quote)
   items: { no: string; text: string; detail: string; qty: string; rate: string; amount: string }[];

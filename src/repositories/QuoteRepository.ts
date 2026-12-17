@@ -10,9 +10,9 @@ export type QuoteHeader = Omit<Quote, 'id' | 'startedAt' | 'promisedDate' | 'ite
 export class QuoteRepository extends BaseRepository {
   insert(header: QuoteHeader, items: NewQuoteItem[]): number {
     const now = this.now();
-    const info = this.db.prepare(`INSERT INTO quote (quoteNumber, customerId, quoteDate, expiryDate, status, subject, productionValue, productionUnit,
+    const info = this.db.prepare(`INSERT INTO quote (quoteNumber, customerId, quoteDate, expiryDate, status, subject, productionValue, productionUnit, deliveryMethod,
       discountType, discountValue, discountAmount, subtotal, finalTotal, currencyCode, notes, terms, createdAt, updatedAt)
-      VALUES (@quoteNumber, @customerId, @quoteDate, @expiryDate, @status, @subject, @productionValue, @productionUnit,
+      VALUES (@quoteNumber, @customerId, @quoteDate, @expiryDate, @status, @subject, @productionValue, @productionUnit, @deliveryMethod,
       @discountType, @discountValue, @discountAmount, @subtotal, @finalTotal, @currencyCode, @notes, @terms, @now, @now)`).run({ ...header, now });
     const id = Number(info.lastInsertRowid);
     this.replaceItems(id, items);
@@ -22,7 +22,7 @@ export class QuoteRepository extends BaseRepository {
   /** Rewrites a draft's editable fields. The service guarantees status is DRAFT. */
   updateDraft(id: number, h: Omit<QuoteHeader, 'quoteNumber' | 'status'>, items: NewQuoteItem[]): void {
     this.db.prepare(`UPDATE quote SET customerId=@customerId, quoteDate=@quoteDate, expiryDate=@expiryDate, subject=@subject,
-      productionValue=@productionValue, productionUnit=@productionUnit, discountType=@discountType, discountValue=@discountValue,
+      productionValue=@productionValue, productionUnit=@productionUnit, deliveryMethod=@deliveryMethod, discountType=@discountType, discountValue=@discountValue,
       discountAmount=@discountAmount, subtotal=@subtotal, finalTotal=@finalTotal, currencyCode=@currencyCode, notes=@notes, terms=@terms,
       updatedAt=@now WHERE id=@id`).run({ ...h, id, now: this.now() });
     this.replaceItems(id, items);
@@ -30,8 +30,8 @@ export class QuoteRepository extends BaseRepository {
 
   private replaceItems(quoteId: number, items: NewQuoteItem[]): void {
     this.db.prepare('DELETE FROM quote_item WHERE quoteId = ?').run(quoteId);
-    const ins = this.db.prepare(`INSERT INTO quote_item (quoteId, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal)
-      VALUES (@quoteId, @position, @productId, @productNameSnapshot, @descriptionSnapshot, @unitLabelSnapshot, @quantity, @unitPrice, @lineTotal)`);
+    const ins = this.db.prepare(`INSERT INTO quote_item (quoteId, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal, productionValue, productionUnit)
+      VALUES (@quoteId, @position, @productId, @productNameSnapshot, @descriptionSnapshot, @unitLabelSnapshot, @quantity, @unitPrice, @lineTotal, @productionValue, @productionUnit)`);
     for (const it of items) ins.run({ ...it, quoteId });
   }
 
@@ -73,7 +73,7 @@ export class QuoteRepository extends BaseRepository {
   }
 
   private hydrate(r: Row): Quote {
-    const items = this.db.prepare('SELECT id, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal FROM quote_item WHERE quoteId = ? ORDER BY position').all(r.id) as DocumentItem[];
+    const items = this.db.prepare('SELECT id, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal, productionValue, productionUnit FROM quote_item WHERE quoteId = ? ORDER BY position').all(r.id) as DocumentItem[];
     return { ...r, promisedDate: r.startedAt ? finishBy(r.startedAt, r.productionValue, r.productionUnit) : null, customerSnapshot: parseJson<CustomerSnapshot>(r.customerSnapshot), sellerSnapshot: parseJson<SellerSettings>(r.sellerSnapshot), items };
   }
 }

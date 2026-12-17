@@ -159,6 +159,44 @@ ALTER TABLE quote ADD COLUMN startedAt TEXT;
 UPDATE quote SET startedAt = substr(updatedAt, 1, 10) WHERE status = 'IN_PRODUCTION';
 `,
   },
+  {
+    version: 6,
+    name: 'collection or courier on customers, quotes and the collection address setting (ticket #234)',
+    // Additive only. Customers who already have a shipping address start on Courier, so what their documents print does not change.
+    sql: `
+ALTER TABLE seller_settings ADD COLUMN collectionAddress TEXT NOT NULL DEFAULT '207 Marshall, Polokwane, Limpopo';
+ALTER TABLE customer ADD COLUMN deliveryMethod TEXT NOT NULL DEFAULT 'COLLECTION' CHECK (deliveryMethod IN ('COLLECTION','COURIER'));
+ALTER TABLE quote ADD COLUMN deliveryMethod TEXT NOT NULL DEFAULT 'COLLECTION' CHECK (deliveryMethod IN ('COLLECTION','COURIER'));
+UPDATE customer SET deliveryMethod = 'COURIER' WHERE TRIM(shippingAddress) <> '';
+UPDATE quote SET deliveryMethod = 'COURIER' WHERE customerId IN (SELECT id FROM customer WHERE deliveryMethod = 'COURIER');
+`,
+  },
+  {
+    version: 7,
+    name: 'structured business address and banking details (ticket #238)',
+    // Additive only. The old free-text address and bankingDetails columns stay, and keep printing until the new fields are filled in.
+    sql: `
+ALTER TABLE seller_settings ADD COLUMN addressStreet TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN addressSuburb TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN addressCity TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN addressProvince TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN addressPostalCode TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN bankName TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN bankAccountOwner TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN bankAccountNumber TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN bankAccountType TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN bankBranchCode TEXT NOT NULL DEFAULT '';
+`,
+  },
+  {
+    version: 8,
+    name: 'private production time on quote lines (ticket #241)',
+    // Additive only. The time of each line is for the merchant's own tracking and is never printed on a document.
+    sql: `
+ALTER TABLE quote_item ADD COLUMN productionValue TEXT NOT NULL DEFAULT '';
+ALTER TABLE quote_item ADD COLUMN productionUnit TEXT NOT NULL DEFAULT '';
+`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

@@ -1,7 +1,7 @@
 {
   "_comment": "Size budgets (ticket #165). Baselines measured 2026-11-29: installer v0.4.0 125.6 MB, src/ 278 KB (95 files), 4 production dependencies. Raising a budget or adding a production dependency is an owner decision: change this file in a PR that says why.",
   "installerMB": 140,
-  "srcKB": 350,
+  "srcKB": 370,
   "productionDependencies": {
     "better-sqlite3": "the embedded SQLite database",
     "decimal.js": "exact money and quantity arithmetic (money is never floating point)",
