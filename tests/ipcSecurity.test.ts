@@ -203,4 +203,15 @@ describe('R1/R4 every privileged handler rejects untrusted senders', () => {
     expect(await handlers.get(CHANNELS.pdf)!(event(), 'quote', 1.5, 'save')).toMatchObject({ ok: false });
     expect(pdf.renderQuote).not.toHaveBeenCalled();
   });
+
+  // ticket #261/#265: the PDF channel uses the same id rule as every data call (a safe whole number of at least 1)
+  // and answers a bad request with the friendly validation message, not an "unexpected error" log entry.
+  it('#265: PDF ids 0, negative and unsafe are refused with "Bad request." (not the unexpected-error path)', async () => {
+    const { handlers, pdf } = setup();
+    for (const bad of [0, -1, 2 ** 60, NaN, '1']) {
+      expect(await handlers.get(CHANNELS.pdf)!(event(), 'quote', bad, 'save')).toEqual({ ok: false, message: 'Bad request.' });
+      expect(await handlers.get(CHANNELS.pdf)!(event(), 'invoice', bad, 'preview')).toEqual({ ok: false, message: 'Bad request.' });
+    }
+    expect(pdf.renderQuote).not.toHaveBeenCalled(); expect(pdf.renderInvoice).not.toHaveBeenCalled();
+  });
 });
