@@ -78,6 +78,13 @@ export abstract class DocumentPdfRenderer {
     return Math.max(ly, ry) + 6;
   }
 
+  /**
+   * Draws the highlighted band (on a quote: the expected production time, with the promised completion date under it once production started).
+   * @param doc the PDF being drawn
+   * @param h the band's label, its value and an optional second line
+   * @param y where the band starts on the page
+   * @returns where the next block starts
+   */
   private highlight(doc: PDFKit.PDFDocument, h: { label: string; value: string; note?: string }, y: number): number {
     doc.roundedRect(M, y, CONTENT_W, h.note ? 42 : 26, 3).fill('#f4efe8');
     doc.font('Helvetica-Bold').fontSize(10).fillColor(this.accent).text(`${h.label}: `, M + 10, y + 8, { continued: true }).fillColor(this.ink).text(h.value);

@@ -5,6 +5,9 @@ import type { AppContext } from '../core/View.js';
 
 /** Shown once when the app opens: lists the jobs nearing or past the date promised to the customer (ticket #248). Nothing is shown when no job needs a warning. */
 export class PromisePrompt {
+  /**
+   * @param ctx the application services, notifier and router
+   */
   constructor(private readonly ctx: AppContext) {}
 
   /** Looks for jobs that need a warning and, if there are any, shows them in a window. */

@@ -26,7 +26,13 @@ export class ProductsView extends MasterDataView<Product> {
     { header: 'Production', cell: p => [p.defaultProductionValue, p.defaultProductionUnit].filter(Boolean).join(' ') },
   ];
   protected override blank() { return { unitLabel: 'each', defaultUnitPrice: '0.00' }; }
-  protected async load(q: string, all: boolean) {
+  /**
+   * Loads the products for the list, with the production units the form offers and each product's profit per unit (price minus cost, when a cost is set).
+   * @param q what was typed in the search box
+   * @param all true to include deactivated products
+   * @returns the products with their profit, at most 500
+   */
+  protected async load(q: string, all: boolean): Promise<Product[]> {
     const [items, units] = await Promise.all([this.s.products.search(q, all), this.s.productionUnits.list()]);
     this.unitNames.splice(0, this.unitNames.length, ...units.map(u => u.name));
     return items.map(p => ({ ...p, profit: p.defaultUnitCost ? ((Math.round(Number(p.defaultUnitPrice) * 100) - Math.round(Number(p.defaultUnitCost) * 100)) / 100).toFixed(2) : '' }));

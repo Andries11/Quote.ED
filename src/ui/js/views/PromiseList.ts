@@ -15,5 +15,5 @@ export async function promiseList(ctx: AppContext): Promise<HTMLElement | null> 
   const warned = warningsFor(quotes, todayIso());
   if (!warned.length) return null;
   return h('ul', { class: 'promise-list' }, ...warned.map(({ quote: q, state }) => h('li', { class: `promise promise-${state.stage.toLowerCase()}` },
-    h('a', { href: `#/quotes/${q.id}` }, `${q.quoteNumber} · ${q.customerSnapshot?.name ?? 'No client'}`), `: ${state.text}`)));
+    h('a', { href: `#/quotes/${q.id}` }, `${q.quoteNumber} · ${q.customerSnapshot?.name ?? 'No customer'}`), `: ${state.text}`)));
 }

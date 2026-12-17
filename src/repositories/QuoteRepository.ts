@@ -56,7 +56,12 @@ export class QuoteRepository extends BaseRepository {
     return r ? this.hydrate(r) : null;
   }
 
-  /** Search by number, customer name/company and status (spec §7). */
+  /**
+   * Finds quotes by number, subject, customer name or company (live or frozen on the quote), and optionally by status (spec §7).
+   * @param text what to look for ('' matches every quote)
+   * @param status only quotes with this status, or all when left out
+   * @returns the matching quotes with their items, newest first, at most 500
+   */
   search(text = '', status?: QuoteStatus): Quote[] {
     const rows = this.db.prepare(`SELECT q.* FROM quote q LEFT JOIN customer c ON c.id = q.customerId
       WHERE (q.quoteNumber LIKE @q ESCAPE '\\' OR c.name LIKE @q ESCAPE '\\' OR c.companyName LIKE @q ESCAPE '\\' OR q.subject LIKE @q ESCAPE '\\'
@@ -65,6 +70,11 @@ export class QuoteRepository extends BaseRepository {
     return this.hydrateAll(rows);
   }
 
+  /**
+   * Every quote of one customer, for the customer's history (no list limit).
+   * @param customerId the customer
+   * @returns the customer's quotes with their items, newest first
+   */
   forCustomer(customerId: number): Quote[] {
     return this.hydrateAll(this.db.prepare('SELECT * FROM quote WHERE customerId = ? ORDER BY id DESC').all(customerId) as Row[]);
   }
