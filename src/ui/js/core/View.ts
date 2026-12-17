@@ -1,7 +1,7 @@
 import type { Services } from './Services.js';
 import type { Notifier } from './Notifier.js';
 import type { Router } from './Router.js';
-import { UiError } from './ApiClient.js';
+import { attempt } from './attempt.js';
 
 export interface AppContext { services: Services; notify: Notifier; router: Router }
 
@@ -15,12 +15,10 @@ export abstract class View {
 
   protected get s(): Services { return this.ctx.services; }
 
-  /** Runs a user action; shows friendly errors as toasts. Returns undefined on failure. */
-  protected async attempt<T>(action: () => Promise<T>): Promise<T | undefined> {
-    try { return await action(); }
-    catch (e) {
-      this.ctx.notify.error(e instanceof UiError ? e.message : 'Something went wrong. Your data is safe.');
-      return undefined;
-    }
-  }
+  /**
+   * Runs a user action; shows friendly errors as toasts (the shared helper in attempt.ts).
+   * @param action the action to run
+   * @returns what the action returned, or undefined on failure
+   */
+  protected attempt<T>(action: () => Promise<T>): Promise<T | undefined> { return attempt(this.ctx.notify, action); }
 }
