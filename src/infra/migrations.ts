@@ -224,6 +224,15 @@ ALTER TABLE quote_item ADD COLUMN unitCost TEXT NOT NULL DEFAULT '';
 ALTER TABLE invoice_item ADD COLUMN unitCost TEXT NOT NULL DEFAULT '';
 `,
   },
+  {
+    version: 11,
+    name: 'a cancelled invoice owes nothing (ticket #180)',
+    // Data only, no schema change. Owner decision on #180: a cancelled invoice has a balance of 0.00. Older versions kept the balance when
+    // cancelling. Nothing is lost: the total and the payment made stay, so the old balance (total minus payment) can always be worked out again.
+    sql: `
+UPDATE invoice SET balanceDue = '0.00' WHERE status = 'CANCELLED';
+`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
