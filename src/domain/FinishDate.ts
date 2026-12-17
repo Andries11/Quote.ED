@@ -7,6 +7,8 @@ const MAX_DAYS = 3650;
  * Works out the day a job should be finished: the day it was started plus the production time on the quote (ticket #199).
  * Units understood: days, weeks, months (singular or plural, any letter case). Days and weeks may be decimals and a part of a day rounds UP;
  * months are calendar months and must be whole numbers (31 Jan + 1 month = the last day of February).
+ * New times are whole numbers from 1 to 999 (ProductionRules), but v0.5.0 and older saved any text, so quotes from then can hold a decimal
+ * such as "1.5": that is the only reason the decimal path and the 3650-day cap stay (#209).
  * @param startDate the day the job was moved to In production, as yyyy-mm-dd
  * @param value the production time as typed on the quote (a number)
  * @param unit the production unit on the quote (days, weeks or months)

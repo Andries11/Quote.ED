@@ -85,7 +85,7 @@ describe('job card (#199)', () => {
     const card = buildJobCard(quote({ status: 'INVOICED', startedAt: '2026-03-05' }), undefined, { id: 4, invoiceNumber: 'INV-000004', status: 'PARTIALLY_PAID' });
     expect(card.column).toBe('COMPLETED');
     expect(card.note).toBe('Invoice INV-000004 · Partially paid');
-    expect(card.invoice).toEqual({ id: 4, number: 'INV-000004' });
+    expect(card.invoice).toEqual({ id: 4 });   // #209 item 1: the screen uses only the id; the number is named in the note above
     expect(card.invoiceButtons).toBe(true);
     expect(card.dates).toEqual([['Started', '2026-03-05'], ['Finish by', '2026-03-26']]);
   });

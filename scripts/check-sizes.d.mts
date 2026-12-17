@@ -6,3 +6,5 @@ export function checkSourceSize(dir: string, budgetKB: number): string[];
 export function checkInstaller(dir: string, budgetMB: number): string[];
 /** Size of one file in bytes with every CRLF counted as one byte. */
 export function lfBytes(file: string): number;
+/** The sizes as they are now ("src/ 437 of 500 KB; <installer> 130.1 of 140 MB"), printed when every budget holds (#209). */
+export function sizeReport(dir: string, installerDir: string | null, budgets: { srcKB: number; installerMB: number }): string;
