@@ -14,7 +14,7 @@ import { IpcRouter } from './IpcRouter';
 import { IPC_ALLOWLIST } from './ipcAllowlist';
 import { windowTitle } from './windowTitle';
 import { userDataOverride } from './appIdentity';
-import { DATABASE_FILE, PRE_V05_DATA_FOLDER, lastChangedDay, resolveDataFolder, type DataSet, type Summary } from './dataFolder';
+import { DATABASE_FILE, PRE_V05_DATA_FOLDER, lastChangedDay, logosFolderOf, resolveDataFolder, type DataSet, type Summary } from './dataFolder';
 import { peekRecordCounts } from '../infra/peekRecordCounts';
 import { previousRunCrashedMessage, startupFailureMessage, twoDataSetsQuestion } from './startupMessage';
 import { IpcRegistrar } from './IpcRegistrar';
@@ -53,7 +53,7 @@ class Application {
     const data = this.dataFolder();
     if (data === null) { app.quit(); return; }                  // the user closed the "which data?" question: open nothing (#183)
     const home = moveLegacyDocumentsFolder(app.getPath('documents'));   // Documents\Leather Quoting becomes Documents\QuoteED (#244)
-    const dirs: AppDirs = { data, logos: join(data, 'logos'), exports: join(home.folder, 'Exports'), backups: join(home.folder, 'Backups') };
+    const dirs: AppDirs = { data, logos: logosFolderOf(join(data, DATABASE_FILE)), exports: join(home.folder, 'Exports'), backups: join(home.folder, 'Backups') };
     mkdirSync(data, { recursive: true });
     this.logger = new Logger(join(data, 'logs', 'app.log'), { version: app.getVersion() });
     if (home.outcome === 'moved' || home.outcome === 'both-exist' || home.outcome === 'failed') this.logger.info('documents folder', { outcome: home.outcome });

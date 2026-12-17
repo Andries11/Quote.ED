@@ -6,6 +6,15 @@ import type { RecordCounts } from '../repositories/RecordCounts';
 export const DATABASE_FILE = 'leather-quoting.sqlite';
 
 /**
+ * The folder that keeps the app's own copy of the logo: `logos` beside the database file (#320). main.ts and the services use this one rule.
+ * @param databaseFile the database file
+ * @returns the logos folder of that data folder
+ */
+export function logosFolderOf(databaseFile: string): string {
+  return join(dirname(databaseFile), 'logos');
+}
+
+/**
  * The folder under AppData that v0.4.0 and earlier used. Electron names the data folder after the packaged package.json, and the packaged copy
  * keeps only `name` ("leather-quoting-system"): electron-builder drops the `build` block, so `build.productName` names the installer and the
  * program file, never the data folder. v0.5.0 pinned "Leather Quoting System" instead, which made those installs look empty (#183).

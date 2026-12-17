@@ -30,6 +30,7 @@ import { DiagnosticsRepository } from '../repositories/DiagnosticsRepository';
 import { systemFacts } from '../infra/systemFacts';
 import { SensitiveTerms } from '../infra/SensitiveTerms';
 import { DEFAULT_LIMITS, StorageReport } from '../infra/StorageReport';
+import { logosFolderOf } from './dataFolder';
 
 /** Things that come from the running Electron app (version, updater, files next to the database). Passed in so tests can use fakes. */
 export interface PlatformServices {
@@ -85,14 +86,15 @@ export class AppContainer {
     // first 500 a screen list shows (#315).
     logger.setTermMasker(new SensitiveTerms(() => r.customers.maskingTerms()).mask);
     const calc = new QuoteCalculator();
-    this.settingsService = new SettingsService(r.settings);
+    const logos = logosFolderOf(database.path);                    // a logo is only ever read from the app's own logos folder (#320)
+    this.settingsService = new SettingsService(r.settings, logos);
     this.customerService = new CustomerService(r.customers, r.quotes, r.invoices);
     this.materialService = new MaterialService(r.materials);
     this.productService = new ProductService(r.products, r.materials, database, r.productionUnits);
     this.productionUnitService = new ProductionUnitService(r.productionUnits, database);
     this.quoteService = new QuoteService(database, r.quotes, r.customers, r.products, r.settings, r.sequences, calc, r.productionUnits, clock);
     this.invoiceService = new InvoiceService(database, r.quotes, r.invoices, r.sequences, r.settings, calc, clock);
-    this.pdfService = new PdfService(r.quotes, r.invoices, r.customers, r.settings);
+    this.pdfService = new PdfService(r.quotes, r.invoices, r.customers, r.settings, logos);
     this.dashboardService = new DashboardService(r.quotes, r.invoices);
     this.financeService = new FinanceService(new FinanceRepository(database));
     this.backupService = new BackupService(database, logger);

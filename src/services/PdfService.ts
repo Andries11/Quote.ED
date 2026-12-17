@@ -7,6 +7,7 @@ import { QuotePdfRenderer } from '../pdf/QuotePdfRenderer';
 import { InvoicePdfRenderer } from '../pdf/InvoicePdfRenderer';
 import { NotFoundError, ValidationError } from '../domain/errors';
 import type { DocumentViewModel } from '../pdf/DocumentViewModel';
+import { isInsideFolder } from '../infra/insideFolder';
 
 /** A rendered document: its default file name, the customer folder it is offered in, whether it is a quote or an invoice, and the PDF bytes. */
 export interface PdfResult { fileName: string; folder: string; kind: 'QUOTE' | 'INVOICE'; data: Buffer }
@@ -18,6 +19,7 @@ export class PdfService {
    * @param invoices where invoices are stored
    * @param customers where customers are stored (a draft quote prints the live customer)
    * @param settings the business details printed on every document
+   * @param logosFolder the app's own logos folder: a logo path outside it (live or frozen on a document) is never read (#320)
    * @param builder turns a quote or invoice into what the page shows (replaceable in tests)
    * @param quoteRenderer draws a quote PDF (replaceable in tests)
    * @param invoiceRenderer draws an invoice PDF (replaceable in tests)
@@ -27,6 +29,7 @@ export class PdfService {
     private readonly invoices: InvoiceRepository,
     private readonly customers: CustomerRepository,
     private readonly settings: SettingsRepository,
+    private readonly logosFolder: string,
     private readonly builder = new DocumentModelBuilder(),
     private readonly quoteRenderer = new QuotePdfRenderer(),
     private readonly invoiceRenderer = new InvoicePdfRenderer(),
@@ -43,7 +46,7 @@ export class PdfService {
     if (!q) throw new NotFoundError('Quote', quoteId);
     if (q.customerId == null && !q.customerSnapshot) throw new ValidationError('Select a customer before previewing or saving the PDF.', 'customerId'); // owner decision (#51)
     const live = q.customerId != null ? this.customers.get(q.customerId) : null;
-    return this.builder.forQuote(q, this.settings.get(), live);
+    return this.safeLogo(this.builder.forQuote(q, this.settings.get(), live));
   }
 
   /**
@@ -55,7 +58,17 @@ export class PdfService {
   invoiceModel(invoiceId: number): DocumentViewModel {
     const inv = this.invoices.get(invoiceId);
     if (!inv) throw new NotFoundError('Invoice', invoiceId);
-    return this.builder.forInvoice(inv);
+    return this.safeLogo(this.builder.forInvoice(inv));
+  }
+
+  /**
+   * Leaves out a logo whose path is not inside the app's logos folder, judged from the text before any file is touched (#320). The frozen copy on
+   * an issued document is not changed; the PDF is simply drawn without the logo.
+   * @param model the document as built
+   * @returns the same document, with the logo path emptied when it lies outside the logos folder
+   */
+  private safeLogo(model: DocumentViewModel): DocumentViewModel {
+    return model.logoPath && !isInsideFolder(model.logoPath, this.logosFolder) ? { ...model, logoPath: '' } : model;
   }
 
   /**
