@@ -73,7 +73,7 @@ export class QuoteBuilderView extends View {
         field('subject', 'Subject', input('text', q?.subject ?? '', { placeholder: 'e.g. Saddle bags for the spring range' })),
         field('quoteDate', 'Quote date', input('date', q?.quoteDate ?? date)),
         field('expiryDate', 'Valid until (optional)', input('date', q ? (q.expiryDate ?? '') : this.defaultExpiry(date))),
-        field('productionValue', 'Time promised to the customer *', input('number', q?.productionValue ?? '14', { placeholder: 'e.g. 14', min: '1', step: '1' })),
+        field('productionValue', 'Expected production time *', input('number', q?.productionValue ?? '14', { placeholder: 'e.g. 14', min: '1', step: '1' })),
         field('productionUnit', 'Production unit *', this.selectField([['', 'Choose unit…'], ...unitChoices.map((n): [string, string] => [n, n])], q ? q.productionUnit : 'days')),
         field('deliveryMethod', 'Delivery', this.selectField([['', q ? 'Collection' : "Customer's default"], ['COLLECTION', 'Collection'], ['COURIER', 'Deliver by courier (customer shipping address)']], q?.deliveryMethod ?? '')))),
       h('section', { class: 'panel' }, h('h2', {}, 'Items'),

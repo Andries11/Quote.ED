@@ -33,7 +33,7 @@ export class QuoteDetailView extends View {
       h('header', { class: 'page-head' }, h('h1', {}, q.quoteNumber, ' ', statusBadge(q.status)), h('a', { href: '#/quotes' }, '← All quotes')),
       h('section', { class: 'panel' }, DocumentParts.facts([
         ['Customer', customer ? `${customer.name}${customer.companyName ? ' — ' + customer.companyName : ''}` : '—'], ['Subject', q.subject], ['Quote date', q.quoteDate], ['Valid until', q.expiryDate],
-        ['Promised to customer', [q.productionValue, q.productionUnit].filter(Boolean).join(' ')],
+        ['Expected production', [q.productionValue, q.productionUnit].filter(Boolean).join(' ')],
         ['Delivery', q.deliveryMethod === 'COURIER' ? 'Deliver by courier' : 'Collection']])),
       h('section', { class: 'panel' }, DocumentParts.items(q.items, cur), DocumentParts.totals([
         ['Sub total', money(q.subtotal, cur)], ...(Number(q.discountAmount) > 0 ? [['Discount', `(-) ${money(q.discountAmount, cur)}`] as [string, string]] : []), ['Total', money(q.finalTotal, cur), true]])),
