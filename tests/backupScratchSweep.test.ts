@@ -31,4 +31,15 @@ describe('#263 backup scratch folder', () => {
     const db = new Database(':memory:'); db.open();
     expect(() => new BackupService(db, new Logger(null), join(tmpdir(), 'Documents'))).toThrow();
   });
+  it('the sweep also removes old lq-check-* and lq-restore-* folders but nothing else (issue #280)', () => {
+    const scratch = root();
+    const parent = join(scratch, '..');
+    for (const d of ['lq-check-abc', 'lq-restore-xyz', 'lq-checkpoint', 'other-folder']) { mkdirSync(join(parent, d), { recursive: true }); writeFileSync(join(parent, d, 'f.sqlite'), 'customer data'); }
+    const db = new Database(':memory:'); db.open();
+    new BackupService(db, new Logger(null), scratch).sweepScratch();
+    expect(existsSync(join(parent, 'lq-check-abc'))).toBe(false);
+    expect(existsSync(join(parent, 'lq-restore-xyz'))).toBe(false);
+    expect(existsSync(join(parent, 'lq-checkpoint'))).toBe(true);
+    expect(existsSync(join(parent, 'other-folder'))).toBe(true);
+  });
 });
