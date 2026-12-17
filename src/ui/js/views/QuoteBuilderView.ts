@@ -1,5 +1,7 @@
 import { View, AppContext } from '../core/View.js';
 import { unsavedQuotes } from '../core/UnsavedQuotes.js';
+import { worthSaving } from '../core/DraftCheck.js';
+import { DraftPrompt } from './quote-builder/DraftPrompt.js';
 import { h, debounce, todayIso } from '../core/dom.js';
 import { Modal } from '../core/Modal.js';
 import { CustomerField } from './quote-builder/CustomerField.js';
@@ -20,6 +22,10 @@ export class QuoteBuilderView extends View {
   private quoteId: number | null;
   private settings!: Settings;
   private products: Product[] = [];
+  /** True once the quote was issued, or the user chose to carry on with another draft: leaving must then not save this form (#242). */
+  private finished = false;
+  private dirty = false;   // true when the form has changed since it was last saved
+  private readonly prompt = new DraftPrompt(() => this.attempt(() => this.s.quotes.search('', 'DRAFT')), id => { this.finished = true; unsavedQuotes.drop('new'); this.ctx.router.go(`/quotes/${id}/edit`); });
   private customerField!: CustomerField;
   private itemRows!: ItemRows;
   private readonly totals = new TotalsPanel();
@@ -99,6 +105,7 @@ export class QuoteBuilderView extends View {
     // Remember every edit, so leaving this screen does not lose the quote (#46).
     root.addEventListener('input', () => this.remember());
     root.addEventListener('change', () => this.remember());
+    this.customerField.element.addEventListener('change', () => { if (!this.quoteId) void this.prompt.check(this.customerField.value, this.customerField.element.selectedOptions[0]?.textContent?.split(' — ')[0] ?? 'This customer'); });
     void this.updateTotals();
   }
 
@@ -109,7 +116,17 @@ export class QuoteBuilderView extends View {
   private get key(): string { return this.quoteId ? `edit:${this.quoteId}` : 'new'; }
 
   /** Remembers the quote as it is now, so it can be restored if the user visits another screen and comes back (#46). */
-  private remember(): void { unsavedQuotes.set(this.key, this.collect()); }
+  private remember(): void { this.dirty = true; unsavedQuotes.set(this.key, this.collect()); }
+
+  /**
+   * Runs when the user leaves this screen: a quote that has been started is saved as a Draft, so it shows in the Quotes list
+   * and "New quote" opens blank next time (#242). A form with no complete item is simply forgotten.
+   */
+  override async leave(): Promise<void> {
+    if (this.finished || !this.dirty) return;
+    if (worthSaving(this.collect().items)) await this.save();
+    else if (!this.quoteId) unsavedQuotes.drop('new');
+  }
 
   /**
    * Puts a remembered quote back into the form.
@@ -190,6 +207,7 @@ export class QuoteBuilderView extends View {
     if (saved) {
       if (!this.quoteId) history.replaceState(null, '', `#/quotes/${saved.id}/edit`); // stay on this screen, now bound to the saved draft
       unsavedQuotes.drop('new', `edit:${saved.id}`); // the saved draft is now the truth (#46)
+      this.dirty = false;
       this.quoteId = saved.id;
       this.ctx.notify.success(`Draft ${saved.quoteNumber} saved.`);
     }
@@ -219,7 +237,7 @@ export class QuoteBuilderView extends View {
     if (missing.length) { this.ctx.notify.error(`Fill in before issuing the quote: ${missing.join(', ')}.`); return; }
     if (!await Modal.confirm('Issue this quote?', 'Once issued, the prices and customer details are locked and the quote can no longer be edited.', 'Issue quote')) return;
     const q = await this.attempt(() => this.s.quotes.issue(saved.id));
-    if (q) { unsavedQuotes.drop('new', `edit:${q.id}`); this.ctx.notify.success(`${q.quoteNumber} issued.`); this.ctx.router.go(`/quotes/${q.id}`); }
+    if (q) { this.finished = true; unsavedQuotes.drop('new', `edit:${q.id}`); this.ctx.notify.success(`${q.quoteNumber} issued.`); this.ctx.router.go(`/quotes/${q.id}`); }
   }
 }
 
