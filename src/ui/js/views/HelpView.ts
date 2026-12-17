@@ -22,7 +22,7 @@ export class HelpView extends View {
           h('button', { class: 'btn btn-primary', type: 'button', id: 'help-guide-en', onclick: () => void this.attempt(() => this.s.api.openGuide('en')) }, 'User guide (English)'),
           h('button', { class: 'btn btn-primary', type: 'button', id: 'help-guide-af', onclick: () => void this.attempt(() => this.s.api.openGuide('af')) }, 'Gebruikersgids (Afrikaans)'))),
       h('section', { class: 'panel' }, h('h2', {}, 'If something goes wrong'),
-        h('p', {}, 'Open Settings, then Diagnostics, and choose "Save diagnostics file". It holds no customer details. Send that file to your developer.'),
+        h('p', {}, 'Open Settings, then Diagnostics, and choose "Save diagnostics file". Personal details are masked in it. Send that file to your developer.'),
         h('button', { class: 'btn', type: 'button', id: 'help-diagnostics', onclick: () => this.ctx.router.go('/settings') }, 'Go to Settings and Diagnostics')),
       h('section', { class: 'panel' }, h('h2', {}, 'About'), version),
     );
