@@ -9,9 +9,9 @@ export type QuoteHeader = Omit<Quote, 'id' | 'startedAt' | 'items' | 'createdAt'
 export class QuoteRepository extends BaseRepository {
   insert(header: QuoteHeader, items: NewQuoteItem[]): number {
     const now = this.now();
-    const info = this.db.prepare(`INSERT INTO quote (quoteNumber, customerId, quoteDate, expiryDate, status, subject, productionValue, productionUnit,
+    const info = this.db.prepare(`INSERT INTO quote (quoteNumber, customerId, quoteDate, expiryDate, status, subject, productionValue, productionUnit, deliveryMethod,
       discountType, discountValue, discountAmount, subtotal, finalTotal, currencyCode, notes, terms, createdAt, updatedAt)
-      VALUES (@quoteNumber, @customerId, @quoteDate, @expiryDate, @status, @subject, @productionValue, @productionUnit,
+      VALUES (@quoteNumber, @customerId, @quoteDate, @expiryDate, @status, @subject, @productionValue, @productionUnit, @deliveryMethod,
       @discountType, @discountValue, @discountAmount, @subtotal, @finalTotal, @currencyCode, @notes, @terms, @now, @now)`).run({ ...header, now });
     const id = Number(info.lastInsertRowid);
     this.replaceItems(id, items);
@@ -21,7 +21,7 @@ export class QuoteRepository extends BaseRepository {
   /** Rewrites a draft's editable fields. The service guarantees status is DRAFT. */
   updateDraft(id: number, h: Omit<QuoteHeader, 'quoteNumber' | 'status'>, items: NewQuoteItem[]): void {
     this.db.prepare(`UPDATE quote SET customerId=@customerId, quoteDate=@quoteDate, expiryDate=@expiryDate, subject=@subject,
-      productionValue=@productionValue, productionUnit=@productionUnit, discountType=@discountType, discountValue=@discountValue,
+      productionValue=@productionValue, productionUnit=@productionUnit, deliveryMethod=@deliveryMethod, discountType=@discountType, discountValue=@discountValue,
       discountAmount=@discountAmount, subtotal=@subtotal, finalTotal=@finalTotal, currencyCode=@currencyCode, notes=@notes, terms=@terms,
       updatedAt=@now WHERE id=@id`).run({ ...h, id, now: this.now() });
     this.replaceItems(id, items);

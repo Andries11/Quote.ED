@@ -1,7 +1,7 @@
 import { BaseRepository } from './BaseRepository';
 import type { SellerSettings } from '../domain/types';
 
-const COLUMNS: (keyof SellerSettings)[] = ['businessName', 'contactName', 'phone', 'email', 'address', 'logoPath', 'salesPerson', 'bankingDetails', 'defaultTerms', 'defaultNotes', 'currencyCode', 'defaultExpiryDays', 'defaultPaymentTerms', 'defaultDepositText'];
+const COLUMNS: (keyof SellerSettings)[] = ['businessName', 'contactName', 'phone', 'email', 'address', 'logoPath', 'salesPerson', 'bankingDetails', 'defaultTerms', 'defaultNotes', 'currencyCode', 'defaultExpiryDays', 'defaultPaymentTerms', 'defaultDepositText', 'collectionAddress'];
 
 export class SettingsRepository extends BaseRepository {
   get(): SellerSettings {

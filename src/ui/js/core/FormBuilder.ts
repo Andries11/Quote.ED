@@ -4,6 +4,8 @@ export interface FieldDef {
   key: string; label: string; type?: 'text' | 'email' | 'number' | 'textarea' | 'date' | 'select'; required?: boolean; placeholder?: string; wide?: boolean; step?: string; min?: string;
   /** For type 'select': the choices. Read when the form opens, so the caller can refresh the same array. */
   options?: readonly string[];
+  /** For type 'select': the text shown for a choice when it differs from its value (for example COURIER shown as "Deliver by courier"). */
+  optionLabels?: Readonly<Record<string, string>>;
 }
 
 /** Renders labelled inputs from definitions and reads the values back. Used by every master-data form. */
@@ -21,7 +23,7 @@ export class FormBuilder {
       const input = f.type === 'textarea'
         ? h('textarea', { ...common, rows: 3 }, current)
         : f.type === 'select'
-          ? h('select', { id, name: f.key, required: f.required }, h('option', { value: '' }, f.placeholder ?? 'Choose…'), ...choices.map(c => h('option', { value: c, selected: c === current }, c)))
+          ? h('select', { id, name: f.key, required: f.required }, h('option', { value: '' }, f.placeholder ?? 'Choose…'), ...choices.map(c => h('option', { value: c, selected: c === current }, f.optionLabels?.[c] ?? c)))
           : h('input', { ...common, type: f.type ?? 'text', step: f.step, min: f.min });
       this.inputs.set(f.key, input);
       this.element.append(h('div', { class: `field${f.wide ? ' field-wide' : ''}` }, h('label', { for: id }, f.label + (f.required ? ' *' : '')), input));

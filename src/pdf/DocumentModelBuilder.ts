@@ -14,14 +14,15 @@ const compact = (parts: (string | undefined)[]): string[] => parts.filter((p): p
 export class DocumentModelBuilder {
   forQuote(q: Quote, liveSeller: SellerSettings, liveCustomer: Customer | null): DocumentViewModel {
     const seller = q.sellerSnapshot ?? liveSeller;
-    const customer: CustomerSnapshot | null = q.customerSnapshot ?? (liveCustomer ? { ...liveCustomer } : null);
+    // A draft has no snapshot yet: it shows the live customer, with the delivery method chosen on the quote itself (ticket #234).
+    const customer: CustomerSnapshot | null = q.customerSnapshot ?? (liveCustomer ? { ...liveCustomer, deliveryMethod: q.deliveryMethod } : null);
     const fmt = new MoneyFormatter(q.currencyCode);
     const production = [q.productionValue, q.productionUnit].filter(Boolean).join(' ');
     return {
       kind: 'QUOTE', title: 'QUOTE', fileName: `Quote-${q.quoteNumber}.pdf`, logoPath: seller.logoPath,
       sellerLines: this.sellerLines(seller),
       meta: compact2([['Quote #', q.quoteNumber], ['Quote Date', q.quoteDate], q.expiryDate ? ['Expiry Date', q.expiryDate] : null, seller.salesPerson ? ['Sales Person', seller.salesPerson] : null]),
-      ...this.parties(customer),
+      ...this.parties(customer, seller),
       subject: q.subject,
       highlight: production ? { label: 'Expected production time', value: production } : null,
       items: this.items(q.items, fmt),
@@ -42,7 +43,7 @@ export class DocumentModelBuilder {
       kind: 'INVOICE', title: 'INVOICE', fileName: `Invoice-${inv.invoiceNumber}.pdf`, logoPath: seller.logoPath,
       sellerLines: this.sellerLines(seller),
       meta: compact2([['Invoice #', inv.invoiceNumber], ['Invoice Date', inv.invoiceDate], ['Terms', inv.paymentTerms], ['Due Date', inv.dueDate], seller.salesPerson ? ['Sales Person', seller.salesPerson] : null]),
-      ...this.parties(inv.customerSnapshot),
+      ...this.parties(inv.customerSnapshot, seller),
       subject: inv.subject, highlight: null,
       items: this.items(inv.items, fmt),
       totals,
@@ -54,12 +55,21 @@ export class DocumentModelBuilder {
     return compact([s.businessName, s.contactName, ...lines(s.address), s.phone, s.email]);
   }
 
-  private parties(c: CustomerSnapshot | null): { billTo: string[]; shipTo: string[] | null } {
-    if (!c) return { billTo: [], shipTo: null };
-    return {
-      billTo: compact([c.name, c.companyName, ...lines(c.billingAddress), c.phone, c.email]),
-      shipTo: c.shippingAddress.trim() ? compact([c.name, ...lines(c.shippingAddress)]) : null,
-    };
+  /**
+   * Builds the Bill To block and the delivery block.
+   * Collection prints the collection address; Courier prints the customer's shipping address; a document issued before ticket #234 has no method and prints as it always did.
+   * @param c the customer (frozen copy for issued documents)
+   * @param seller the seller details (frozen copy for issued documents), which hold the collection address
+   * @returns the Bill To lines, the delivery lines (or null) and the delivery heading
+   */
+  private parties(c: CustomerSnapshot | null, seller: SellerSettings): { billTo: string[]; shipTo: string[] | null; shipLabel: string } {
+    if (!c) return { billTo: [], shipTo: null, shipLabel: 'Ship To' };
+    const billTo = compact([c.name, c.companyName, ...lines(c.billingAddress), c.phone, c.email]);
+    if (c.deliveryMethod === 'COLLECTION') {
+      const address = lines(seller.collectionAddress ?? '');
+      return { billTo, shipTo: address.length ? address : null, shipLabel: 'Collection' };
+    }
+    return { billTo, shipTo: c.shippingAddress.trim() ? compact([c.name, ...lines(c.shippingAddress)]) : null, shipLabel: 'Ship To' };
   }
 
   private items(items: DocumentItem[], fmt: MoneyFormatter): DocumentViewModel['items'] {

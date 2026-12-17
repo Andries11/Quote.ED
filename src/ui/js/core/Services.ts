@@ -2,7 +2,7 @@ import { ApiClient } from './ApiClient.js';
 import type { ProductionUnit, LogRow, LogSummary, StorageSummary, Customer, Dashboard, Invoice, Material, Product, ProductMaterial, Quote, Settings, Totals, UpdateStatus, WhatsNew } from '../types.js';
 
 export type QuoteInputDto = {
-  customerId: number | null; quoteDate: string; expiryDate: string | null; subject: string; productionValue: string; productionUnit: string;
+  customerId: number | null; quoteDate: string; expiryDate: string | null; subject: string; productionValue: string; productionUnit: string; deliveryMethod?: string;
   discountType: string; discountValue: string; notes: string; terms: string;
   items: { productId: number | null; name: string; description: string; unitLabel: string; quantity: string; unitPrice: string }[];
 };

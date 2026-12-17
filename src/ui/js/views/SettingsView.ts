@@ -11,6 +11,7 @@ const FIELDS: FieldDef[] = [
   { key: 'phone', label: 'Phone' }, { key: 'email', label: 'Email', type: 'email' },
   { key: 'salesPerson', label: 'Sales person (shown on documents)' }, { key: 'currencyCode', label: 'Currency code', placeholder: 'ZAR' },
   { key: 'address', label: 'Business address', type: 'textarea', wide: true },
+  { key: 'collectionAddress', label: 'Collection address (printed when a quote or invoice is for collection)', type: 'textarea', wide: true },
   { key: 'bankingDetails', label: 'Banking / payment details', type: 'textarea', wide: true },
   { key: 'defaultTerms', label: 'Default terms & conditions', type: 'textarea', wide: true },
   { key: 'defaultNotes', label: 'Default notes', type: 'textarea', wide: true },

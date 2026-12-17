@@ -3,16 +3,16 @@ export type DiscountType = 'NONE' | 'FIXED' | 'PERCENT';
 export interface Settings {
   businessName: string; contactName: string; phone: string; email: string; address: string; logoPath: string; salesPerson: string;
   bankingDetails: string; defaultTerms: string; defaultNotes: string; currencyCode: string; defaultExpiryDays: number;
-  defaultPaymentTerms: string; defaultDepositText: string;
+  defaultPaymentTerms: string; defaultDepositText: string; collectionAddress: string;
 }
-export interface Customer { id: number; name: string; companyName: string; phone: string; email: string; billingAddress: string; shippingAddress: string; active: boolean }
+export interface Customer { id: number; name: string; companyName: string; phone: string; email: string; billingAddress: string; shippingAddress: string; deliveryMethod: 'COLLECTION' | 'COURIER'; active: boolean }
 export interface Product { id: number; name: string; description: string; defaultUnitPrice: string; unitLabel: string; defaultProductionValue: string; defaultProductionUnit: string; active: boolean }
 export interface Material { id: number; name: string; description: string; unitOfMeasure: string; currentUnitCost: string; active: boolean }
 export interface ProductMaterial { materialId: number; quantityRequired: string; materialName?: string; unitOfMeasure?: string }
 export interface DocItem { productId: number | null; productNameSnapshot: string; descriptionSnapshot: string; unitLabelSnapshot: string; quantity: string; unitPrice: string; lineTotal: string }
 export interface Quote {
   id: number; quoteNumber: string; customerId: number | null; quoteDate: string; expiryDate: string | null; status: string; subject: string;
-  productionValue: string; productionUnit: string; startedAt: string | null; discountType: DiscountType; discountValue: string; discountAmount: string;
+  productionValue: string; productionUnit: string; deliveryMethod: 'COLLECTION' | 'COURIER'; startedAt: string | null; discountType: DiscountType; discountValue: string; discountAmount: string;
   subtotal: string; finalTotal: string; currencyCode: string; notes: string; terms: string; customerSnapshot: { name: string; companyName: string } | null; items: DocItem[];
 }
 export interface Invoice {

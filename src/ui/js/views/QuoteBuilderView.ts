@@ -74,7 +74,8 @@ export class QuoteBuilderView extends View {
         field('quoteDate', 'Quote date', input('date', q?.quoteDate ?? date)),
         field('expiryDate', 'Valid until (optional)', input('date', q ? (q.expiryDate ?? '') : this.defaultExpiry(date))),
         field('productionValue', 'Expected production time *', input('number', q?.productionValue ?? '', { placeholder: 'e.g. 3', min: '1', step: '1' })),
-        field('productionUnit', 'Production unit *', this.selectField([['', 'Choose unit…'], ...unitChoices.map((n): [string, string] => [n, n])], q?.productionUnit ?? '')))),
+        field('productionUnit', 'Production unit *', this.selectField([['', 'Choose unit…'], ...unitChoices.map((n): [string, string] => [n, n])], q?.productionUnit ?? '')),
+        field('deliveryMethod', 'Delivery', this.selectField([['', q ? 'Collection' : "Customer's default"], ['COLLECTION', 'Collection'], ['COURIER', 'Deliver by courier (customer shipping address)']], q?.deliveryMethod ?? '')))),
       h('section', { class: 'panel' }, h('h2', {}, 'Items'),
         h('datalist', { id: 'product-list' }, ...this.products.map(p => h('option', { value: p.name }))),
         h('div', { class: 'item-head' }, h('span', {}, 'Item'), h('span', {}, 'Description'), h('span', {}, 'Qty'), h('span', {}, 'Unit'), h('span', {}, 'Price per unit'), h('span', { class: 'num' }, 'Amount'), h('span', {})),
@@ -118,7 +119,7 @@ export class QuoteBuilderView extends View {
   private restore(d: QuoteInputDto): void {
     const set = (k: string, v: string) => { this.f[k].value = v; };
     set('subject', d.subject ?? ''); set('quoteDate', d.quoteDate); set('expiryDate', d.expiryDate ?? '');
-    set('productionValue', d.productionValue ?? ''); set('productionUnit', d.productionUnit ?? '');
+    set('productionValue', d.productionValue ?? ''); set('productionUnit', d.productionUnit ?? ''); set('deliveryMethod', d.deliveryMethod ?? '');
     set('discountType', d.discountType); set('discountValue', d.discountValue ?? '0'); set('notes', d.notes ?? ''); set('terms', d.terms ?? '');
     this.customerField.select(d.customerId);
     this.itemRows.replaceAll(d.items.map(i => ({ productNameSnapshot: i.name, descriptionSnapshot: i.description, unitLabelSnapshot: i.unitLabel, quantity: i.quantity, unitPrice: i.unitPrice })));
@@ -161,7 +162,7 @@ export class QuoteBuilderView extends View {
     const v = (k: string) => this.f[k].value;
     return {
       customerId: this.customerField.value, quoteDate: v('quoteDate'), expiryDate: v('expiryDate') || null, subject: v('subject'),
-      productionValue: v('productionValue'), productionUnit: v('productionUnit'), discountType: v('discountType'), discountValue: v('discountValue') || '0', notes: v('notes'), terms: v('terms'),
+      productionValue: v('productionValue'), productionUnit: v('productionUnit'), deliveryMethod: v('deliveryMethod'), discountType: v('discountType'), discountValue: v('discountValue') || '0', notes: v('notes'), terms: v('terms'),
       items: this.itemRows.toInput(),
     };
   }

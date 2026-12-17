@@ -159,6 +159,18 @@ ALTER TABLE quote ADD COLUMN startedAt TEXT;
 UPDATE quote SET startedAt = substr(updatedAt, 1, 10) WHERE status = 'IN_PRODUCTION';
 `,
   },
+  {
+    version: 6,
+    name: 'collection or courier on customers, quotes and the collection address setting (ticket #234)',
+    // Additive only. Customers who already have a shipping address start on Courier, so what their documents print does not change.
+    sql: `
+ALTER TABLE seller_settings ADD COLUMN collectionAddress TEXT NOT NULL DEFAULT '207 Marshall, Polokwane, Limpopo';
+ALTER TABLE customer ADD COLUMN deliveryMethod TEXT NOT NULL DEFAULT 'COLLECTION' CHECK (deliveryMethod IN ('COLLECTION','COURIER'));
+ALTER TABLE quote ADD COLUMN deliveryMethod TEXT NOT NULL DEFAULT 'COLLECTION' CHECK (deliveryMethod IN ('COLLECTION','COURIER'));
+UPDATE customer SET deliveryMethod = 'COURIER' WHERE TRIM(shippingAddress) <> '';
+UPDATE quote SET deliveryMethod = 'COURIER' WHERE customerId IN (SELECT id FROM customer WHERE deliveryMethod = 'COURIER');
+`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

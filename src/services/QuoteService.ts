@@ -11,7 +11,7 @@ import { NotFoundError, ValidationError } from '../domain/errors';
 import { Validators } from './Validators';
 import { ProductionRules } from './ProductionRules';
 import type { ProductionUnitRepository } from '../repositories/ProductionUnitRepository';
-import type { CustomerSnapshot, ItemInput, Quote, QuoteInput, QuoteStatus, Totals } from '../domain/types';
+import type { CustomerSnapshot, DeliveryMethod, ItemInput, Quote, QuoteInput, QuoteStatus, Totals } from '../domain/types';
 
 export class QuoteService {
   constructor(
@@ -68,9 +68,11 @@ export class QuoteService {
     // Re-verify stored totals from the stored lines before locking.
     const t = this.calculator.calculate(q.items, { type: q.discountType, value: q.discountValue });
     if (t.finalTotal !== q.finalTotal || t.subtotal !== q.subtotal) throw new ValidationError('Quote totals are inconsistent. Save the draft again.');
+    if (q.deliveryMethod === 'COURIER' && !customer.shippingAddress.trim()) throw new ValidationError('This quote is set to Deliver by courier, but the customer has no shipping address. Add one, or change the quote to Collection.');
     const snap: CustomerSnapshot = {
       name: customer.name, companyName: customer.companyName, phone: customer.phone, email: customer.email,
       billingAddress: customer.billingAddress, shippingAddress: customer.shippingAddress,
+      deliveryMethod: q.deliveryMethod,
     };
     this.database.transaction(() => {
       this.quotes.setSnapshots(id, snap, this.settings.get());
@@ -103,6 +105,15 @@ export class QuoteService {
   }
 
   /** Validates input, fills product defaults, recomputes all money. Throws before anything is written. */
+  /**
+   * The delivery method a new quote starts with: the customer's saved default, or Collection when there is no customer yet.
+   * @param customerId the quote's customer, or null
+   * @returns the customer's default method
+   */
+  private customerDefaultMethod(customerId: number | null): DeliveryMethod {
+    return (customerId != null ? this.customers.get(customerId)?.deliveryMethod : undefined) ?? 'COLLECTION';
+  }
+
   private prepare(input: QuoteInput, currency: string, defaultNotes: string, defaultTerms: string, defaultExpiry: string | null | undefined) {
     const quoteDate = Validators.date(input.quoteDate, 'Quote date');
     const expiry = defaultExpiry !== undefined ? defaultExpiry : (input.expiryDate ? Validators.date(input.expiryDate, 'Expiry date') : null);
@@ -121,6 +132,7 @@ export class QuoteService {
       header: {
         customerId: input.customerId, quoteDate, expiryDate: expiry, subject: (input.subject ?? '').trim(),
         productionValue: ProductionRules.time(input.productionValue), productionUnit: ProductionRules.unit(this.units, input.productionUnit),
+        deliveryMethod: input.deliveryMethod === undefined || input.deliveryMethod === '' ? this.customerDefaultMethod(input.customerId) : Validators.deliveryMethod(input.deliveryMethod),
         discountType: input.discountType, discountValue: input.discountType === 'NONE' ? '0.00' : Validators.amount(input.discountValue, 'Discount'),
         discountAmount: totals.discountAmount, subtotal: totals.subtotal, finalTotal: totals.finalTotal, currencyCode: currency,
         notes: input.notes ?? defaultNotes, terms: input.terms ?? defaultTerms,

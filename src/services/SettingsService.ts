@@ -18,6 +18,7 @@ export class SettingsService {
       businessName: input.businessName.trim(),
       email: Validators.email(input.email),
       logoPath: input.logoPath.trim(),
+      collectionAddress: (input.collectionAddress ?? '').trim(),
       currencyCode: (input.currencyCode || 'ZAR').trim().toUpperCase(),
       defaultExpiryDays: Math.trunc(Number(input.defaultExpiryDays)),
     };
