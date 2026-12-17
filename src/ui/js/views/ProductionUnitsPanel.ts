@@ -1,6 +1,7 @@
 import { h, clear } from '../core/dom.js';
 import { Modal } from '../core/Modal.js';
 import type { AppContext } from '../core/View.js';
+import { attempt } from '../core/attempt.js';
 import type { ProductionUnit } from '../types.js';
 
 /**
@@ -89,11 +90,9 @@ export class ProductionUnitsPanel {
   }
 
   /**
-   * Runs a call and shows its error message instead of throwing.
+   * Runs a call and shows its error message instead of throwing (the shared helper in attempt.ts, #208).
    * @param fn the call to make
-   * @returns what the call returned, or null after showing the error
+   * @returns what the call returned, or undefined after showing the error
    */
-  private async attempt<T>(fn: () => Promise<T>): Promise<T | null> {
-    try { return await fn(); } catch (e) { this.ctx.notify.error(e instanceof Error ? e.message : 'Something went wrong.'); return null; }
-  }
+  private attempt<T>(fn: () => Promise<T>): Promise<T | undefined> { return attempt(this.ctx.notify, fn); }
 }

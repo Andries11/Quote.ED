@@ -10,9 +10,11 @@ export class PromisePrompt {
    */
   constructor(private readonly ctx: AppContext) {}
 
-  /** Looks for jobs that need a warning and, if there are any, shows them in a window. */
+  /** Looks for jobs that need a warning and, if there are any, shows them in a window. Clicking a job closes the window, so the job is not hidden behind it (#343). */
   async show(): Promise<void> {
     const list = await promiseList(this.ctx);
-    if (list) Modal.open('Jobs nearing the promised date', h('div', {}, h('p', {}, 'These jobs are close to, or past, the completion date promised to the customer:'), list), [{ label: 'Got it', primary: true, onClick: () => undefined }], true);
+    if (!list) return;
+    const dialog = Modal.open('Jobs nearing the promised date', h('div', {}, h('p', {}, 'These jobs are close to, or past, the completion date promised to the customer:'), list), [{ label: 'Got it', primary: true, onClick: () => undefined }], true);
+    list.addEventListener('click', e => { if ((e.target as HTMLElement).closest('a')) dialog.close(); });
   }
 }

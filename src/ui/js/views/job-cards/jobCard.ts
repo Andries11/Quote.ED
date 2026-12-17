@@ -14,6 +14,18 @@ export const JOB_COLUMNS = [
   { status: 'COMPLETED', title: 'Completed', next: null, nextLabel: '', back: null, backLabel: '' },
 ] as const;
 
+/** One column of the board, as listed in JOB_COLUMNS. */
+export type JobColumn = (typeof JOB_COLUMNS)[number];
+
+/**
+ * The column with this status (ticket #208: one helper instead of repeating JOB_COLUMNS.find).
+ * @param status a column's status: "ACCEPTED", "IN_PRODUCTION" or "COMPLETED"
+ * @returns that column, with its title and its next and back moves
+ */
+export function columnFor(status: JobColumn['status']): JobColumn {
+  return JOB_COLUMNS.find(c => c.status === status)!;
+}
+
 /** Every quote status that is shown on the board, in the order they are loaded. Invoiced jobs stay in Completed so their invoice buttons stay reachable. */
 export const BOARD_STATUSES = ['ACCEPTED', 'IN_PRODUCTION', 'COMPLETED', 'INVOICED'] as const;
 
@@ -43,7 +55,7 @@ export interface JobInvoice { id: number; invoiceNumber: string; status: string 
 
 /** What one card shows (ticket #199). */
 export interface JobCard {
-  id: number; status: string;
+  id: number;
   /** Which column it sits in (an invoiced job sits in Completed). */
   column: 'ACCEPTED' | 'IN_PRODUCTION' | 'COMPLETED';
   /** The job: quote number and subject. */
@@ -59,8 +71,8 @@ export interface JobCard {
   /** A one-line note instead of dates, e.g. "Not started yet". */
   note: string;
   price: string;
-  /** The invoice made from this job, or null if there is none yet. */
-  invoice: { id: number; number: string } | null;
+  /** The invoice made from this job (by id; its number is in the note), or null if there is none yet. */
+  invoice: { id: number } | null;
   /** True on completed and invoiced jobs: they show "Preview invoice" and "Download invoice PDF". */
   invoiceButtons: boolean;
 }
@@ -85,7 +97,7 @@ export function buildJobCard(q: JobQuote, listedName: string | undefined, invoic
   const invoiceButtons = column === 'COMPLETED';
   if (invoiceButtons) note = invoice ? `Invoice ${invoice.invoiceNumber} · ${statusWords(invoice.status)}` : 'No invoice yet';
   return {
-    id: q.id, status: q.status, column, invoice: invoice ? { id: invoice.id, number: invoice.invoiceNumber } : null, invoiceButtons, title: q.subject ? `${q.quoteNumber} · ${q.subject}` : q.quoteNumber,
+    id: q.id, column, invoice: invoice ? { id: invoice.id } : null, invoiceButtons, title: q.subject ? `${q.quoteNumber} · ${q.subject}` : q.quoteNumber,
     client: q.customerSnapshot?.name ?? listedName ?? 'No client', products, created: q.quoteDate, dates, note, price: money(q.finalTotal, q.currencyCode),
     promise: column === 'IN_PRODUCTION' && q.startedAt && q.promisedDate ? (({ stage, text }) => ({ stage, text }))(promiseState(q.startedAt, q.promisedDate, today)) : null,
   };

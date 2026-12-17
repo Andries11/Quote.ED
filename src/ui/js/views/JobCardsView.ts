@@ -2,7 +2,7 @@ import { View, AppContext } from '../core/View.js';
 import { liveCustomerNames } from '../core/CustomerNames.js';
 import { h, todayIso } from '../core/dom.js';
 import { Modal } from '../core/Modal.js';
-import { BOARD_STATUSES, COMPLETED_LIMIT, JOB_COLUMNS, buildJobCard, newestCards, type JobCard, type JobInvoice, type JobQuote } from './job-cards/jobCard.js';
+import { BOARD_STATUSES, COMPLETED_LIMIT, JOB_COLUMNS, buildJobCard, columnFor, newestCards, type JobCard, type JobColumn, type JobInvoice, type JobQuote } from './job-cards/jobCard.js';
 
 /**
  * The Job cards screen (ticket #199): a Kanban board of accepted quotes in three columns, To do, In production and Completed.
@@ -34,11 +34,13 @@ export class JobCardsView extends View {
 
   /** Loads the jobs and draws the three columns again. */
   private async reload(): Promise<void> {
-    const lists = await this.attempt(() => Promise.all(BOARD_STATUSES.map(status => this.s.quotes.search('', status))));
+    // The jobs and the invoices made from them do not depend on each other, so both are loaded at once (#208).
+    const [lists, found] = await Promise.all([
+      this.attempt(() => Promise.all(BOARD_STATUSES.map(status => this.s.quotes.search('', status)))),
+      this.attempt(() => this.s.invoices.search(''))]);
     if (!lists) return;
     const quotes = lists.flat() as unknown as JobQuote[];
-    // Invoices made from these jobs, by the quote they came from.
-    const invoices = new Map<number, JobInvoice>(((await this.attempt(() => this.s.invoices.search(''))) ?? []).map(i => [i.sourceQuoteId, i]));
+    const invoices = new Map<number, JobInvoice>((found ?? []).map(i => [i.sourceQuoteId, i]));   // by the quote each came from
     // Accepted quotes carry their own copy of the customer; for old data without one the live name is read by id (the customer list stops at 500, #316).
     const names = (await this.attempt(() => liveCustomerNames(id => this.s.customers.get(id), quotes))) ?? new Map<number, string>();
     const cards = quotes.map(q => buildJobCard(q, q.customerId != null ? names.get(q.customerId) : undefined, invoices.get(q.id), todayIso()));
@@ -51,9 +53,9 @@ export class JobCardsView extends View {
    * @param cards the cards that belong in it
    * @returns the column element, which accepts a dropped card when that card may move here
    */
-  private column(col: (typeof JOB_COLUMNS)[number], cards: JobCard[]): HTMLElement {
+  private column(col: JobColumn, cards: JobCard[]): HTMLElement {
     const allows = (): boolean => {   // a card may go to the next column, or In production may go back to To do
-      const from = this.dragging && JOB_COLUMNS.find(c => c.status === this.dragging!.column);
+      const from = this.dragging && columnFor(this.dragging.column);
       return !!from && (from.next === col.status || from.back === col.status);
     };
     const { shown, hidden } = col.status === 'COMPLETED' ? newestCards(cards, COMPLETED_LIMIT) : { shown: cards, hidden: 0 };
@@ -73,7 +75,7 @@ export class JobCardsView extends View {
    * @returns the card element: draggable, with a button for the next step when there is one
    */
   private card(c: JobCard): HTMLElement {
-    const col = JOB_COLUMNS.find(x => x.status === c.column)!;
+    const col = columnFor(c.column);
     const row = (label: string, value: string) => h('div', { class: 'job-row' }, h('dt', {}, label), h('dd', {}, value));
     const card = h('article', { class: 'job-card', draggable: col.next || col.back ? 'true' : 'false', 'data-id': c.id },
       h('h3', {}, h('a', { href: `#/quotes/${c.id}` }, c.title)),
@@ -82,8 +84,8 @@ export class JobCardsView extends View {
       c.note ? h('p', { class: 'muted job-note' }, c.note) : null,
       h('p', { class: 'job-price' }, c.price),
       col.next || col.back ? h('div', { class: 'job-move-actions' },
-        col.next ? h('button', { class: 'btn btn-small', type: 'button', onclick: () => void this.move(c, col.next, JOB_COLUMNS.find(x => x.status === col.next)!.title) }, col.nextLabel) : null,
-        col.back ? h('button', { class: 'btn btn-small', type: 'button', onclick: () => void this.move(c, col.back, JOB_COLUMNS.find(x => x.status === col.back)!.title) }, col.backLabel) : null) : null,
+        col.next ? h('button', { class: 'btn btn-small', type: 'button', onclick: () => void this.move(c, col.next, columnFor(col.next).title) }, col.nextLabel) : null,
+        col.back ? h('button', { class: 'btn btn-small', type: 'button', onclick: () => void this.move(c, col.back, columnFor(col.back).title) }, col.backLabel) : null) : null,
       c.invoiceButtons ? h('div', { class: 'job-invoice-actions' },
         h('button', { class: 'btn btn-small', type: 'button', onclick: () => void this.invoicePdf(c, 'preview') }, 'Preview invoice'),
         h('button', { class: 'btn btn-small', type: 'button', onclick: () => void this.invoicePdf(c, 'save') }, 'Download invoice PDF')) : null);
