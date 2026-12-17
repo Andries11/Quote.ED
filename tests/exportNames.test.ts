@@ -8,6 +8,7 @@
 //   F5  A very long name is shortened to 60 characters
 //   F6  The folder keeps the customer's name as written (spaces kept), the same clean-up applies
 //   F7  The save location is <exports>\Quotes|Invoices\<folder>
+//   F8  Windows device names (CON, PRN, AUX, NUL, COM1-9, LPT1-9; also with an extension) are not usable folder names (ticket #261)
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { customerFolder, invoiceFileName, quoteFileName } from '../src/pdf/fileName';
@@ -15,6 +16,12 @@ import { exportFolder } from '../src/main/exportPath';
 import { acceptedQuote, memoryApp, seedQuote } from './helpers';
 
 describe('file and folder names (#244)', () => {
+  it('F8: Windows reserved device names get a suffix in the folder name (#261)', () => {
+    for (const n of ['Con', 'PRN', 'aux', 'Nul', 'COM1', 'com9', 'LPT1', 'lpt9', 'Con.Smith']) expect(customerFolder(n)).toBe(`${n}_`);
+  });
+  it('F8: names that merely contain or resemble a device name are left alone (#261)', () => {
+    for (const n of ['Connie', 'Aux Trading', 'COM10', 'COM0', 'Nulla', 'Anandi Richter']) expect(customerFolder(n)).toBe(n);
+  });
   it('F1: dashes for spaces, then the number', () => {
     expect(quoteFileName('Anandi Richter', 'QT-000001')).toBe('Anandi-Richter-QT-000001.pdf');
     expect(invoiceFileName('Anandi Richter', 'INV-000001')).toBe('Anandi-Richter-INV-000001.pdf');
