@@ -96,8 +96,8 @@ export class DiagnosticsService {
     const all = this.lines();
     const errorLines = all.filter(l => /"level":"(ERROR|WARN)"/.test(l)).slice(-ERROR_LINES_IN_BUNDLE);
     return [
-      'LEATHER QUOTING SYSTEM - DIAGNOSTICS', 'This file contains no customer details and no database. It is safe to send to your developer.',
-      `Created: ${new Date(this.now()).toISOString()}`, '', '== SYSTEM ==', JSON.stringify(this.systemInfo(), null, 2), '',
+      'LEATHER QUOTING SYSTEM - DIAGNOSTICS', 'This file holds no database. Personal details are masked as far as possible (names, e-mail addresses, numbers, folder paths), but please glance through it before you send it to your developer.',
+      `Created: ${new Date(this.now()).toISOString()}`, '', '== SYSTEM ==', JSON.stringify(this.systemInfo(), (_k, v) => (typeof v === 'string' ? redactText(v) : v), 2), '',
       `== LAST ${ERROR_LINES_IN_BUNDLE} WARNINGS AND ERRORS ==`, ...errorLines, '', '== FULL LOG (oldest first) ==', ...all, '',
     ].join('\n');
   }
