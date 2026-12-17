@@ -8,11 +8,20 @@ import { AddressRules } from './AddressRules';
 
 const LOGO_EXTENSIONS = ['.png', '.jpg', '.jpeg'];
 
+/** The business details (name, address, banking, logo, defaults) printed on documents and used for new quotes. */
 export class SettingsService {
+  /** @param repo where the settings are stored */
   constructor(private readonly repo: SettingsRepository) {}
 
+  /** @returns the saved settings */
   load(): SellerSettings { return this.repo.get(); }
 
+  /**
+   * Saves the settings after trimming and checking them (account type, account number, branch code, currency, expiry days and logo).
+   * @param input the settings as the screen sent them
+   * @returns the settings as saved
+   * @throws ValidationError naming the field that is not valid
+   */
   update(input: SellerSettings): SellerSettings {
     const s: SellerSettings = {
       ...input,
@@ -36,7 +45,11 @@ export class SettingsService {
     return this.repo.get();
   }
 
-  /** Returns an error message, or null if the path is a usable logo (or empty). Never throws. */
+  /**
+   * Checks a logo file: it must exist, be a PNG or JPEG and be smaller than 5 MB. Never throws.
+   * @param path the logo file, or '' for none
+   * @returns an error message, or null if the path is a usable logo (or empty)
+   */
   validateLogoPath(path: string): string | null {
     if (!path) return null;
     try {
@@ -47,6 +60,10 @@ export class SettingsService {
     } catch { return 'Logo file could not be read.'; }
   }
 
+  /**
+   * @param path the logo file
+   * @throws ValidationError when the logo cannot be used
+   */
   private assertLogo(path: string): void {
     const err = this.validateLogoPath(path);
     if (err) throw new ValidationError(err, 'logoPath');

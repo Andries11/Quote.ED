@@ -15,6 +15,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
  * Profit = what the customer pays (after any discount) minus the cost frozen on each line. Private: never printed.
  */
 export class FinanceService {
+  /** @param repo reads the sales from the database */
   constructor(private readonly repo: FinanceRepository) {}
 
   /**

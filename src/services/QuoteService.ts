@@ -1,6 +1,6 @@
 import { Database } from '../infra/Database';
 import { AddressRules } from './AddressRules';
-import { QuoteRepository, NewQuoteItem } from '../repositories/QuoteRepository';
+import { QuoteRepository, NewQuoteItem, type QuoteHeader } from '../repositories/QuoteRepository';
 import { CustomerRepository } from '../repositories/CustomerRepository';
 import { ProductRepository } from '../repositories/ProductRepository';
 import { SettingsRepository } from '../repositories/SettingsRepository';
@@ -14,7 +14,25 @@ import { ProductionRules } from './ProductionRules';
 import type { ProductionUnitRepository } from '../repositories/ProductionUnitRepository';
 import type { CustomerSnapshot, DeliveryMethod, ItemInput, Quote, QuoteInput, QuoteStatus, Totals } from '../domain/types';
 
+/** A quote line once blank fields are filled from its product, before it is priced. */
+type ResolvedItem = {
+  productId: number | null; name: string; description: string; unitLabel: string; quantity: string; unitPrice: string;
+  productionValue: string; productionUnit: string; unitCost: string;
+};
+
+/** Quotes: drafts are worked out and saved, then issued (locked, with the customer and business details frozen), then accepted, made and completed. */
 export class QuoteService {
+  /**
+   * @param database the connection, for all-or-nothing changes
+   * @param quotes where quotes are stored
+   * @param customers where customers are stored
+   * @param products where products are stored (their current defaults fill blank fields)
+   * @param settings the business details and defaults
+   * @param sequences hands out quote numbers
+   * @param calculator works out every amount
+   * @param units the master list of production units
+   * @param clock today's date, for the start of a job (replaceable in tests)
+   */
   constructor(
     private readonly database: Database,
     private readonly quotes: QuoteRepository,
@@ -27,12 +45,21 @@ export class QuoteService {
     private readonly clock: Clock,
   ) {}
 
-  /** Live totals for the builder. The same code path is re-run on every save (NFR-04). */
+  /**
+   * Live totals for the builder. The same code path is re-run on every save (NFR-04).
+   * @param input the lines and the discount
+   * @returns the line totals, subtotal, discount and final total
+   */
   calculate(input: Pick<QuoteInput, 'items' | 'discountType' | 'discountValue'>): Totals {
     const items = this.resolveItems(input.items);
     return this.calculator.calculate(items, { type: input.discountType, value: input.discountValue ?? '0' });
   }
 
+  /**
+   * Saves a new draft quote with a new quote number. Empty notes, terms and expiry come from the settings.
+   * @param input the quote as the screen sent it
+   * @returns the new draft
+   */
   createDraft(input: QuoteInput): Quote {
     const s = this.settings.get();
     const body = this.prepare(input, s.currencyCode, s.defaultNotes, s.defaultTerms, input.expiryDate === undefined ? this.defaultExpiry(input.quoteDate, s.defaultExpiryDays) : undefined);
@@ -43,6 +70,12 @@ export class QuoteService {
     return this.get(id);
   }
 
+  /**
+   * Saves changes to a draft quote. Issued quotes are locked.
+   * @param id the quote
+   * @param input the quote as the screen sent it
+   * @returns the quote after the change
+   */
   updateDraft(id: number, input: QuoteInput): Quote {
     const existing = this.get(id);
     if (existing.status !== 'DRAFT') throw new ValidationError('Only draft quotes can be edited. Issued quotes are locked.');
@@ -51,7 +84,12 @@ export class QuoteService {
     return this.get(id);
   }
 
-  /** Locks the commercial values and freezes customer + seller details (spec §3.2). */
+  /**
+   * Locks the commercial values and freezes customer + seller details (spec §3.2).
+   * @param id the draft quote
+   * @returns the issued quote
+   * @throws ValidationError when something needed to issue is missing
+   */
   issue(id: number): Quote {
     const q = this.get(id);
     if (q.status !== 'DRAFT') throw new ValidationError('Only a draft quote can be issued.');
@@ -82,6 +120,12 @@ export class QuoteService {
     return this.get(id);
   }
 
+  /**
+   * Moves a quote to another status, if the status rules allow it. Moving it to In production records today as its start date.
+   * @param id the quote
+   * @param to the new status
+   * @returns the quote after the change
+   */
   changeStatus(id: number, to: QuoteStatus): Quote {
     if (to === 'ISSUED') return this.issue(id);
     if (to === 'INVOICED') throw new ValidationError('A quote becomes INVOICED only by converting it to an invoice.');
@@ -91,16 +135,32 @@ export class QuoteService {
     return this.get(id);
   }
 
+  /**
+   * @param id the quote
+   * @returns that quote
+   * @throws NotFoundError when there is no such quote
+   */
   get(id: number): Quote {
     const q = this.quotes.get(id);
     if (!q) throw new NotFoundError('Quote', id);
     return q;
   }
 
+  /**
+   * Finds quotes by what was typed in the search box, and optionally by status.
+   * @param text what to look for ('' for all)
+   * @param status only quotes with this status, or all when left out
+   * @returns the matching quotes, newest first
+   */
   search(text = '', status?: QuoteStatus): Quote[] { return this.quotes.search(text, status); }
 
   // ---- internals ----
 
+  /**
+   * @param quoteDate the quote date (YYYY-MM-DD)
+   * @param days the default number of days a quote is valid (0 for no expiry)
+   * @returns the expiry date, or null for none
+   */
   private defaultExpiry(quoteDate: string, days: number): string | null {
     return days > 0 && /^\d{4}-\d{2}-\d{2}$/.test(quoteDate) ? addDays(quoteDate, days) : null;
   }
@@ -123,7 +183,7 @@ export class QuoteService {
    * @param defaultExpiry expiry date to use when the input has none; undefined means validate the input's own date
    * @returns the checked quote body with every money amount recomputed
    */
-  private prepare(input: QuoteInput, currency: string, defaultNotes: string, defaultTerms: string, defaultExpiry: string | null | undefined) {
+  private prepare(input: QuoteInput, currency: string, defaultNotes: string, defaultTerms: string, defaultExpiry: string | null | undefined): { items: NewQuoteItem[]; header: Omit<QuoteHeader, 'quoteNumber' | 'status'> } {
     const quoteDate = Validators.date(input.quoteDate, 'Quote date');
     const expiry = defaultExpiry !== undefined ? defaultExpiry : (input.expiryDate ? Validators.date(input.expiryDate, 'Expiry date') : null);
     if (expiry && expiry < quoteDate) throw new ValidationError('Expiry date cannot be before the quote date.', 'expiryDate');
@@ -157,7 +217,7 @@ export class QuoteService {
    * @param product the saved product of the line, if any
    * @returns the checked time and unit (both empty when there is none)
    */
-  private lineTime(row: ItemInput, product: { defaultProductionValue: string; defaultProductionUnit: string } | null | undefined) {
+  private lineTime(row: ItemInput, product: { defaultProductionValue: string; defaultProductionUnit: string } | null | undefined): { productionValue: string; productionUnit: string } {
     const typed = row.productionValue !== undefined || row.productionUnit !== undefined;
     const value = ProductionRules.time(typed ? row.productionValue : product?.defaultProductionValue);
     return { productionValue: value, productionUnit: value ? ProductionRules.unit(this.units, typed ? row.productionUnit : product?.defaultProductionUnit) : '' };
@@ -166,8 +226,10 @@ export class QuoteService {
   /**
    * Turns UI rows into priced lines. Blank fields fall back to the product's CURRENT defaults;
    * anything the user typed is a quote-specific override and never touches the product master.
+   * @param rows the lines as the screen sent them
+   * @returns the lines with names, prices and times filled in
    */
-  private resolveItems(rows: ItemInput[]) {
+  private resolveItems(rows: ItemInput[]): ResolvedItem[] {
     return rows.map((row, i) => {
       const product = row.productId != null ? this.products.get(row.productId) : null;
       if (row.productId != null && !product) throw new NotFoundError('Product', row.productId);

@@ -13,6 +13,15 @@ export interface PdfResult { fileName: string; folder: string; kind: 'QUOTE' | '
 
 /** Preview and export are the same render; the shell decides whether to show or save the bytes. */
 export class PdfService {
+  /**
+   * @param quotes where quotes are stored
+   * @param invoices where invoices are stored
+   * @param customers where customers are stored (a draft quote prints the live customer)
+   * @param settings the business details printed on every document
+   * @param builder turns a quote or invoice into what the page shows (replaceable in tests)
+   * @param quoteRenderer draws a quote PDF (replaceable in tests)
+   * @param invoiceRenderer draws an invoice PDF (replaceable in tests)
+   */
   constructor(
     private readonly quotes: QuoteRepository,
     private readonly invoices: InvoiceRepository,
@@ -23,6 +32,12 @@ export class PdfService {
     private readonly invoiceRenderer = new InvoicePdfRenderer(),
   ) {}
 
+  /**
+   * What a quote's PDF shows. A quote needs a customer before it can be previewed or saved (owner decision, #51).
+   * @param quoteId the quote
+   * @returns the document view model
+   * @throws NotFoundError when there is no such quote
+   */
   quoteModel(quoteId: number): DocumentViewModel {
     const q = this.quotes.get(quoteId);
     if (!q) throw new NotFoundError('Quote', quoteId);
@@ -31,17 +46,33 @@ export class PdfService {
     return this.builder.forQuote(q, this.settings.get(), live);
   }
 
+  /**
+   * What an invoice's PDF shows.
+   * @param invoiceId the invoice
+   * @returns the document view model
+   * @throws NotFoundError when there is no such invoice
+   */
   invoiceModel(invoiceId: number): DocumentViewModel {
     const inv = this.invoices.get(invoiceId);
     if (!inv) throw new NotFoundError('Invoice', invoiceId);
     return this.builder.forInvoice(inv);
   }
 
+  /**
+   * Draws a quote as a PDF.
+   * @param quoteId the quote
+   * @returns the file name, customer folder and PDF bytes
+   */
   async renderQuote(quoteId: number): Promise<PdfResult> {
     const model = this.quoteModel(quoteId);
     return { fileName: model.fileName, folder: model.folderName, kind: 'QUOTE', data: await this.quoteRenderer.render(model) };
   }
 
+  /**
+   * Draws an invoice as a PDF.
+   * @param invoiceId the invoice
+   * @returns the file name, customer folder and PDF bytes
+   */
   async renderInvoice(invoiceId: number): Promise<PdfResult> {
     const model = this.invoiceModel(invoiceId);
     return { fileName: model.fileName, folder: model.folderName, kind: 'INVOICE', data: await this.invoiceRenderer.render(model) };

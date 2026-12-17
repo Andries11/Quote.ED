@@ -10,7 +10,17 @@ import { Money } from '../domain/Money';
 import { NotFoundError, ValidationError } from '../domain/errors';
 import type { Invoice, InvoiceStatus } from '../domain/types';
 
+/** Invoices: made once from an accepted quote, then issued, paid (in part or in full) or cancelled. Payments are tracked by hand; nothing is sent anywhere. */
 export class InvoiceService {
+  /**
+   * @param database the connection, for all-or-nothing changes
+   * @param quotes where quotes are stored
+   * @param invoices where invoices are stored
+   * @param sequences hands out invoice numbers
+   * @param settings the business details (payment terms)
+   * @param calculator works out the balance
+   * @param clock the date of a new invoice (replaceable in tests)
+   */
   constructor(
     private readonly database: Database,
     private readonly quotes: QuoteRepository,
@@ -24,6 +34,9 @@ export class InvoiceService {
   /**
    * One-time, all-or-nothing conversion (NFR-07). Copies the QUOTE's stored snapshot;
    * product and customer master data are never read here (spec §3.2).
+   * @param quoteId the accepted quote
+   * @returns the new draft invoice
+   * @throws ValidationError when the quote is not accepted or was already converted
    */
   convertFromQuote(quoteId: number): Invoice {
     const id = this.database.transaction(() => {
@@ -52,12 +65,23 @@ export class InvoiceService {
     return this.get(id);
   }
 
+  /**
+   * @param id the invoice
+   * @returns that invoice
+   * @throws NotFoundError when there is no such invoice
+   */
   get(id: number): Invoice {
     const inv = this.invoices.get(id);
     if (!inv) throw new NotFoundError('Invoice', id);
     return inv;
   }
 
+  /**
+   * Finds invoices by what was typed in the search box, and optionally by status.
+   * @param text what to look for ('' for all)
+   * @param status only invoices with this status, or all when left out
+   * @returns the matching invoices
+   */
   search(text = '', status?: InvoiceStatus): Invoice[] { return this.invoices.search(text, status); }
 
   /**
@@ -76,7 +100,13 @@ export class InvoiceService {
     return this.get(id);
   }
 
-  /** Manual payment tracking only (spec §12). Status follows the amount paid. */
+  /**
+   * Manual payment tracking only (spec §12). Status follows the amount paid.
+   * @param id the invoice
+   * @param paymentMade the total paid so far (not just this payment)
+   * @returns the invoice after the change
+   * @throws ValidationError for a draft or cancelled invoice, or an amount below 0 or above the total
+   */
   recordPayment(id: number, paymentMade: string): Invoice {
     const inv = this.get(id);
     if (inv.status === 'CANCELLED') throw new ValidationError('A cancelled invoice cannot take payments.');
@@ -88,7 +118,12 @@ export class InvoiceService {
     return this.get(id);
   }
 
-  /** "Net 30" / "30 days" => +30 days; anything else (e.g. "Due on receipt") => same day. */
+  /**
+   * "Net 30" / "30 days" => +30 days; anything else (e.g. "Due on receipt") => same day.
+   * @param invoiceDate the invoice date (YYYY-MM-DD)
+   * @param terms the payment terms text
+   * @returns the due date (YYYY-MM-DD)
+   */
   private dueDate(invoiceDate: string, terms: string): string {
     const m = /(?:net\s*)?(\d{1,3})\s*(?:days?)?/i.exec(terms);
     return m ? addDays(invoiceDate, Number(m[1])) : invoiceDate;
