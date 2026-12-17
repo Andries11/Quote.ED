@@ -8,6 +8,7 @@ import { Logger } from '../infra/Logger';
 import { RunMarker } from '../infra/RunMarker';
 import { AppContainer } from './AppContainer';
 import { AppPreferences } from './AppPreferences';
+import { sweepAtStart } from './startupSweep';
 import type { UpdaterPort } from './UpdateService';
 import { IpcRouter } from './IpcRouter';
 import { IPC_ALLOWLIST } from './ipcAllowlist';
@@ -65,16 +66,17 @@ class Application {
     const existingInstall = existsSync(dbPath);                  // decided BEFORE the database is created, so a first run is not mistaken for an upgrade
     const db = new Database(dbPath, this.logger);
     db.open();
+    const preferences = new AppPreferences(join(data, 'preferences.json'), reason => this.logger.warn('preferences file could not be read, using defaults (updates stay on)', { reason }));
     this.container = new AppContainer(db, this.logger, undefined, {
       updater: this.updater(),
-      preferences: new AppPreferences(join(data, 'preferences.json'), reason => this.logger.warn('preferences file could not be read, using defaults (updates stay on)', { reason })),
+      preferences,
       appVersion: app.getVersion(),
       isPackaged: app.isPackaged,
       readChangelog: () => { try { return readFileSync(join(app.getAppPath(), 'CHANGELOG.md'), 'utf8'); } catch { return null; } },
       isExistingInstall: existingInstall,
       backupsDir: dirs.backups,
     });
-    this.container.backupService.sweepScratch();   // backup check copies hold customer data: removed at start (#263)
+    sweepAtStart(this.container.backupService, preferences);   // backup check copies hold customer data: removed at start (#263); old temp folders only until gone once (#303)
     this.router = new IpcRouter(this.container.ipcServices, IPC_ALLOWLIST, this.logger);
     this.files = new FileActions(dirs, this.container.settingsService, this.container.backupService, this.container.diagnosticsService, this.previews,
       new GuideFiles(app.isPackaged ? join(process.resourcesPath, 'user-guide') : join(app.getAppPath(), 'docs', 'user-guide')));
