@@ -4,7 +4,7 @@ const MAX_ARGS = 8;
 const MAX_TEXT = 100_000;
 const MAX_DEPTH = 6;
 const MAX_KEY = 200;         // one object key (#284): keys count against the total too
-const MAX_TOTAL = 300_000;   // all text in one call together (#269): a single value may be up to MAX_TEXT, but 8 of them may not
+const MAX_TOTAL = 300_000;   // the size of one call (#269): every character of text and keys, plus 1 per value (#301); a single text may be up to MAX_TEXT, but 8 may not
 
 /** What one argument position accepts. `opt*` kinds also accept undefined or null. */
 type Kind = 'id' | 'text' | 'optText' | 'searchText' | 'optFlag' | 'object' | 'optObject' | 'list' | 'any';
@@ -40,11 +40,12 @@ export const ARG_RULES: Readonly<Record<string, readonly Kind[]>> = {
 /**
  * Checks that one value is plain data: text, a finite number, true/false, null, or a plain object/array that is not too deep.
  * @param v the value
- * @param budget characters still allowed in the whole call; text and keys are taken off it (#269)
+ * @param budget what is still allowed in the whole call: every value takes 1 off it (#301), and text and keys their length (#269, #284)
  * @param depth how deep we are (callers leave this out)
  * @returns true when the value is acceptable
  */
 function plain(v: unknown, budget: { left: number }, depth = 0): boolean {
+  if (--budget.left < 0) return false;   // every value counts, so a huge array of numbers is refused and the walk stops early (#301)
   if (v === null || typeof v === 'boolean') return true;
   if (typeof v === 'number') return Number.isFinite(v);
   if (typeof v === 'string') { budget.left -= v.length; return v.length <= MAX_TEXT && budget.left >= 0; }
