@@ -196,7 +196,7 @@ export class QuoteBuilderView extends View {
   }
 
   /**
-   * Saves the quote as a draft (creating it the first time, updating it after that). Nothing has to be filled in to do this.
+   * Saves the quote as a draft (creating it the first time, updating it after that). It needs one item with a price; the rest can wait.
    * Lines nobody typed in (such as the one "+ Add item" makes) are left out, so they do not stop the save (#336).
    * @returns the saved quote, or nothing if saving failed (the user was told why)
    */
@@ -205,7 +205,7 @@ export class QuoteBuilderView extends View {
     const dto = { ...typed, items: withoutEmptyLines(typed.items) };
     const saved = await this.attempt(() => this.quoteId ? this.s.quotes.update(this.quoteId, dto) : this.s.quotes.create(dto));
     if (saved) {
-      if (!this.quoteId) history.replaceState(null, '', `#/quotes/${saved.id}/edit`); // stay on this screen, now bound to the saved draft
+      if (!this.quoteId && location.hash === '#/quotes/new') history.replaceState(null, '', `#/quotes/${saved.id}/edit`); // still on this screen: its address becomes the draft's (not when leaving saved it, #341)
       unsavedQuotes.drop('new', `edit:${saved.id}`); // the saved draft is now the truth (#46)
       this.dirty = false;
       this.quoteId = saved.id;
