@@ -9,6 +9,8 @@
 //   F6  The folder keeps the customer's name as written (spaces kept), the same clean-up applies
 //   F7  The save location is <exports>\Quotes|Invoices\<folder>
 //   F8  Windows device names (CON, PRN, AUX, NUL, COM1-9, LPT1-9; also with an extension) are not usable folder names (ticket #261)
+//   F9  Also COM¹-³ and LPT¹-³, CONIN$ and CONOUT$, and spaces before the dot ("Con .Smith"), as CPython's ntpath.isreserved() lists them
+//       from Microsoft's "Naming Files, Paths, and Namespaces" (ticket #322; COM0 and LPT0 stay allowed)
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { customerFolder, invoiceFileName, quoteFileName } from '../src/pdf/fileName';
@@ -21,6 +23,12 @@ describe('file and folder names (#244)', () => {
   });
   it('F8: names that merely contain or resemble a device name are left alone (#261)', () => {
     for (const n of ['Connie', 'Aux Trading', 'COM10', 'COM0', 'Nulla', 'Anandi Richter']) expect(customerFolder(n)).toBe(n);
+  });
+  it('F9: the other device names CPython lists, and spaces before the dot, get the suffix too (#322)', () => {
+    for (const n of ['COM¹', 'com²', 'COM³', 'LPT¹', 'lpt²', 'LPT³', 'CONIN$', 'conout$', 'Con .Smith', 'nul  .txt', 'LPT³.doc']) expect(customerFolder(n), n).toBe(`${n.replace(/\s+/g, ' ')}_`);
+  });
+  it('F9: COM0, LPT0 and names that only start like a device name are still left alone (#322)', () => {
+    for (const n of ['COM0', 'LPT0', 'CONIN', 'Conout Saddles', 'Con Smith', 'COM¹0', 'LPT⁴']) expect(customerFolder(n), n).toBe(n);
   });
   it('F1: dashes for spaces, then the number', () => {
     expect(quoteFileName('Anandi Richter', 'QT-000001')).toBe('Anandi-Richter-QT-000001.pdf');
