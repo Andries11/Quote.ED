@@ -78,10 +78,11 @@ export abstract class DocumentPdfRenderer {
     return Math.max(ly, ry) + 6;
   }
 
-  private highlight(doc: PDFKit.PDFDocument, h: { label: string; value: string }, y: number): number {
-    doc.roundedRect(M, y, CONTENT_W, 26, 3).fill('#f4efe8');
+  private highlight(doc: PDFKit.PDFDocument, h: { label: string; value: string; note?: string }, y: number): number {
+    doc.roundedRect(M, y, CONTENT_W, h.note ? 42 : 26, 3).fill('#f4efe8');
     doc.font('Helvetica-Bold').fontSize(10).fillColor(this.accent).text(`${h.label}: `, M + 10, y + 8, { continued: true }).fillColor(this.ink).text(h.value);
-    return y + 38;
+    if (h.note) doc.font('Helvetica').fontSize(9).fillColor(this.ink).text(h.note, M + 10, y + 25);
+    return y + (h.note ? 54 : 38);
   }
 
   private tableHeader(doc: PDFKit.PDFDocument, y: number): number {

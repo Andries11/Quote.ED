@@ -1,5 +1,5 @@
 import { View, AppContext } from '../core/View.js';
-import { h } from '../core/dom.js';
+import { h, todayIso } from '../core/dom.js';
 import { Modal } from '../core/Modal.js';
 import { BOARD_STATUSES, COMPLETED_LIMIT, JOB_COLUMNS, buildJobCard, newestCards, type JobCard, type JobInvoice, type JobQuote } from './job-cards/jobCard.js';
 
@@ -40,7 +40,7 @@ export class JobCardsView extends View {
     const invoices = new Map<number, JobInvoice>(((await this.attempt(() => this.s.invoices.search(''))) ?? []).map(i => [i.sourceQuoteId, i]));
     // Accepted quotes carry their own copy of the customer; the customer list is only a fallback for old data.
     const names = quotes.some(q => !q.customerSnapshot) ? new Map(((await this.attempt(() => this.s.customers.search('', true))) ?? []).map(c => [c.id, c.name])) : new Map<number, string>();
-    const cards = quotes.map(q => buildJobCard(q, q.customerId != null ? names.get(q.customerId) : undefined, invoices.get(q.id)));
+    const cards = quotes.map(q => buildJobCard(q, q.customerId != null ? names.get(q.customerId) : undefined, invoices.get(q.id), todayIso()));
     this.board.replaceChildren(...JOB_COLUMNS.map(col => this.column(col, cards.filter(c => c.column === col.status))));
   }
 
@@ -77,6 +77,7 @@ export class JobCardsView extends View {
     const card = h('article', { class: 'job-card', draggable: col.next || col.back ? 'true' : 'false', 'data-id': c.id },
       h('h3', {}, h('a', { href: `#/quotes/${c.id}` }, c.title)),
       h('dl', { class: 'job-facts' }, row('Client', c.client), row('Product', c.products), row('Created', c.created), ...c.dates.map(([l, v]) => row(l, v))),
+      c.promise ? h('p', { class: `promise promise-${c.promise.stage.toLowerCase()}`, role: c.promise.stage === 'OK' ? undefined : 'alert' }, c.promise.text) : null,
       c.note ? h('p', { class: 'muted job-note' }, c.note) : null,
       h('p', { class: 'job-price' }, c.price),
       col.next || col.back ? h('div', { class: 'job-move-actions' },

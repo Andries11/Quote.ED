@@ -66,3 +66,8 @@ A button in a top bar at the top right cycles System, Light, Dark. System follow
 - Renaming a unit updates products and draft quotes. Quotes already issued keep the text they were issued with (like their customer details).
 - A unit cannot be removed while a product or a draft quote uses it; the message says what uses it. Issued quotes do not block a removal.
 - The unit on the quote ITEM lines (each, pair, hour...) is a separate thing and keeps its own "Add unit..." drop-down; it is not part of this list.
+
+## Promised completion date and the "nearing" warning (ticket #248, merchant request via the owner)
+- **Promised date** = the day production started + the time promised to the customer on the quote (never the private per-line time). It shows on the quote screen ("Promised completion", or "Set when production starts"), on the Job card, and on the quote PDF under the "Expected production time" banner ("Promised completion date: ...") once the job has started. A quote sent before production starts has no date to print.
+- **Warnings** (owner: "half the time and then 3 days"): HALF once half of the promised time has passed, SOON from 3 days before (including the day itself), OVERDUE after the date. Shown as a coloured line on the quote screen and the Job card, a panel on the Dashboard, and a window when the app opens (not on top of the "what's new" window). Only jobs In production are warned about.
+- The finish-date rule exists twice (`src/ui/js/core/FinishDate.ts` and `src/domain/FinishDate.ts`) because the UI and the main program are built separately; `tests/promisedDate.test.ts` W2 proves they agree.

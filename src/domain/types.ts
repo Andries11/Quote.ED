@@ -55,6 +55,8 @@ export interface Quote {
   status: QuoteStatus; subject: string; productionValue: string; productionUnit: string;
   /** The day the job was moved to In production (ticket #199); null until then, and for jobs started before this was recorded. */
   startedAt: string | null;
+  /** The day promised to the customer: the start day plus the promised time on the quote (ticket #248). null until production starts or if it cannot be worked out. */
+  promisedDate: string | null;
   discountType: DiscountType; discountValue: string; discountAmount: string; subtotal: string; finalTotal: string;
   currencyCode: string; notes: string; terms: string;
   customerSnapshot: CustomerSnapshot | null; sellerSnapshot: SellerSettings | null;

@@ -1,5 +1,6 @@
 import { View, AppContext } from '../core/View.js';
-import { h, money, statusBadge } from '../core/dom.js';
+import { h, money, statusBadge, todayIso } from '../core/dom.js';
+import { promiseState } from '../core/PromiseWatch.js';
 import { Modal } from '../core/Modal.js';
 import { DocumentParts } from './DocumentParts.js';
 import type { Customer } from '../types.js';
@@ -29,11 +30,14 @@ export class QuoteDetailView extends View {
       if (done) await reload();
     } }, label);
 
+    const promise = q.status === 'IN_PRODUCTION' && q.startedAt && q.promisedDate ? promiseState(q.startedAt, q.promisedDate, todayIso()) : null;
     root.append(
       h('header', { class: 'page-head' }, h('h1', {}, q.quoteNumber, ' ', statusBadge(q.status)), h('a', { href: '#/quotes' }, '← All quotes')),
+      ...(promise ? [h('p', { class: `promise promise-${promise.stage.toLowerCase()}`, role: 'alert' }, promise.text)] : []),
       h('section', { class: 'panel' }, DocumentParts.facts([
         ['Customer', customer ? `${customer.name}${customer.companyName ? ' — ' + customer.companyName : ''}` : '—'], ['Subject', q.subject], ['Quote date', q.quoteDate], ['Valid until', q.expiryDate],
-        ['Expected production', [q.productionValue, q.productionUnit].filter(Boolean).join(' ')]])),
+        ['Expected production', [q.productionValue, q.productionUnit].filter(Boolean).join(' ')],
+        ['Promised completion', q.promisedDate ?? (q.status === 'IN_PRODUCTION' ? 'could not be worked out' : 'Set when production starts')]])),
       h('section', { class: 'panel' }, DocumentParts.items(q.items, cur), DocumentParts.totals([
         ['Sub total', money(q.subtotal, cur)], ...(Number(q.discountAmount) > 0 ? [['Discount', `(-) ${money(q.discountAmount, cur)}`] as [string, string]] : []), ['Total', money(q.finalTotal, cur), true]])),
       ...(q.notes || q.terms ? [h('section', { class: 'panel' }, q.notes ? h('p', { class: 'pre' }, q.notes) : null, q.terms ? h('p', { class: 'pre muted' }, q.terms) : null)] : []),
