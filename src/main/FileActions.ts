@@ -6,7 +6,7 @@ import type { SettingsService } from '../services/SettingsService';
 import type { BackupService } from '../infra/BackupService';
 import type { IpcResult } from '../shared/ipc';
 import type { DiagnosticsService } from '../infra/DiagnosticsService';
-import { diagnosticsFileName } from '../infra/DiagnosticsService';
+import { diagnosticsFileName, diagnosticsFolder } from '../infra/DiagnosticsService';
 import { backupFileName } from './backupName';
 import { PreviewFolder } from './PreviewFolder';
 import { GuideFiles, type GuideLanguage } from './GuideFiles';
@@ -113,8 +113,9 @@ export class FileActions {
    * @returns the saved file's path, or null if the user cancelled
    */
   async exportDiagnostics(win: BrowserWindow): Promise<IpcResult<string | null>> {
-    mkdirSync(this.dirs.exports, { recursive: true });
-    const r = await dialog.showSaveDialog(win, { title: 'Save diagnostics file', defaultPath: join(this.dirs.exports, diagnosticsFileName(new Date())), filters: [{ name: 'Text', extensions: ['txt'] }] });
+    const folder = diagnosticsFolder(this.dirs.exports);   // Exports\Diagnostics (#250)
+    mkdirSync(folder, { recursive: true });
+    const r = await dialog.showSaveDialog(win, { title: 'Save diagnostics file', defaultPath: join(folder, diagnosticsFileName(new Date())), filters: [{ name: 'Text', extensions: ['txt'] }] });
     if (r.canceled || !r.filePath) return { ok: true, value: null };
     writeFileSync(r.filePath, this.diagnostics.buildBundle(), 'utf8');
     return { ok: true, value: r.filePath };
