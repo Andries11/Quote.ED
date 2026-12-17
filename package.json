@@ -68,7 +68,7 @@
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.11",
     "@types/pdfkit": "^0.17.7",
-    "electron": "^45.6.0",
+    "electron": "^45.6.2",
     "electron-builder": "^26.18.0",
     "pdfjs-dist": "^6.5.438",
     "playwright-core": "^1.65.2",
@@ -80,7 +80,12 @@
       "minimatch": "11.0.12"
     },
     "app-builder-lib": {
-      "minimatch": "11.0.12"
+      "minimatch": "11.0.12",
+      "semver": "7.8.6"
+    },
+    "electron-updater": {
+      ".": "$electron-updater",
+      "semver": "7.8.6"
     },
     "tar": "8.1.0",
     "@electron/asar": {
