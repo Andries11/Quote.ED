@@ -3,7 +3,8 @@ import { extname } from 'node:path';
 import { SettingsRepository } from '../repositories/SettingsRepository';
 import { ValidationError } from '../domain/errors';
 import { Validators } from './Validators';
-import { ACCOUNT_TYPES, PROVINCES, type SellerSettings } from '../domain/types';
+import { ACCOUNT_TYPES, type SellerSettings } from '../domain/types';
+import { AddressRules } from './AddressRules';
 
 const LOGO_EXTENSIONS = ['.png', '.jpg', '.jpeg'];
 
@@ -19,15 +20,12 @@ export class SettingsService {
       email: Validators.email(input.email),
       logoPath: input.logoPath.trim(),
       collectionAddress: (input.collectionAddress ?? '').trim(),
-      addressStreet: (input.addressStreet ?? '').trim(), addressSuburb: (input.addressSuburb ?? '').trim(), addressCity: (input.addressCity ?? '').trim(),
-      addressProvince: (input.addressProvince ?? '').trim(), addressPostalCode: (input.addressPostalCode ?? '').trim(),
+      ...AddressRules.clean(input, 'address'),
       bankName: (input.bankName ?? '').trim(), bankAccountOwner: (input.bankAccountOwner ?? '').trim(),
       bankAccountNumber: (input.bankAccountNumber ?? '').replace(/\s+/g, ''), bankAccountType: (input.bankAccountType ?? '').trim(), bankBranchCode: (input.bankBranchCode ?? '').replace(/\s+/g, ''),
       currencyCode: (input.currencyCode || 'ZAR').trim().toUpperCase(),
       defaultExpiryDays: Math.trunc(Number(input.defaultExpiryDays)),
     };
-    if (s.addressProvince && !(PROVINCES as readonly string[]).includes(s.addressProvince)) throw new ValidationError('Choose a province from the list.', 'addressProvince');
-    if (s.addressPostalCode && !/^\d{4}$/.test(s.addressPostalCode)) throw new ValidationError('Postal code must be 4 digits.', 'addressPostalCode');
     if (s.bankAccountType && !(ACCOUNT_TYPES as readonly string[]).includes(s.bankAccountType)) throw new ValidationError('Choose an account type from the list.', 'bankAccountType');
     if (s.bankAccountNumber && !/^\d{4,20}$/.test(s.bankAccountNumber)) throw new ValidationError('Account number must be digits only (4 to 20).', 'bankAccountNumber');
     if (s.bankBranchCode && !/^\d{6}$/.test(s.bankBranchCode)) throw new ValidationError('Branch code must be 6 digits.', 'bankBranchCode');

@@ -232,6 +232,17 @@ export default {
       ],
       notes: [],
     },
+    finance: {
+      title: 'Verkope en wins (Sales & profit)',
+      summary: 'Privaat, word nooit gedruk nie. Elke faktuur wat uitgereik of betaal is, is \'n verkoping. Wins is wat die kliënt betaal, na enige afslag, min die koste van die items toe die kwotasie gemaak is. \'n Produk se prys is sy koste plus die wins wat jy op die Produkte-skerm tik.',
+      marks: [
+        '"From": die eerste dag wat ingesluit word. Los leeg vir geen begin.',
+        '"To": die laaste dag wat ingesluit word. Los leeg vir geen einde.',
+        '"Show": wys die verkope in hierdie tydperk.',
+        'Totale: alle verkope, alle koste en alle wins in die tydperk. \'n Verkoping met \'n item sonder aangetekende koste is in die verkope-totaal, maar nie in die koste of wins nie.',
+      ],
+      notes: [],
+    },
     materials: {
       title: 'Materiaal (Materials)',
       summary: 'Wat jy koop om jou produkte te maak, soos leer, gare en gespes.',

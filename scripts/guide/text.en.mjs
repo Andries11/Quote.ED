@@ -231,6 +231,17 @@ export default {
       ],
       notes: [],
     },
+    finance: {
+      title: 'Sales & profit',
+      summary: 'Private to you, never printed. Every invoice that is issued or paid is a sale. Profit is what the customer pays, after any discount, minus the cost of the items when the quote was made. A product\'s price is its cost plus the profit you type on the Products screen.',
+      marks: [
+        'From: the first day to include. Leave empty for no start.',
+        'To: the last day to include. Leave empty for no end.',
+        'Show: list the sales in this period.',
+        'Totals: all sales, all cost and all profit in the period. A sale with an item that has no recorded cost is in the sales total but not in the cost or profit.',
+      ],
+      notes: [],
+    },
     materials: {
       title: 'Materials',
       summary: 'What you buy to make your products, such as hide, thread and buckles.',

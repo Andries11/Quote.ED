@@ -5,16 +5,14 @@ import { UpdatesPanel } from './UpdatesPanel.js';
 import { DiagnosticsPanel } from './DiagnosticsPanel.js';
 import { ProductionUnitsPanel } from './ProductionUnitsPanel.js';
 import type { Settings } from '../types.js';
-import { PROVINCE_CHOICES, ACCOUNT_TYPE_CHOICES } from '../core/BusinessLists.js';
+import { addressFields } from '../core/AddressFields.js';
+import { ACCOUNT_TYPE_CHOICES } from '../core/BusinessLists.js';
 
 const FIELDS: FieldDef[] = [
   { key: 'businessName', label: 'Business name', required: true }, { key: 'contactName', label: 'Contact name' },
   { key: 'phone', label: 'Phone' }, { key: 'email', label: 'Email', type: 'email' },
   { key: 'salesPerson', label: 'Sales person (shown on documents)' }, { key: 'currencyCode', label: 'Currency code', placeholder: 'ZAR' },
-  { key: 'addressStreet', label: 'Street' }, { key: 'addressSuburb', label: 'Suburb' }, { key: 'addressCity', label: 'City' },
-  { key: 'addressProvince', label: 'Province', type: 'select', options: PROVINCE_CHOICES, placeholder: 'Choose province…' },
-  { key: 'addressPostalCode', label: 'Postal code (4 digits)', placeholder: '0699' },
-  { key: 'address', label: 'Old address text (prints only while the address fields above are empty)', type: 'textarea', wide: true },
+  ...addressFields('address', 'address', 'Old address text (prints only while the address fields above are empty)'),
   { key: 'collectionAddress', label: 'Collection address (printed when a quote or invoice is for collection)', type: 'textarea', wide: true },
   { key: 'bankAccountOwner', label: 'Account owner' }, { key: 'bankName', label: 'Bank name' },
   { key: 'bankAccountNumber', label: 'Account number (digits only)' },

@@ -1,5 +1,5 @@
 import { ApiClient } from './ApiClient.js';
-import type { ProductionUnit, LogRow, LogSummary, StorageSummary, Customer, Dashboard, Invoice, Material, Product, ProductMaterial, Quote, Settings, Totals, UpdateStatus, WhatsNew } from '../types.js';
+import type { ProductionUnit, LogRow, LogSummary, StorageSummary, Customer, Dashboard, Invoice, Material, Product, ProductMaterial, SalesReport, Quote, Settings, Totals, UpdateStatus, WhatsNew } from '../types.js';
 
 export type QuoteInputDto = {
   customerId: number | null; quoteDate: string; expiryDate: string | null; subject: string; productionValue: string; productionUnit: string; deliveryMethod?: string;
@@ -59,6 +59,7 @@ export class Services {
     setStatus: (id: number, s: string) => this.c<Invoice>('InvoiceService', 'changeStatus', id, s),
     recordPayment: (id: number, amount: string) => this.c<Invoice>('InvoiceService', 'recordPayment', id, amount),
   };
+  finance = { sales: (from = '', to = '') => this.c<SalesReport>('FinanceService', 'sales', from, to) };
   dashboard = { load: () => this.c<Dashboard>('DashboardService', 'load') };
   updates = {
     status: () => this.c<UpdateStatus>('UpdateService', 'status'),

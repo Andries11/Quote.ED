@@ -6,12 +6,12 @@ const toProduct = (r: Row): Product => ({ ...r, active: r.active === 1 });
 
 export class ProductRepository extends BaseRepository {
   create(p: ProductInput): Product {
-    const info = this.db.prepare(`INSERT INTO product (name, description, defaultUnitPrice, unitLabel, defaultProductionValue, defaultProductionUnit)
-      VALUES (@name, @description, @defaultUnitPrice, @unitLabel, @defaultProductionValue, @defaultProductionUnit)`).run(p);
+    const info = this.db.prepare(`INSERT INTO product (name, description, defaultUnitPrice, defaultUnitCost, unitLabel, defaultProductionValue, defaultProductionUnit)
+      VALUES (@name, @description, @defaultUnitPrice, @defaultUnitCost, @unitLabel, @defaultProductionValue, @defaultProductionUnit)`).run(p);
     return this.get(Number(info.lastInsertRowid))!;
   }
   update(id: number, p: ProductInput): void {
-    this.db.prepare(`UPDATE product SET name=@name, description=@description, defaultUnitPrice=@defaultUnitPrice, unitLabel=@unitLabel,
+    this.db.prepare(`UPDATE product SET name=@name, description=@description, defaultUnitPrice=@defaultUnitPrice, defaultUnitCost=@defaultUnitCost, unitLabel=@unitLabel,
       defaultProductionValue=@defaultProductionValue, defaultProductionUnit=@defaultProductionUnit WHERE id=@id`).run({ ...p, id });
   }
   get(id: number): Product | null {
