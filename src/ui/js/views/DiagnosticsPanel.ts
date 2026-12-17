@@ -24,7 +24,7 @@ export class DiagnosticsPanel {
     void this.refresh();
     return h('section', { class: 'panel diagnostics' },
       h('h2', {}, 'Diagnostics'),
-      h('p', { class: 'muted' }, 'The app keeps a small activity and error log on this computer. It is masked of personal details and is never sent anywhere by the app. If something goes wrong, save the file below and send it to your developer.'),
+      h('p', { class: 'muted' }, 'The app keeps a small activity and error log on this computer. If something goes wrong, save the file below and send it to your developer. Personal details are masked as far as possible; please glance through the file before you send it. The app never sends it anywhere.'),
       this.info, this.storage, this.warnings,
       h('div', { class: 'logo-row' },
         h('button', { class: 'btn btn-primary', type: 'button', id: 'diag-export', onclick: () => void this.run(async () => {
