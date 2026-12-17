@@ -62,9 +62,20 @@ export class DocumentModelBuilder {
    * @param s the seller details
    * @returns the address lines
    */
-  private addressLines(s: SellerSettings): string[] {
-    const structured = compact([s.addressStreet, s.addressSuburb, s.addressCity, [s.addressProvince, s.addressPostalCode].filter(Boolean).join(' ')]);
-    return structured.length ? structured : lines(s.address);
+  private addressLines(s: SellerSettings): string[] { return this.address(s, 'address', s.address); }
+
+  /**
+   * A structured address as printed lines: street, suburb, city, then "Province Postal code". While all five fields are empty
+   * (including on documents issued before tickets #238 and #253) the old free text prints instead.
+   * @param o an object holding the fields (the seller details or a customer copy)
+   * @param prefix "address", "billing" or "shipping"
+   * @param old the old free-text address
+   * @returns the address lines
+   */
+  private address(o: object, prefix: string, old: string): string[] {
+    const f = (part: string) => String((o as Record<string, unknown>)[prefix + part] ?? '').trim();
+    const structured = compact([f('Street'), f('Suburb'), f('City'), [f('Province'), f('PostalCode')].filter(Boolean).join(' ')]);
+    return structured.length ? structured : lines(old);
   }
 
   /**
@@ -88,12 +99,13 @@ export class DocumentModelBuilder {
    */
   private parties(c: CustomerSnapshot | null, seller: SellerSettings): { billTo: string[]; shipTo: string[] | null; shipLabel: string } {
     if (!c) return { billTo: [], shipTo: null, shipLabel: 'Ship To' };
-    const billTo = compact([c.name, c.companyName, ...lines(c.billingAddress), c.phone, c.email]);
+    const billTo = compact([c.name, c.companyName, ...this.address(c, 'billing', c.billingAddress), c.phone, c.email]);
     if (c.deliveryMethod === 'COLLECTION') {
       const address = lines(seller.collectionAddress ?? '');
       return { billTo, shipTo: address.length ? address : null, shipLabel: 'Collection' };
     }
-    return { billTo, shipTo: c.shippingAddress.trim() ? compact([c.name, ...lines(c.shippingAddress)]) : null, shipLabel: 'Ship To' };
+    const ship = this.address(c, 'shipping', c.shippingAddress);
+    return { billTo, shipTo: ship.length ? compact([c.name, ...ship]) : null, shipLabel: 'Ship To' };
   }
 
   private items(items: DocumentItem[], fmt: MoneyFormatter): DocumentViewModel['items'] {

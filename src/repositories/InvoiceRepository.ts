@@ -14,8 +14,8 @@ export class InvoiceRepository extends BaseRepository {
       @discountType, @discountValue, @discountAmount, @subtotal, @paymentMade, @finalTotal, @balanceDue, @currencyCode, @notes, @terms, @customerSnapshot, @sellerSnapshot, @now, @now)`)
       .run({ ...inv, customerSnapshot: toJson(inv.customerSnapshot), sellerSnapshot: toJson(inv.sellerSnapshot), now });
     const id = Number(info.lastInsertRowid);
-    const ins = this.db.prepare(`INSERT INTO invoice_item (invoiceId, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal)
-      VALUES (@invoiceId, @position, @productId, @productNameSnapshot, @descriptionSnapshot, @unitLabelSnapshot, @quantity, @unitPrice, @lineTotal)`);
+    const ins = this.db.prepare(`INSERT INTO invoice_item (invoiceId, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal, unitCost)
+      VALUES (@invoiceId, @position, @productId, @productNameSnapshot, @descriptionSnapshot, @unitLabelSnapshot, @quantity, @unitPrice, @lineTotal, @unitCost)`);
     for (const it of items) ins.run({ ...it, invoiceId: id });
     return id;
   }
@@ -52,7 +52,7 @@ export class InvoiceRepository extends BaseRepository {
   }
 
   private hydrate(r: Row): Invoice {
-    const items = this.db.prepare('SELECT id, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal FROM invoice_item WHERE invoiceId = ? ORDER BY position').all(r.id) as DocumentItem[];
+    const items = this.db.prepare('SELECT id, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal, unitCost FROM invoice_item WHERE invoiceId = ? ORDER BY position').all(r.id) as DocumentItem[];
     return { ...r, customerSnapshot: parseJson<CustomerSnapshot>(r.customerSnapshot)!, sellerSnapshot: parseJson<SellerSettings>(r.sellerSnapshot)!, items };
   }
 }
