@@ -63,7 +63,10 @@ export default {
         'Recent invoices: the five newest invoices with their status and total. Click one to open it.',
         'The colour button (top right, on every page): System uses the same colours as Windows, Light is always light and Dark is always dark. Each click moves to the next choice, and the app remembers it the next time you open it.',
       ],
-      notes: [{ kind: 'tip', text: 'The menu on the left is on every page, so you can always come back here with one click.' }],
+      notes: [
+        { kind: 'tip', text: 'The menu on the left is on every page, so you can always come back here with one click.' },
+        { kind: 'note', text: 'When started jobs are getting close to the date promised to the customer, a box "Jobs nearing the promised date" appears at the top of this page. Click a job in it to open it (see "Job cards").' },
+      ],
     },
     quotes: {
       title: 'Quotes',
@@ -98,10 +101,11 @@ export default {
         'Price per unit: the price of one. Change it if this customer gets a different price.',
         'Amount: quantity times price. Worked out for you.',
         'The red dustbin removes this line. It is hidden when there is only one line.',
+        'Our production time (private, never on the quote): how long YOU need for this line, a number and a unit. Picking a product fills in its usual production time. It is never printed on the quote or the invoice; the job card uses it to work out Finish by.',
         '+ Add item: adds another line to the quote.',
       ],
       notes: [
-        { kind: 'tip', text: 'If you go to another page (for example to look at a product) and come back, your half-finished quote is still here.' },
+        { kind: 'tip', text: 'When you go to another page, a new quote that has at least one item with a price is saved as a Draft by itself: you find it in the Quotes list, and New quote starts blank again. A new quote without any item with a price is not kept. Changes to a draft you opened are saved the same way.' },
         { kind: 'warning', text: 'A quote can only be issued when the customer, the expected production time and the production unit are filled in.' },
       ],
     },
@@ -114,12 +118,22 @@ export default {
         'Notes: printed on the quote.',
         'Terms & conditions: printed on the quote. Your standard words are filled in from Business settings.',
         'Totals: sub total, discount and the final total. Worked out for you as you type.',
-        'Save draft: keeps the quote as a draft. Nothing needs to be filled in to do this.',
+        'Save draft: keeps the quote as a draft. Only one item with a price is needed; the customer and the production time can wait until you issue the quote.',
         'Preview PDF: opens the quote as a PDF so you can look at it. A customer must be chosen.',
         'Download PDF: saves the quote as a PDF file you can send. The app suggests the folder Documents\\QuoteED\\Exports\\Quotes\\<customer name>, and a file name made of the customer\'s name and the quote number. You can choose another place. A customer must be chosen.',
         'Issue quote: locks the quote. You are asked to confirm first.',
       ],
       notes: [{ kind: 'warning', text: 'Once a quote is issued, its prices and customer details cannot be changed any more.' }],
+    },
+    'draft-question': {
+      title: 'When the customer already has a draft',
+      summary: 'If you start a new quote and choose a customer who already has a draft quote, the app asks first, so you do not end up with two quotes for the same job.',
+      marks: [
+        'The question names the draft (its number and subject), or all the drafts if there is more than one.',
+        'Carry on with ...: opens that draft so you can finish it (the newest one if there are several). What you typed on the new quote is not kept.',
+        'Start a new quote: carry on with the new quote. The draft stays as it is in the Quotes list.',
+      ],
+      notes: [{ kind: 'note', text: 'The app asks only once per customer on a new quote. It does not ask when you edit a draft.' }],
     },
     'quote-detail': {
       title: 'An issued quote',
@@ -146,11 +160,13 @@ export default {
         'The facts about the job: the client, the product, Created (the date of the quote) and, once started, Started and Finish by.',
         'The price of the job.',
         'Start production: moves the card to the next column. On a started card the button says Mark completed. You can also drag the card to the next column.',
+        'The promise line (on started jobs): the date promised to the customer, which is the start day plus the expected production time on the quote. Once half of that time has passed it becomes a warning: "Half the promised time has passed", then "Nearing the promised date" from 3 days before, "Due today" on the day itself, and "OVERDUE" after it.',
         'Preview invoice (and Download invoice PDF beside it): on a completed job. Preview opens the invoice in your PDF viewer, where you can print it. If the invoice is not made yet, the app asks first, because making it uses the next invoice number and cannot be undone.',
       ],
       notes: [
         { kind: 'note', text: 'A card moves forward one step at a time: To do, then In production, then Completed. The only way back is from In production to To do (the button Back to To do, or drag it). It then shows no dates until it is started again, and the new start day is used. A Completed job cannot go back.' },
-        { kind: 'tip', text: 'Finish by is the day you started plus the expected production time on the quote (for example 3 weeks). If the unit on the quote is not days, weeks or months, the card says "not worked out".' },
+        { kind: 'tip', text: 'Finish by is the day you started plus the longest of your private production times on the quote\'s lines (see "New quote: customer and items"). When no line has one, the expected production time on the quote is used (for example 3 weeks). A time whose unit is not days, weeks or months cannot be worked out; when none can, the card says "not worked out".' },
+        { kind: 'tip', text: 'A job with a warning shows it on its own quote page too. All of them are listed in a box at the top of the Dashboard (click a job there to open it), and in a window "Jobs nearing the promised date" when you open the app; press Got it to close it. After an update, the "what\'s new" window opens instead that time.' },
       ],
     },
     invoices: {

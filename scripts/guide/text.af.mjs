@@ -64,7 +64,10 @@ export default {
         '"Recent invoices": die vyf nuutste fakture met hul status en totaal. Klik op een om dit oop te maak.',
         'Die kleurknoppie (regs bo, op elke bladsy): "System" gebruik dieselfde kleure as Windows, "Light" is altyd lig en "Dark" is altyd donker. Elke klik skuif na die volgende keuse, en die program onthou dit die volgende keer as jy dit oopmaak.',
       ],
-      notes: [{ kind: 'tip', text: 'Die kieslys links is op elke bladsy, so jy kan altyd met een klik hierheen terugkom.' }],
+      notes: [
+        { kind: 'tip', text: 'Die kieslys links is op elke bladsy, so jy kan altyd met een klik hierheen terugkom.' },
+        { kind: 'note', text: 'As werke wat begin is naby die datum kom wat aan die kliënt belowe is, verskyn \'n blok "Jobs nearing the promised date" bo-aan hierdie bladsy. Klik op \'n werk daarin om dit oop te maak (sien "Werkkaarte").' },
+      ],
     },
     quotes: {
       title: 'Kwotasies (Quotes)',
@@ -99,10 +102,11 @@ export default {
         '"Price per unit": die prys van een. Verander dit as hierdie kliënt \'n ander prys kry.',
         '"Amount": hoeveelheid maal prys. Word vir jou uitgewerk.',
         'Die rooi asblik verwyder hierdie reël. Dit is versteek as daar net een reël is.',
+        '"Our production time" (privaat, nooit op die kwotasie nie): hoe lank JY vir hierdie reël nodig het, \'n getal en \'n eenheid. As jy \'n produk kies, word sy gewone produksietyd ingevul. Dit word nooit op die kwotasie of die faktuur gedruk nie; die werkkaart gebruik dit om "Finish by" uit te werk.',
         '"+ Add item": voeg nog \'n reël by die kwotasie.',
       ],
       notes: [
-        { kind: 'tip', text: 'As jy na \'n ander bladsy gaan (byvoorbeeld om na \'n produk te kyk) en terugkom, is jou halfgemaakte kwotasie nog hier.' },
+        { kind: 'tip', text: 'As jy na \'n ander bladsy gaan, word \'n nuwe kwotasie met minstens een item met \'n prys vanself as \'n konsep ("Draft") gestoor: jy kry dit in die kwotasielys, en "New quote" begin weer leeg. \'n Nuwe kwotasie sonder enige item met \'n prys word nie gehou nie. Veranderinge aan \'n konsep wat jy oopgemaak het, word op dieselfde manier gestoor.' },
         { kind: 'warning', text: '\'n Kwotasie kan net uitgereik word as die kliënt, die verwagte produksietyd en die produksie-eenheid ingevul is.' },
       ],
     },
@@ -115,12 +119,22 @@ export default {
         '"Notes" (notas): word op die kwotasie gedruk.',
         '"Terms & conditions" (terme en voorwaardes): word op die kwotasie gedruk. Jou standaardwoorde word ingevul vanuit "Business settings".',
         'Totale: subtotaal, afslag en die finale totaal. Word vir jou uitgewerk terwyl jy tik.',
-        '"Save draft": hou die kwotasie as \'n konsep. Niks hoef ingevul te wees om dit te doen nie.',
+        '"Save draft": hou die kwotasie as \'n konsep. Net een item met \'n prys is nodig; die kliënt en die produksietyd kan wag totdat jy die kwotasie uitreik.',
         '"Preview PDF": maak die kwotasie as \'n PDF oop sodat jy daarna kan kyk. \'n Kliënt moet gekies wees.',
         '"Download PDF": stoor die kwotasie as \'n PDF-lêer wat jy kan stuur. Die program stel die gids Documents\\QuoteED\\Exports\\Quotes\\<kliënt se naam> voor, en \'n lêernaam wat uit die kliënt se naam en die kwotasienommer bestaan. Jy kan \'n ander plek kies. \'n Kliënt moet gekies wees.',
         '"Issue quote": sluit die kwotasie. Jy word eers gevra om te bevestig.',
       ],
       notes: [{ kind: 'warning', text: 'Sodra \'n kwotasie uitgereik is, kan die pryse en kliëntbesonderhede nie meer verander word nie.' }],
+    },
+    'draft-question': {
+      title: 'As die kliënt reeds \'n konsep het',
+      summary: 'As jy \'n nuwe kwotasie begin en \'n kliënt kies wat reeds \'n konsepkwotasie het, vra die program eers, sodat jy nie met twee kwotasies vir dieselfde werk sit nie.',
+      marks: [
+        'Die vraag noem die konsep (sy nommer en onderwerp), of al die konsepte as daar meer as een is.',
+        '"Carry on with ...": maak daardie konsep oop sodat jy dit kan klaarmaak (die nuutste een as daar meer is). Wat jy op die nuwe kwotasie ingetik het, word nie gehou nie.',
+        '"Start a new quote": gaan voort met die nuwe kwotasie. Die konsep bly soos dit is in die kwotasielys.',
+      ],
+      notes: [{ kind: 'note', text: 'Die program vra net een keer per kliënt op \'n nuwe kwotasie. Dit vra nie as jy \'n konsep wysig nie.' }],
     },
     'quote-detail': {
       title: '\'n Uitgereikte kwotasie',
@@ -147,11 +161,13 @@ export default {
         'Die feite oor die werk: die kliënt, die produk, "Created" (die datum van die kwotasie) en, sodra dit begin is, "Started" en "Finish by".',
         'Die prys van die werk.',
         '"Start production": skuif die kaart na die volgende kolom. Op ʼn kaart wat begin is, sê die knoppie "Mark completed". Jy kan die kaart ook na die volgende kolom sleep.',
+        'Die beloftereël (op werke wat begin is): die datum wat aan die kliënt belowe is, naamlik die begindag plus die verwagte produksietyd op die kwotasie. Sodra die helfte van daardie tyd verby is, word dit ʼn waarskuwing: "Half the promised time has passed", dan "Nearing the promised date" vanaf 3 dae voor die tyd, "Due today" op die dag self, en "OVERDUE" daarna.',
         '"Preview invoice" (en "Download invoice PDF" langsaan): op ʼn voltooide werk. "Preview" maak die faktuur in jou PDF-leser oop, waar jy dit kan druk. As die faktuur nog nie gemaak is nie, vra die program eers, want dit gebruik die volgende faktuurnommer en kan nie ongedaan gemaak word nie.',
       ],
       notes: [
         { kind: 'note', text: 'ʼn Kaart skuif een stap op ʼn slag vorentoe: "To do", dan "In production", dan "Completed". Die enigste pad terug is van "In production" na "To do" (die knoppie "Back to To do", of sleep dit). Dan wys dit geen datums nie totdat dit weer begin word, en die nuwe begindag word gebruik. ʼn Voltooide werk kan nie terug nie.' },
-        { kind: 'tip', text: '"Finish by" is die dag waarop jy begin het plus die verwagte produksietyd op die kwotasie (byvoorbeeld 3 weke). As die eenheid op die kwotasie nie "days", "weeks" of "months" is nie, sê die kaart "not worked out".' },
+        { kind: 'tip', text: '"Finish by" is die dag waarop jy begin het plus die langste van jou private produksietye op die kwotasie se reëls (sien "Nuwe kwotasie: kliënt en items"). As geen reël een het nie, word die verwagte produksietyd op die kwotasie gebruik (byvoorbeeld 3 weke). ʼn Tyd waarvan die eenheid nie "days", "weeks" of "months" is nie, kan nie uitgewerk word nie; as geeneen kan nie, sê die kaart "not worked out".' },
+        { kind: 'tip', text: 'ʼn Werk met ʼn waarskuwing wys dit ook op sy eie kwotasiebladsy. Almal word gelys in ʼn blok bo-aan die "Dashboard" (klik daar op ʼn werk om dit oop te maak), en in ʼn venster "Jobs nearing the promised date" wanneer jy die program oopmaak; druk "Got it" om dit toe te maak. Ná ʼn opdatering maak die "what\'s new"-venster daardie keer eerder oop.' },
       ],
     },
     invoices: {
