@@ -1,7 +1,8 @@
 // Ticket #111, owner: "App Icon and app name is Quote.ED". Requirements:
 //   N1 Everything the user SEES says "Quote.ED": window/page titles, the sidebar brand, start-up dialogs, installer product name, installer file name, user guide titles.
-//   N2 Existing data stays where it is: Electron derives the data folder from the product name, so it is PINNED to the old folder name
-//      ("Leather Quoting System") - otherwise an update would make an existing install look empty. A command-line --user-data-dir (tests) still wins.
+//   N2 The data folder is PINNED to "Leather Quoting System" so a product rename cannot move it. A command-line --user-data-dir (tests) still wins.
+//      CORRECTED by #183 (comment only, no assertion changed): this used to say earlier versions kept their data here. They did not: v0.4.0 and
+//      earlier used "leather-quoting-system", so start-up now also looks there (tests/dataFolderChoice.test.ts).
 //   N3 Backup and diagnostics FILE names are NOT renamed. The Documents folder became QuoteED by the owner's decision in #244 (old folder moved, never lost).
 //   N4 No user-visible leftover of the old name outside the one constant that pins the data folder.
 import { describe, it, expect } from 'vitest';

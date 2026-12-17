@@ -38,7 +38,7 @@ Reviews here are **one-way**. You write findings; nobody replies to you on GitHu
 | **Reports state only what was verified, from the source of truth** (GitHub for GitHub facts). Anything that never ran for real is marked **untested**. | Honest status. | `CLAUDE.md` (Verification rules) |
 
 ## Looks odd, but is on purpose (please do not "fix" these)
-- The data folder is still called `Leather Quoting System` although the app is now **Quote.ED**: renaming it would make an existing install look empty (`src/main/appIdentity.ts`). Backups and diagnostics files keep the `LeatherQuoting-` prefix for the same reason.
+- The data folder is still called `Leather Quoting System` although the app is now **Quote.ED**, so a rename cannot move it (`src/main/appIdentity.ts`). Versions up to v0.4.0 used `leather-quoting-system`; start-up picks the folder that holds the data (#183, `src/main/dataFolder.ts`). Backups and diagnostics files keep the `LeatherQuoting-` prefix for the same reason.
 - The release-script test files raise the test timeout to 120 s. This is an owner-approved exception (Windows is slow at starting processes); each file explains it at the top.
 - Test comments sometimes say a test was **changed**, and why. That is required when a requirement changed.
 - Several Windows-only paths (installer, shortcuts, save dialogs, the crash popup, the clean-machine smoke workflow) are marked **untested**: they cannot run in CI or on Linux.
