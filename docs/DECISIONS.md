@@ -34,7 +34,7 @@
 
 ## Data at rest: decided, no encryption in the app (ticket #19, owner decision)
 - The database, backups and exported PDFs are **plain files on purpose**. Staff must be able to find and use backups on the machine with no
-  technical steps (default folder: `Documents\Leather Quoting\Backups`, chosen in the Backup & restore screen).
+  technical steps (default folder: `Documents\QuoteED\Backups` (was `Leather Quoting`, moved by #244), chosen in the Backup & restore screen).
 - Protection of backups comes from the business's own **secured backup server**, where the backup files are copied, not from the app.
 - Consequence to be aware of: anyone who can use the Windows account or copy these files can read customer and banking details. The spec has no login by design.
 - Optional, not required and not part of the app: turning on Windows disk encryption (BitLocker / Device Encryption) on the workshop PC is free and does not change how backups work.
@@ -89,3 +89,7 @@ A button in a top bar at the top right cycles System, Light, Dark. System follow
 - **Promised date** = the day production started + the time promised to the customer on the quote (never the private per-line time). It shows on the quote screen ("Promised completion", or "Set when production starts"), on the Job card, and on the quote PDF under the "Expected production time" banner ("Promised completion date: ...") once the job has started. A quote sent before production starts has no date to print.
 - **Warnings** (owner: "half the time and then 3 days"): HALF once half of the promised time has passed, SOON from 3 days before (including the day itself), OVERDUE after the date. Shown as a coloured line on the quote screen and the Job card, a panel on the Dashboard, and a window when the app opens (not on top of the "what's new" window). Only jobs In production are warned about.
 - The finish-date rule exists twice (`src/ui/js/core/FinishDate.ts` and `src/domain/FinishDate.ts`) because the UI and the main program are built separately; `tests/promisedDate.test.ts` W2 proves they agree.
+
+## Where downloads go and what they are called (ticket #244, owner request)
+- `Documents\QuoteED\Exports\Quotes\<Customer name>\<Customer-name>-QT-000001.pdf`, and `...\Invoices\<Customer name>\<Customer-name>-INV-000001.pdf`. Windows-forbidden characters are removed, names are cut at 60 characters, no customer = folder `No customer` and file `Quote-<number>.pdf`. An issued document uses the customer name frozen on it.
+- The old `Documents\Leather Quoting` folder (exports and backups) is moved to `Documents\QuoteED` when the app starts (owner: "move everything"). One folder rename, never a merge or delete; if both folders exist nothing is touched and QuoteED is used; if the rename is refused the old folder keeps being used. Old PDFs are not re-sorted into customer folders. The data folder under AppData is unchanged.

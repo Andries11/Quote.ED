@@ -152,7 +152,7 @@ describe('R1/R4 every privileged handler rejects untrusted senders', () => {
     const files = { pickLogo: vi.fn(async () => ({ ok: true as const, value: null })), previewPdf: vi.fn(async () => ({ ok: true as const, value: 'p' })), savePdf: vi.fn(async () => ({ ok: true as const, value: null })),
       createBackup: vi.fn(async () => ({ ok: true as const, value: null })), restoreBackup: vi.fn(async () => ({ ok: true as const, value: true })), openDataFolder: vi.fn(async () => ({ ok: true as const, value: 'd' })),
       exportDiagnostics: vi.fn(async () => ({ ok: true as const, value: null })), openLogFolder: vi.fn(async () => ({ ok: true as const, value: 'l' })), openGuide: vi.fn(async () => ({ ok: true as const, value: 'g' })) };
-    const pdf = { renderQuote: vi.fn(async () => ({ fileName: 'Quote-QT-000001.pdf', data: Buffer.from('%PDF-') })), renderInvoice: vi.fn(async () => ({ fileName: 'i.pdf', data: Buffer.from('%PDF-') })) };
+    const pdf = { renderQuote: vi.fn(async () => ({ fileName: 'Quote-QT-000001.pdf', folder: 'No customer', kind: 'QUOTE' as const, data: Buffer.from('%PDF-') })), renderInvoice: vi.fn(async () => ({ fileName: 'i.pdf', folder: 'No customer', kind: 'INVOICE' as const, data: Buffer.from('%PDF-') })) };
     const handlers = new Map<string, (e: SenderEvent, ...a: unknown[]) => Promise<unknown>>();
     const guard = new SenderGuard(() => WINDOW_ID, INDEX);
     new IpcRegistrar({ guard, router, files, pdf, logger }).register({ handle: (c, l) => { handlers.set(c, l as never); } });

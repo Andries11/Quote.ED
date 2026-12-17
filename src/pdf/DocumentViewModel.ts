@@ -2,7 +2,8 @@
 export interface DocumentViewModel {
   kind: 'QUOTE' | 'INVOICE';
   title: string;                 // "QUOTE" | "INVOICE"
-  fileName: string;              // Quote-QT-000001.pdf
+  fileName: string;              // Anandi-Richter-QT-000001.pdf or Anandi-Richter-INV-000001.pdf (#244)
+  folderName: string;            // the customer's folder: Anandi Richter
   logoPath: string;
   sellerLines: string[];
   meta: [label: string, value: string][];

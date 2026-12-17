@@ -66,6 +66,6 @@ The renderer is sandboxed (`contextIsolation`, no Node access); it can only call
 
 ## Where is my data?
 `%APPDATA%\Leather Quoting System\data\` (the folder keeps its old name on purpose, so existing data does not move; see `src/main/appIdentity.ts`) (database `leather-quoting.sqlite`, `logs\app.log`, `logos\`).
-Default PDF/backup folders: `Documents\Leather Quoting\Exports` and `\Backups`. Use *Backup & restore* in the app.
+Default PDF/backup folders: `Documents\QuoteED\Exports` (in `Quotes\<customer>` and `Invoices\<customer>` folders) and `\Backups`. Use *Backup & restore* in the app.
 
 See [docs/DECISIONS.md](docs/DECISIONS.md) for design decisions, spec interpretations and known gaps.
