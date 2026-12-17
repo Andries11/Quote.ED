@@ -47,9 +47,9 @@ export class CustomerService {
 
   /**
    * Finds customers by what was typed in the search box.
-   * @param text what to look for ('' for all)
+   * @param text what to look for ('' matches every customer)
    * @param includeInactive true to include deactivated customers
-   * @returns the matching customers
+   * @returns the matching customers, alphabetical, at most 500: a customer past the 500th is not in the list (read it by id with `get`, #316)
    */
   search(text = '', includeInactive = false): Customer[] { return this.repo.search(text, includeInactive); }
 

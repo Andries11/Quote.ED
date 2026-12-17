@@ -148,9 +148,9 @@ export class QuoteService {
 
   /**
    * Finds quotes by what was typed in the search box, and optionally by status.
-   * @param text what to look for ('' for all)
+   * @param text what to look for ('' matches every quote)
    * @param status only quotes with this status, or all when left out
-   * @returns the matching quotes, newest first
+   * @returns the matching quotes, newest first, at most 500
    */
   search(text = '', status?: QuoteStatus): Quote[] { return this.quotes.search(text, status); }
 

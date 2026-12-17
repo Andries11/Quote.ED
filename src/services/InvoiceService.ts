@@ -78,9 +78,9 @@ export class InvoiceService {
 
   /**
    * Finds invoices by what was typed in the search box, and optionally by status.
-   * @param text what to look for ('' for all)
+   * @param text what to look for ('' matches every invoice)
    * @param status only invoices with this status, or all when left out
-   * @returns the matching invoices
+   * @returns the matching invoices, newest first, at most 500
    */
   search(text = '', status?: InvoiceStatus): Invoice[] { return this.invoices.search(text, status); }
 

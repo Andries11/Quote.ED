@@ -29,9 +29,9 @@ export class MaterialService {
   get(id: number): Material { const m = this.repo.get(id); if (!m) throw new NotFoundError('Material', id); return m; }
   /**
    * Finds materials by what was typed in the search box.
-   * @param text what to look for ('' for all)
+   * @param text what to look for ('' matches every material)
    * @param includeInactive true to include deactivated materials
-   * @returns the matching materials
+   * @returns the matching materials, alphabetical, at most 500
    */
   search(text = '', includeInactive = false): Material[] { return this.repo.search(text, includeInactive); }
   /**

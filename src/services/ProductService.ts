@@ -39,9 +39,9 @@ export class ProductService {
   get(id: number): Product { const p = this.repo.get(id); if (!p) throw new NotFoundError('Product', id); return p; }
   /**
    * Powers the quote builder type-ahead.
-   * @param text what to look for ('' for all)
+   * @param text what to look for ('' matches every product)
    * @param includeInactive true to include deactivated products
-   * @returns the matching products
+   * @returns the matching products, alphabetical, at most 500
    */
   search(text = '', includeInactive = false): Product[] { return this.repo.search(text, includeInactive); }
   /**
