@@ -21,6 +21,17 @@ export function draftsFor<T extends DraftInfo>(quotes: T[], customerId: number |
 export function worthSaving(items: { name: string; unitPrice: string }[]): boolean { return items.some(i => i.name.trim() !== '' && i.unitPrice.trim() !== ''); }
 
 /**
+ * Leaves out the lines nobody typed in, such as the empty line "+ Add item" makes: nothing in the item, description, price or private
+ * production time and its unit. Quantity and unit start filled in (1, each), so they alone do not count. A half-filled line is kept,
+ * so saving still says what it needs (ticket #336).
+ * @param items the lines as typed
+ * @returns the lines that have something typed in them, in the same order
+ */
+export function withoutEmptyLines<T extends { name: string; description: string; unitPrice: string; productionValue?: string; productionUnit?: string }>(items: T[]): T[] {
+  return items.filter(i => [i.name, i.description, i.unitPrice, i.productionValue ?? '', i.productionUnit ?? ''].some(v => v.trim() !== ''));
+}
+
+/**
  * The question shown when the customer already has draft quotes.
  * @param customerName the customer's name
  * @param drafts that customer's drafts, newest first (at least one)

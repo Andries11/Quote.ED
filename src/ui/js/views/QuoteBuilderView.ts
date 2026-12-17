@@ -1,6 +1,6 @@
 import { View, AppContext } from '../core/View.js';
 import { unsavedQuotes } from '../core/UnsavedQuotes.js';
-import { worthSaving } from '../core/DraftCheck.js';
+import { withoutEmptyLines, worthSaving } from '../core/DraftCheck.js';
 import { DraftPrompt } from './quote-builder/DraftPrompt.js';
 import { h, debounce, todayIso } from '../core/dom.js';
 import { Modal } from '../core/Modal.js';
@@ -197,10 +197,12 @@ export class QuoteBuilderView extends View {
 
   /**
    * Saves the quote as a draft (creating it the first time, updating it after that). Nothing has to be filled in to do this.
+   * Lines nobody typed in (such as the one "+ Add item" makes) are left out, so they do not stop the save (#336).
    * @returns the saved quote, or nothing if saving failed (the user was told why)
    */
   private async save(): Promise<Quote | undefined> {
-    const dto = this.collect();
+    const typed = this.collect();
+    const dto = { ...typed, items: withoutEmptyLines(typed.items) };
     const saved = await this.attempt(() => this.quoteId ? this.s.quotes.update(this.quoteId, dto) : this.s.quotes.create(dto));
     if (saved) {
       if (!this.quoteId) history.replaceState(null, '', `#/quotes/${saved.id}/edit`); // stay on this screen, now bound to the saved draft
