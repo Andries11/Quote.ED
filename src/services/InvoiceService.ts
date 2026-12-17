@@ -60,10 +60,18 @@ export class InvoiceService {
 
   search(text = '', status?: InvoiceStatus): Invoice[] { return this.invoices.search(text, status); }
 
+  /**
+   * Moves an invoice to another status, if the status rules allow it. Paid means everything is paid. Cancelled means nothing more is owed
+   * (owner decision on #180): the balance becomes 0.00, while the total and any payment already made are kept, and the quote still shows the price.
+   * @param id the invoice
+   * @param to the new status
+   * @returns the invoice after the change
+   */
   changeStatus(id: number, to: InvoiceStatus): Invoice {
     const inv = this.get(id);
     StatusRules.assertInvoiceTransition(inv.status, to);
     if (to === 'PAID') this.invoices.updateStatusAndPayment(id, to, inv.finalTotal, '0.00');
+    else if (to === 'CANCELLED') this.invoices.updateStatusAndPayment(id, to, inv.paymentMade, '0.00');
     else this.invoices.updateStatusAndPayment(id, to, inv.paymentMade, inv.balanceDue);
     return this.get(id);
   }

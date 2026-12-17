@@ -21,6 +21,8 @@
 6. **Payments** set the status automatically (partial or paid). Overpayment is rejected.
 7. Materials and costs are internal only; PDFs never include them (tested). The product cost, the cost frozen on each quote and invoice line, and the profit (ticket #255) are private too: they appear only on Products and on the Sales & profit tab.
    Price = cost + profit, typed as amounts, never percentages. A sale = an issued or paid invoice; profit = invoice total minus the frozen line costs; a sale with an unrecorded cost is in total sales but not in profit.
+8. **A cancelled invoice owes nothing** (owner decision on #180): its balance is 0.00, an exception to spec §5 (balance = total minus payment).
+   The total and any payment already made are kept, and the quote still shows the price. Migration 11 sets invoices cancelled by older versions to 0.00.
 
 ## Known gaps and not yet verified
 - **Not yet run on Windows.** All tests and the Electron e2e ran on Linux. CI runs the same suite on `windows-latest`;
