@@ -19,11 +19,14 @@ export const FIGURES = [
     { sel: '#qb-productionValue' }, { sel: '#qb-productionUnit' }, { sel: '#qb-deliveryMethod' },
     { sel: '.item-row input[aria-label=Item]', nth: 0 }, { sel: '.item-row input[aria-label=Description]', nth: 0 }, { sel: '.item-row input[aria-label=Quantity]', nth: 0 },
     { sel: '.item-row select[aria-label=Unit]', nth: 0 }, { sel: '.item-row input[aria-label="Unit price"]', nth: 0 }, { sel: '.line-total', nth: 0 },
-    { sel: 'button[aria-label="Remove item"]', nth: 0 }, { sel: 'button:has-text("+ Add item")' },
+    { sel: 'button[aria-label="Remove item"]', nth: 0 }, { sel: '.item-row .item-private', nth: 0 }, { sel: 'button:has-text("+ Add item")' },
   ] },
   { id: 'quote-bottom', route: '/quotes/new', setup: 'newQuote', covers: [], size: [1200, 1750], region: 'auto', marks: [
     { sel: '#qb-discountType' }, { sel: '#qb-discountValue' }, { sel: '#qb-notes' }, { sel: '#qb-terms' }, { sel: '.totals-host' },
     { sel: '.actions button:has-text("Save draft")' }, { sel: '.actions button:has-text("Preview PDF")' }, { sel: '.actions button:has-text("Download PDF")' }, { sel: '.actions button:has-text("Issue quote")' },
+  ] },
+  { id: 'draft-question', route: '/quotes/new', setup: 'draftQuestion', covers: [], size: [1200, 820], marks: [
+    { sel: '.modal-body p' }, { sel: '.modal button:has-text("Carry on with")' }, { sel: '.modal button:has-text("Start a new quote")' },
   ] },
   { id: 'quote-detail', route: '/quotes/3', covers: ['/quotes/:id'], size: [1200, 820], marks: [
     { sel: 'h1' }, { sel: 'button:has-text("Mark accepted")' }, { sel: 'button:has-text("Mark rejected")' }, { sel: 'button:has-text("Mark expired")' },
@@ -32,7 +35,7 @@ export const FIGURES = [
   { id: 'jobs', route: '/jobs', covers: ['/jobs'], size: [1200, 1500], marks: [
     { sel: '.board-col', nth: 0 }, { sel: '.board-col', nth: 1 }, { sel: '.board-col', nth: 2 },
     { sel: '.job-card h3', nth: 0 }, { sel: '.job-card .job-facts', nth: 0 }, { sel: '.job-price', nth: 0 }, { sel: '.job-card button:has-text("Start production")', nth: 0 },
-    { sel: '.job-card button:has-text("Preview invoice")', nth: 0 },
+    { sel: '.job-card .promise', nth: 0 }, { sel: '.job-card button:has-text("Preview invoice")', nth: 0 },
   ] },
   { id: 'invoices', route: '/invoices', covers: ['/invoices'], size: [1200, 700], marks: [
     { sel: 'input[aria-label="Search invoices"]' }, { sel: 'select[aria-label="Filter by status"]' }, { sel: 'thead' }, { sel: row(3) }, { sel: row(3, ' .badge') }, { sel: row(3, ' td.num:last-child') },

@@ -51,6 +51,14 @@ const setups = {
     await win.selectOption('[name=addressProvince]', 'Western Cape'); await win.selectOption('[name=bankAccountType]', 'Cheque / Current');
     await win.evaluate(() => document.activeElement?.blur());                 // no focus ring on the last box filled
   },
+  // A fresh new quote for the demo customer with exactly ONE draft (Johan Botha), so the app asks whether to carry on with it.
+  // The Quotes list first: the screen before may already be a new quote, and the same address would not open a fresh one.
+  async draftQuestion(win) {
+    await win.evaluate(() => { location.hash = '#/quotes'; }); await win.waitForSelector('h1:has-text("Quotes")');
+    await win.evaluate(() => { location.hash = '#/quotes/new'; }); await win.waitForSelector('#qb-customer');
+    await win.selectOption('#qb-customer', { label: 'Johan Botha' });
+    await win.waitForSelector('.modal button:has-text("Carry on with")');
+  },
   async paymentDialog(win) { await win.click('button:has-text("Record payment")'); await win.waitForSelector('.modal input[type=number]'); },
   async customerDialog(win) { await win.click('button:has-text("New customer")'); await win.waitForSelector('.modal input[name=name]'); },
 };
@@ -94,6 +102,7 @@ async function capture(app, win, fig) {
   await win.screenshot({ path: join(out, `${fig.id}.png`), clip: { x: 0, y: top, width: fig.size[0], height: bottom - top } });
   await win.evaluate(() => document.querySelectorAll('.guide-mark').forEach(e => e.remove()));
   if (fig.setup === 'paymentDialog' || fig.setup === 'customerDialog') await win.click('.modal button:has-text("Cancel")');
+  if (fig.setup === 'draftQuestion') await win.click('.modal button:has-text("Start a new quote")');
   console.log('  picture:', fig.id, `(${fig.marks.length} marks)`);
 }
 
