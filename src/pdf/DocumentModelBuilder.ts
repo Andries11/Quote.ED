@@ -1,4 +1,5 @@
 import { MoneyFormatter } from '../domain/MoneyFormatter';
+import { quoteFileName } from './fileName';
 import type { Customer, CustomerSnapshot, DocumentItem, Invoice, Quote, SellerSettings } from '../domain/types';
 import type { DocumentViewModel } from './DocumentViewModel';
 import { Money } from '../domain/Money';
@@ -18,7 +19,7 @@ export class DocumentModelBuilder {
     const fmt = new MoneyFormatter(q.currencyCode);
     const production = [q.productionValue, q.productionUnit].filter(Boolean).join(' ');
     return {
-      kind: 'QUOTE', title: 'QUOTE', fileName: `Quote-${q.quoteNumber}.pdf`, logoPath: seller.logoPath,
+      kind: 'QUOTE', title: 'QUOTE', fileName: quoteFileName(customer?.name, q.quoteNumber), logoPath: seller.logoPath,
       sellerLines: this.sellerLines(seller),
       meta: compact2([['Quote #', q.quoteNumber], ['Quote Date', q.quoteDate], q.expiryDate ? ['Expiry Date', q.expiryDate] : null, seller.salesPerson ? ['Sales Person', seller.salesPerson] : null]),
       ...this.parties(customer),

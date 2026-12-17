@@ -2,7 +2,7 @@
 export interface DocumentViewModel {
   kind: 'QUOTE' | 'INVOICE';
   title: string;                 // "QUOTE" | "INVOICE"
-  fileName: string;              // Quote-QT-000001.pdf
+  fileName: string;              // Thandi Nkosi - QT-000001.pdf (quotes, #244) or Invoice-INV-000001.pdf
   logoPath: string;
   sellerLines: string[];
   meta: [label: string, value: string][];

@@ -6,11 +6,11 @@ import { acceptedQuote, memoryApp, seedQuote, tempDir } from './helpers';
 const pageCount = (pdf: Buffer) => (pdf.toString('latin1').match(/\/Type \/Page\b(?!s)/g) ?? []).length;
 
 describe('PDF generation (spec §6)', () => {
-  it('renders a valid A4 quote PDF named Quote-QT-000001.pdf', async () => {
+  it('renders a valid A4 quote PDF named after its customer (#244)', async () => {
     const app = memoryApp();
     const { quote } = seedQuote(app);
     const pdf = await app.pdfService.renderQuote(quote.id);
-    expect(pdf.fileName).toBe('Quote-QT-000001.pdf');
+    expect(pdf.fileName).toBe('Thandi Nkosi - QT-000001.pdf');   // customer name and number (#244; was Quote-QT-000001.pdf)
     expect(pdf.data.subarray(0, 5).toString()).toBe('%PDF-');
     expect(pdf.data.toString('latin1')).toContain('/MediaBox [0 0 595.28 841.89]');
     expect(pageCount(pdf.data)).toBe(1);
