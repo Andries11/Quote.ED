@@ -4,16 +4,36 @@ import type { DeliveryMethod } from '../domain/types';
 
 /** Small shared input checks used by the services. */
 export class Validators {
+  /**
+   * A value that must be filled in.
+   * @param value what was typed
+   * @param label the field's name, for the error message
+   * @returns the value, trimmed
+   * @throws ValidationError when it is empty
+   */
   static required(value: string | undefined, label: string): string {
     const v = (value ?? '').trim();
     if (!v) throw new ValidationError(`${label} is required.`);
     return v;
   }
+  /**
+   * An optional e-mail address: empty, or something that looks like name@place.tld.
+   * @param value what was typed
+   * @returns the address, trimmed ('' when none)
+   * @throws ValidationError when it is not empty and not an address
+   */
   static email(value: string | undefined): string {
     const v = (value ?? '').trim();
     if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) throw new ValidationError('Email address is not valid.', 'email');
     return v;
   }
+  /**
+   * A required date in the form YYYY-MM-DD.
+   * @param value what was typed
+   * @param label the field's name, for the error message
+   * @returns the date, trimmed
+   * @throws ValidationError when it is not a valid date
+   */
   static date(value: string | null | undefined, label: string): string {
     const v = (value ?? '').trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v))) throw new ValidationError(`${label} must be a valid date.`);
@@ -30,7 +50,13 @@ export class Validators {
     if (v !== 'COLLECTION' && v !== 'COURIER') throw new ValidationError('Delivery must be Collection or Courier.', 'deliveryMethod');
     return v;
   }
-  /** Non-negative amount normalised to two decimals, e.g. "12" -> "12.00". */
+  /**
+   * Non-negative amount normalised to two decimals, e.g. "12" -> "12.00". Empty means 0.
+   * @param value what was typed
+   * @param label the field's name, for the error message
+   * @returns the amount with two decimals
+   * @throws ValidationError when it is not a number or is negative
+   */
   static amount(value: string | undefined, label: string): string {
     const v = (value ?? '').toString().trim() || '0';
     let m: Money;
