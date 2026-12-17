@@ -2,7 +2,9 @@
 export const NAME_MASK = '[name]';
 const MIN_TERM = 3;
 const MIN_WORD = 4;
-const MAX_TERMS = 2000;
+const MAX_TERMS = 10_000;
+const MAX_WORDS = 2000;
+const COMMON_WORD = 3;
 
 /**
  * Masks the customer names (and company names, e-mails, phone numbers) that the app knows, wherever they appear in text that is about to be logged.
@@ -40,20 +42,24 @@ export class SensitiveTerms {
   }
 
   /**
-   * Builds one case-insensitive whole-word pattern from the terms, longest first. A term with two or more words also contributes each of its words of 4 or more letters.
+   * Builds one case-insensitive whole-word pattern from the terms, longest first. A term with two or more words also contributes each of its words of 4 or more letters, unless that word is in 3 or more terms (a common word).
    * @param terms the raw terms
    * @returns the pattern, or null when there is nothing to mask
    */
   private static build(terms: string[]): RegExp | null {
-    const all = new Set<string>();
+    const full = new Set<string>();
+    const wordCount = new Map<string, number>();
     for (const raw of terms) {
       const term = String(raw ?? '').trim().replace(/\s+/g, ' ');
       if (term.length < MIN_TERM) continue;
-      all.add(term);
+      full.add(term);
       const words = term.split(' ');
-      if (words.length >= 2) for (const w of words) { const letters = w.replace(/[^\p{L}]/gu, ''); if (letters.length >= MIN_WORD && letters === w) all.add(w); }
+      if (words.length >= 2) for (const w of new Set(words)) { const letters = w.replace(/[^\p{L}]/gu, ''); if (letters.length >= MIN_WORD && letters === w) wordCount.set(w.toLowerCase(), (wordCount.get(w.toLowerCase()) ?? 0) + 1); }
     }
-    const parts = [...all].slice(0, MAX_TERMS).sort((a, b) => b.length - a.length).map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+'));
+    // Whole terms come first and are never crowded out by derived words; a word shared by many terms ("Leather", "Trading") is common, so it is not masked on its own.
+    const words = [...wordCount].filter(([, n]) => n < COMMON_WORD).map(([w]) => w).slice(0, MAX_WORDS);
+    const all = [...[...full].slice(0, MAX_TERMS), ...words];
+    const parts = all.sort((a, b) => b.length - a.length).map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+'));
     return parts.length ? new RegExp(`(?<![\\p{L}\\p{N}_])(?:${parts.join('|')})(?![\\p{L}\\p{N}_])`, 'giu') : null;
   }
 }
