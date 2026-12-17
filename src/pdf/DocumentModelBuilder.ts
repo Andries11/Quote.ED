@@ -1,5 +1,5 @@
 import { MoneyFormatter } from '../domain/MoneyFormatter';
-import { quoteFileName } from './fileName';
+import { customerFolder, invoiceFileName, quoteFileName } from './fileName';
 import type { Customer, CustomerSnapshot, DocumentItem, Invoice, Quote, SellerSettings } from '../domain/types';
 import type { DocumentViewModel } from './DocumentViewModel';
 import { Money } from '../domain/Money';
@@ -19,7 +19,7 @@ export class DocumentModelBuilder {
     const fmt = new MoneyFormatter(q.currencyCode);
     const production = [q.productionValue, q.productionUnit].filter(Boolean).join(' ');
     return {
-      kind: 'QUOTE', title: 'QUOTE', fileName: quoteFileName(customer?.name, q.quoteNumber), logoPath: seller.logoPath,
+      kind: 'QUOTE', title: 'QUOTE', fileName: quoteFileName(customer?.name, q.quoteNumber), folderName: customerFolder(customer?.name), logoPath: seller.logoPath,
       sellerLines: this.sellerLines(seller),
       meta: compact2([['Quote #', q.quoteNumber], ['Quote Date', q.quoteDate], q.expiryDate ? ['Expiry Date', q.expiryDate] : null, seller.salesPerson ? ['Sales Person', seller.salesPerson] : null]),
       ...this.parties(customer),
@@ -40,7 +40,7 @@ export class DocumentModelBuilder {
     if (Money.of(inv.paymentMade).gt(Money.zero())) totals.push({ label: 'Payment Made', value: `(-) ${fmt.format(inv.paymentMade)}` });
     totals.push({ label: 'Balance Due', value: fmt.format(inv.balanceDue), strong: true });
     return {
-      kind: 'INVOICE', title: 'INVOICE', fileName: `Invoice-${inv.invoiceNumber}.pdf`, logoPath: seller.logoPath,
+      kind: 'INVOICE', title: 'INVOICE', fileName: invoiceFileName(inv.customerSnapshot?.name, inv.invoiceNumber), folderName: customerFolder(inv.customerSnapshot?.name), logoPath: seller.logoPath,
       sellerLines: this.sellerLines(seller),
       meta: compact2([['Invoice #', inv.invoiceNumber], ['Invoice Date', inv.invoiceDate], ['Terms', inv.paymentTerms], ['Due Date', inv.dueDate], seller.salesPerson ? ['Sales Person', seller.salesPerson] : null]),
       ...this.parties(inv.customerSnapshot),

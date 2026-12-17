@@ -10,7 +10,7 @@ describe('PDF generation (spec §6)', () => {
     const app = memoryApp();
     const { quote } = seedQuote(app);
     const pdf = await app.pdfService.renderQuote(quote.id);
-    expect(pdf.fileName).toBe('Thandi Nkosi - QT-000001.pdf');   // customer name and number (#244; was Quote-QT-000001.pdf)
+    expect(pdf.fileName).toBe('Thandi-Nkosi-QT-000001.pdf');   // customer name and number (#244; was Quote-QT-000001.pdf)
     expect(pdf.data.subarray(0, 5).toString()).toBe('%PDF-');
     expect(pdf.data.toString('latin1')).toContain('/MediaBox [0 0 595.28 841.89]');
     expect(pageCount(pdf.data)).toBe(1);
@@ -21,7 +21,7 @@ describe('PDF generation (spec §6)', () => {
     const { quote } = acceptedQuote(app);
     const inv = app.invoiceService.convertFromQuote(quote.id);
     const pdf = await app.pdfService.renderInvoice(inv.id);
-    expect(pdf.fileName).toBe('Invoice-INV-000001.pdf');
+    expect(pdf.fileName).toBe('Thandi-Nkosi-INV-000001.pdf');   // #244; was Invoice-INV-000001.pdf
     expect(pdf.data.subarray(0, 5).toString()).toBe('%PDF-');
   });
 

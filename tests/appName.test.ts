@@ -2,7 +2,7 @@
 //   N1 Everything the user SEES says "Quote.ED": window/page titles, the sidebar brand, start-up dialogs, installer product name, installer file name, user guide titles.
 //   N2 Existing data stays where it is: Electron derives the data folder from the product name, so it is PINNED to the old folder name
 //      ("Leather Quoting System") - otherwise an update would make an existing install look empty. A command-line --user-data-dir (tests) still wins.
-//   N3 Backups, exports and diagnostics file names and folders are NOT renamed (existing backups and habits keep working).
+//   N3 Backup and diagnostics FILE names are NOT renamed. The Documents folder became QuoteED by the owner's decision in #244 (old folder moved, never lost).
 //   N4 No user-visible leftover of the old name outside the one constant that pins the data folder.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -49,8 +49,12 @@ describe('N3 file names and folders are unchanged', () => {
   it('backup, export and diagnostics names keep their prefixes and folders', () => {
     expect(read('src/main/backupName.ts')).toContain('LeatherQuoting-backup-');
     expect(read('src/infra/DiagnosticsService.ts')).toContain('LeatherQuoting-diagnostics-');
-    expect(read('src/main/main.ts')).toContain("'Leather Quoting', 'Exports'");
-    expect(read('src/main/main.ts')).toContain("'Leather Quoting', 'Backups'");
+    // Owner decision (ticket #244, supersedes the old "folders are not renamed" rule): exports and backups now live in Documents\QuoteED,
+    // and the old Documents\Leather Quoting folder is moved there by moveLegacyDocumentsFolder (tests/documentsFolder.test.ts).
+    expect(read('src/main/main.ts')).toContain("moveLegacyDocumentsFolder(app.getPath('documents'))");
+    expect(read('src/main/main.ts')).toContain("join(home.folder, 'Exports')");
+    expect(read('src/main/main.ts')).toContain("join(home.folder, 'Backups')");
+    expect(read('src/main/documentsFolder.ts')).toContain("NEW_DOCUMENTS_FOLDER = 'QuoteED'");
   });
 });
 

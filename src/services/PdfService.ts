@@ -8,7 +8,8 @@ import { InvoicePdfRenderer } from '../pdf/InvoicePdfRenderer';
 import { NotFoundError, ValidationError } from '../domain/errors';
 import type { DocumentViewModel } from '../pdf/DocumentViewModel';
 
-export interface PdfResult { fileName: string; data: Buffer }
+/** A rendered document: its default file name, the customer folder it is offered in, whether it is a quote or an invoice, and the PDF bytes. */
+export interface PdfResult { fileName: string; folder: string; kind: 'QUOTE' | 'INVOICE'; data: Buffer }
 
 /** Preview and export are the same render; the shell decides whether to show or save the bytes. */
 export class PdfService {
@@ -38,11 +39,11 @@ export class PdfService {
 
   async renderQuote(quoteId: number): Promise<PdfResult> {
     const model = this.quoteModel(quoteId);
-    return { fileName: model.fileName, data: await this.quoteRenderer.render(model) };
+    return { fileName: model.fileName, folder: model.folderName, kind: 'QUOTE', data: await this.quoteRenderer.render(model) };
   }
 
   async renderInvoice(invoiceId: number): Promise<PdfResult> {
     const model = this.invoiceModel(invoiceId);
-    return { fileName: model.fileName, data: await this.invoiceRenderer.render(model) };
+    return { fileName: model.fileName, folder: model.folderName, kind: 'INVOICE', data: await this.invoiceRenderer.render(model) };
   }
 }
