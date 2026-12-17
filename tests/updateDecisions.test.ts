@@ -71,8 +71,10 @@ describe('D2 switching off discards a pending download', () => {
 describe('D3 Check now while off is still a deliberate action', () => {
   it('an update found by Check now is accepted and installs on quit', async () => {
     const { updater, service } = make(); service.start(); await settle(); service.setEnabled(false);
-    await service.checkNow();
-    updater.emit('update-available', { version: '0.3.0' }); updater.emit('update-downloaded', { version: '0.3.0' });
+    const check = service.checkNow();                       // the real updater announces an update while the check runs (#266)
+    updater.emit('update-available', { version: '0.3.0' });
+    await check;
+    updater.emit('update-downloaded', { version: '0.3.0' });
     expect(service.status()).toMatchObject({ state: 'ready', availableVersion: '0.3.0', enabled: false });
     expect(updater.autoInstallOnAppQuit).toBe(true);
   });
