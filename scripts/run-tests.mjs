@@ -1,6 +1,7 @@
-// Runs the unit tests in three pools: the fast tests first, with every worker; then the tests that create and migrate real database files (ticket #311), at
-// most two at a time, because side by side on the Windows runner they crossed the 5 s limit; then the heavy tests that start real git/bash/npm processes
-// (ticket #160), at most two at a time, so they never starve the others. Nothing is skipped and no timeout is changed here.
+// Runs the unit tests in three pools: the fast tests first, with every worker; then the tests that create and migrate real database files (ticket #311),
+// with every worker and 30 s per test instead of 5 s (owner decision, 17 Dec 2026: on the Windows runner they crossed 5 s when the runner stalled); then
+// the heavy tests that start real git/bash/npm processes (ticket #160), at most two at a time, so they never starve the others. Nothing is skipped, and no
+// other pool gets a longer limit.
 // Usage: node scripts/run-tests.mjs [fast|db|heavy|all]      (default: all; extra arguments after the pool name go to vitest)
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -17,6 +18,6 @@ const run = args => spawnSync(process.execPath, [vitest, 'run', ...args, ...extr
 // Every pool always runs, even when an earlier one fails, so one run shows every failure.
 let status = 0;
 if (which === 'all' || which === 'fast') { console.log('\n== Fast tests =='); status = Math.max(status, run([...heavy, ...dbFiles].flatMap(f => ['--exclude', f]))); }
-if (which === 'all' || which === 'db') { console.log('\n== Database-file tests (at most 2 at a time) =='); status = Math.max(status, run([...dbFiles, '--maxWorkers', '2'])); }
+if (which === 'all' || which === 'db') { console.log('\n== Database-file tests (30 s per test) =='); status = Math.max(status, run([...dbFiles, '--testTimeout', '30000'])); }
 if (which === 'all' || which === 'heavy') { console.log('\n== Heavy script tests (at most 2 at a time) =='); status = Math.max(status, run([...heavy, '--maxWorkers', '2'])); }
 process.exit(status);
