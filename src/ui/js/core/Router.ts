@@ -10,6 +10,7 @@ export class Router {
   private readonly routes: Route[] = [];
   private ctx!: AppContext;
   private token = 0;
+  private current: View | null = null;
   constructor(private readonly outlet: HTMLElement, private readonly onNavigate: (navKey: string) => void) {}
 
   bind(ctx: AppContext): void { this.ctx = ctx; }
@@ -30,12 +31,15 @@ export class Router {
     for (const r of this.routes) {
       const m = r.pattern.exec(path);
       if (!m) continue;
+      try { await this.current?.leave?.(); } catch (e) { console.error(e); }
+      this.current = null;
       const token = ++this.token;
       const view = r.factory(this.ctx, m.slice(1));
       const container = h('div', { class: 'screen' });
       try { await view.render(container); } catch (e) { this.ctx.notify.error('This screen could not be loaded.'); console.error(e); Tracker.send('error', 'screen-load-failed', `${r.nav}: ${(e as Error)?.message ?? ''}`); }
       if (token !== this.token) return;
       this.outlet.replaceChildren(container);
+      this.current = view;
       this.onNavigate(r.nav);
       Tracker.send('nav', r.nav);
       document.title = `${view.title} · Quote.ED`;

@@ -1,5 +1,5 @@
 // Digest of an exported diagnostics file (ticket #99): short enough to read cheaply, enough to see what went wrong.
-// Usage: npm run logs:summary -- <path to LeatherQuoting-diagnostics-....txt>      (a raw app.log works too)
+// Usage: npm run logs:summary -- <path to QuoteED-diagnostics-....txt>      (a raw app.log works too)
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 

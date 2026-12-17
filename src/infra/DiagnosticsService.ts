@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { ValidationError } from '../domain/errors';
 import { Logger } from './Logger';
 import { redactText } from './LogRedactor';
@@ -123,9 +124,16 @@ function toRow(line: string): LogRow | null {
 
 /**
  * @param date when the bundle is created (local time)
- * @returns the file name, for example LeatherQuoting-diagnostics-2026-11-28_21-47.txt
+ * @returns the file name, for example QuoteED-diagnostics-2026-11-28_21-47.txt
  */
 export function diagnosticsFileName(date: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
-  return `LeatherQuoting-diagnostics-${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}_${p(date.getHours())}-${p(date.getMinutes())}.txt`;
+  return `QuoteED-diagnostics-${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}_${p(date.getHours())}-${p(date.getMinutes())}.txt`;
 }
+
+/**
+ * The folder a diagnostics file is offered in: a Diagnostics folder inside Exports (ticket #250).
+ * @param exportsRoot the Exports folder
+ * @returns the Diagnostics folder path
+ */
+export function diagnosticsFolder(exportsRoot: string): string { return join(exportsRoot, 'Diagnostics'); }
