@@ -29,18 +29,24 @@ export class BackupService {
   }
 
   /**
-   * Empties the scratch folder and removes the "lq-check-*" and "lq-restore-*" folders that versions before #263 left next to it in the temp folder (ticket #280).
+   * Empties the scratch folder and, when asked, removes the "lq-check-*" and "lq-restore-*" folders that versions before #263 left next to it in the
+   * temp folder (ticket #280). Finding those means listing the whole temp folder, which is only needed until it has worked once (#303).
    * Call once at start-up, before any backup work, so crash leftovers do not stay in the temp folder. A locked leftover never stops the app.
+   * @param oldFolders true to also search the temp folder for the folders older versions left behind
+   * @returns true when no such folder is known to be left: the temp folder was listed and every one found was removed, or they were not searched for
    */
-  sweepScratch(): void {
+  sweepScratch(oldFolders = true): boolean {
     try { rmSync(this.scratchRoot, { recursive: true, force: true }); } catch { /* ignore: logging and start-up must not break */ }
+    if (!oldFolders) return true;
     try {
       const parent = dirname(this.scratchRoot);
+      let finished = true;
       for (const e of readdirSync(parent, { withFileTypes: true })) {
         if (!e.isDirectory() || !OLD_SCRATCH_PREFIXES.some(p => e.name.startsWith(p))) continue;
-        try { rmSync(join(parent, e.name), { recursive: true, force: true }); } catch { /* one locked folder must not stop the rest */ }
+        try { rmSync(join(parent, e.name), { recursive: true, force: true }); } catch { finished = false; /* one locked folder must not stop the rest */ }
       }
-    } catch { /* ignore: start-up must not break */ }
+      return finished;
+    } catch { return false; /* start-up must not break; the next start tries again */ }
   }
 
   /** @returns a new empty folder for one throwaway copy, inside the swept scratch folder */
