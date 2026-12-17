@@ -1,6 +1,6 @@
 import { h } from '../core/dom.js';
 import type { AppContext } from '../core/View.js';
-import { UiError } from '../core/ApiClient.js';
+import { UiError } from '../core/UiError.js';
 import type { UpdateStatus } from '../types.js';
 
 /**

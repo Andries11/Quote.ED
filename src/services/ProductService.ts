@@ -104,7 +104,7 @@ export class ProductService {
     return {
       name: Validators.required(i.name, 'Product name'), description: (i.description ?? '').trim(),
       ...this.costAndPrice(i), unitLabel: (i.unitLabel ?? '').trim() || 'each',
-      defaultProductionValue: ProductionRules.time(i.defaultProductionValue), defaultProductionUnit: ProductionRules.unit(this.units, i.defaultProductionUnit),
+      defaultProductionValue: ProductionRules.time(i.defaultProductionValue, 'defaultProductionValue'), defaultProductionUnit: ProductionRules.unit(this.units, i.defaultProductionUnit, 'defaultProductionUnit'),
     };
   }
 }

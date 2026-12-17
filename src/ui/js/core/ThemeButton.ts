@@ -16,7 +16,7 @@ export class ThemeButton {
   constructor(private readonly root: ThemeRoot, private readonly store: ThemeStore) {
     this.choice = store.load();
     applyTheme(root, this.choice);
-    this.button = h('button', { type: 'button', id: 'theme-toggle', class: 'btn btn-small theme-toggle', onClick: () => this.cycle() });
+    this.button = h('button', { type: 'button', id: 'theme-toggle', class: 'btn btn-small theme-toggle', onclick: () => this.cycle() });
     this.render();
   }
 

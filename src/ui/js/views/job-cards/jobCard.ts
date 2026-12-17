@@ -14,6 +14,18 @@ export const JOB_COLUMNS = [
   { status: 'COMPLETED', title: 'Completed', next: null, nextLabel: '', back: null, backLabel: '' },
 ] as const;
 
+/** One column of the board, as listed in JOB_COLUMNS. */
+export type JobColumn = (typeof JOB_COLUMNS)[number];
+
+/**
+ * The column with this status (ticket #208: one helper instead of repeating JOB_COLUMNS.find).
+ * @param status a column's status: "ACCEPTED", "IN_PRODUCTION" or "COMPLETED"
+ * @returns that column, with its title and its next and back moves
+ */
+export function columnFor(status: JobColumn['status']): JobColumn {
+  return JOB_COLUMNS.find(c => c.status === status)!;
+}
+
 /** Every quote status that is shown on the board, in the order they are loaded. Invoiced jobs stay in Completed so their invoice buttons stay reachable. */
 export const BOARD_STATUSES = ['ACCEPTED', 'IN_PRODUCTION', 'COMPLETED', 'INVOICED'] as const;
 

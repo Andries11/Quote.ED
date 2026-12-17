@@ -101,6 +101,8 @@ CREATE TABLE invoice_item (
     name: 'database refuses unknown status and discount type values (ticket #175)',
     // Triggers, not CHECK constraints: SQLite cannot add a CHECK to an existing table without rebuilding it, and a rebuild risks customer data.
     // Triggers only look at NEW writes, so a row that already holds an odd value is kept as it is.
+    // These lists must match QuoteStatus, InvoiceStatus and DiscountType in src/domain/types.ts (#208). Adding a value there needs a NEW
+    // migration that drops and re-creates these triggers; this released one is never edited (docs/DATABASE-CHANGES.md).
     sql: `
 CREATE TRIGGER quote_status_insert BEFORE INSERT ON quote
 WHEN NEW.status NOT IN ('DRAFT','ISSUED','ACCEPTED','REJECTED','EXPIRED','IN_PRODUCTION','COMPLETED','INVOICED')
