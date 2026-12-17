@@ -82,7 +82,7 @@ export class AppContainer {
       sequences: new SequenceRepository(database), productionUnits: new ProductionUnitRepository(database),
     };
     // Known customer names are masked wherever they appear in log text (#158); the list is re-read every 30 s.
-    logger.setTermMasker(new SensitiveTerms(() => r.customers.search('', true).flatMap(c => [c.name, c.companyName, c.email, c.phone])).mask);
+    logger.setTermMasker(new SensitiveTerms(() => r.customers.search('', true).map(c => [c.name, c.companyName, c.email, c.phone])).mask);
     const calc = new QuoteCalculator();
     this.settingsService = new SettingsService(r.settings);
     this.customerService = new CustomerService(r.customers, r.quotes, r.invoices);
