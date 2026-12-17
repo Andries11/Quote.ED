@@ -63,7 +63,29 @@ export class SensitiveTerms {
     // Whole terms come first and are never crowded out by derived words; a word shared by many terms ("Leather", "Trading") is common, so it is not masked on its own.
     const words = [...wordCount].filter(([, n]) => n < COMMON_WORD).map(([w]) => w).slice(0, MAX_WORDS);
     const all = [...[...full].slice(0, MAX_TERMS), ...words];
-    const parts = all.sort((a, b) => b.length - a.length).map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+'));
-    return parts.length ? new RegExp(`(?<![\\p{L}\\p{N}_])(?:${parts.join('|')})(?![\\p{L}\\p{N}_])`, 'giu') : null;
+    const body = SensitiveTerms.trie(all.map(t => t.toLowerCase()));
+    return body ? new RegExp(`(?<![\\p{L}\\p{N}_])(?:${body})(?![\\p{L}\\p{N}_])`, 'giu') : null;
+  }
+
+  /**
+   * Turns the terms into one regular-expression body that shares common prefixes (a trie), so the cost of matching does not grow with the number of terms. Longer terms win over their own prefixes; runs of spaces match any whitespace.
+   * @param terms the lower-cased terms
+   * @returns the pattern body, or '' when there are no terms
+   */
+  private static trie(terms: string[]): string {
+    type Node = { next: Map<string, Node>; end: boolean };
+    const root: Node = { next: new Map(), end: false };
+    for (const t of terms) {
+      let n = root;
+      for (const ch of t) { let c = n.next.get(ch); if (!c) { c = { next: new Map(), end: false }; n.next.set(ch, c); } n = c; }
+      n.end = true;
+    }
+    const emit = (n: Node): string => {
+      const alts = [...n.next].map(([ch, c]) => (ch === ' ' ? '\\s+' : ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) + emit(c));
+      if (!alts.length) return '';
+      const group = alts.length === 1 ? alts[0] : `(?:${alts.join('|')})`;
+      return n.end ? `(?:${group})?` : group;
+    };
+    return emit(root);
   }
 }
