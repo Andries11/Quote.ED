@@ -48,7 +48,7 @@ describe('N2 the data folder does not move', () => {
 describe('N3 file names and folders are unchanged', () => {
   it('backup, export and diagnostics names keep their prefixes and folders', () => {
     expect(read('src/main/backupName.ts')).toContain('LeatherQuoting-backup-');
-    expect(read('src/infra/DiagnosticsService.ts')).toContain('LeatherQuoting-diagnostics-');
+    expect(read('src/infra/DiagnosticsService.ts')).toContain('QuoteED-diagnostics-');   // owner request (#250)
     // Owner decision (ticket #244, supersedes the old "folders are not renamed" rule): exports and backups now live in Documents\QuoteED,
     // and the old Documents\Leather Quoting folder is moved there by moveLegacyDocumentsFolder (tests/documentsFolder.test.ts).
     expect(read('src/main/main.ts')).toContain("moveLegacyDocumentsFolder(app.getPath('documents'))");
