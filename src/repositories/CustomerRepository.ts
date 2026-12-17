@@ -9,13 +9,14 @@ const toCustomer = (r: Row): Customer => ({ ...r, active: r.active === 1 });
 export class CustomerRepository extends BaseRepository {
   create(c: CleanCustomer): Customer {
     const now = this.now();
-    const info = this.db.prepare(`INSERT INTO customer (name, companyName, phone, email, billingAddress, shippingAddress, deliveryMethod, active, createdDate, updatedDate)
-      VALUES (@name, @companyName, @phone, @email, @billingAddress, @shippingAddress, @deliveryMethod, 1, @now, @now)`).run({ ...c, now });
+    const info = this.db.prepare(`INSERT INTO customer (name, companyName, phone, email, billingAddress, shippingAddress, deliveryMethod, billingStreet, billingSuburb, billingCity, billingProvince, billingPostalCode, shippingStreet, shippingSuburb, shippingCity, shippingProvince, shippingPostalCode, active, createdDate, updatedDate)
+      VALUES (@name, @companyName, @phone, @email, @billingAddress, @shippingAddress, @deliveryMethod, @billingStreet, @billingSuburb, @billingCity, @billingProvince, @billingPostalCode, @shippingStreet, @shippingSuburb, @shippingCity, @shippingProvince, @shippingPostalCode, 1, @now, @now)`).run({ ...c, now });
     return this.get(Number(info.lastInsertRowid))!;
   }
   update(id: number, c: CleanCustomer): void {
     this.db.prepare(`UPDATE customer SET name=@name, companyName=@companyName, phone=@phone, email=@email,
-      billingAddress=@billingAddress, shippingAddress=@shippingAddress, deliveryMethod=@deliveryMethod, updatedDate=@now WHERE id=@id`).run({ ...c, id, now: this.now() });
+      billingAddress=@billingAddress, shippingAddress=@shippingAddress, deliveryMethod=@deliveryMethod,
+      billingStreet=@billingStreet, billingSuburb=@billingSuburb, billingCity=@billingCity, billingProvince=@billingProvince, billingPostalCode=@billingPostalCode, shippingStreet=@shippingStreet, shippingSuburb=@shippingSuburb, shippingCity=@shippingCity, shippingProvince=@shippingProvince, shippingPostalCode=@shippingPostalCode, updatedDate=@now WHERE id=@id`).run({ ...c, id, now: this.now() });
   }
   get(id: number): Customer | null {
     const r = this.db.prepare('SELECT * FROM customer WHERE id = ?').get(id) as Row | undefined;

@@ -7,7 +7,7 @@ export interface Settings {
   addressStreet: string; addressSuburb: string; addressCity: string; addressProvince: string; addressPostalCode: string;
   bankName: string; bankAccountOwner: string; bankAccountNumber: string; bankAccountType: string; bankBranchCode: string;
 }
-export interface Customer { id: number; name: string; companyName: string; phone: string; email: string; billingAddress: string; shippingAddress: string; deliveryMethod: 'COLLECTION' | 'COURIER'; active: boolean }
+export interface Customer extends Record<`${'billing' | 'shipping'}${'Street' | 'Suburb' | 'City' | 'Province' | 'PostalCode'}`, string> { id: number; name: string; companyName: string; phone: string; email: string; billingAddress: string; shippingAddress: string; deliveryMethod: 'COLLECTION' | 'COURIER'; active: boolean }
 export interface Product { id: number; name: string; description: string; defaultUnitPrice: string; unitLabel: string; defaultProductionValue: string; defaultProductionUnit: string; active: boolean }
 export interface Material { id: number; name: string; description: string; unitOfMeasure: string; currentUnitCost: string; active: boolean }
 export interface ProductMaterial { materialId: number; quantityRequired: string; materialName?: string; unitOfMeasure?: string }

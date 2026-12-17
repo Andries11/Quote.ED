@@ -32,7 +32,8 @@ export interface Customer {
   billingAddress: string; shippingAddress: string; deliveryMethod: DeliveryMethod; active: boolean;
   createdDate: string; updatedDate: string;
 }
-export type CustomerInput = Omit<Customer, 'id' | 'createdDate' | 'updatedDate' | 'active' | 'deliveryMethod'> & { active?: boolean; deliveryMethod?: DeliveryMethod | string };
+export interface Customer extends CustomerAddress {}
+export type CustomerInput = Omit<Customer, 'id' | 'createdDate' | 'updatedDate' | 'active' | 'deliveryMethod' | keyof CustomerAddress> & Partial<CustomerAddress> & { active?: boolean; deliveryMethod?: DeliveryMethod | string };
 
 export interface Product {
   id: number; name: string; description: string; defaultUnitPrice: string; unitLabel: string;
@@ -48,7 +49,14 @@ export type MaterialInput = Omit<Material, 'id' | 'active'> & { active?: boolean
 export interface ProductMaterial { id: number; productId: number; materialId: number; quantityRequired: string; materialName?: string; unitOfMeasure?: string }
 
 /** Frozen copy of the customer taken when a document is issued (spec §3.2). */
-export interface CustomerSnapshot {
+/** The five parts of a structured address (tickets #238 and #253). A field's name is a prefix plus one of these, e.g. billingStreet or addressPostalCode. */
+export const ADDRESS_PARTS = ['Street', 'Suburb', 'City', 'Province', 'PostalCode'] as const;
+/** The five address fields for a prefix, e.g. AddressFields<'billing'> has billingStreet ... billingPostalCode. */
+export type AddressFields<P extends string> = { [K in (typeof ADDRESS_PARTS)[number] as `${P}${K}`]: string };
+/** The billing and shipping address fields of a customer (ticket #253). */
+export type CustomerAddress = AddressFields<'billing'> & AddressFields<'shipping'>;
+
+export interface CustomerSnapshot extends Partial<CustomerAddress> {
   name: string; companyName: string; phone: string; email: string; billingAddress: string; shippingAddress: string;
   /** Missing on documents issued before ticket #234: those print as they always did (Ship To when there is an address). */
   deliveryMethod?: DeliveryMethod;

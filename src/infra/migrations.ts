@@ -197,6 +197,23 @@ ALTER TABLE quote_item ADD COLUMN productionValue TEXT NOT NULL DEFAULT '';
 ALTER TABLE quote_item ADD COLUMN productionUnit TEXT NOT NULL DEFAULT '';
 `,
   },
+  {
+    version: 9,
+    name: 'structured customer billing and shipping address (ticket #253)',
+    // Additive only. The old free-text billingAddress and shippingAddress columns stay, and keep printing until the new fields are filled in.
+    sql: `
+ALTER TABLE customer ADD COLUMN billingStreet TEXT NOT NULL DEFAULT '';
+ALTER TABLE customer ADD COLUMN billingSuburb TEXT NOT NULL DEFAULT '';
+ALTER TABLE customer ADD COLUMN billingCity TEXT NOT NULL DEFAULT '';
+ALTER TABLE customer ADD COLUMN billingProvince TEXT NOT NULL DEFAULT '';
+ALTER TABLE customer ADD COLUMN billingPostalCode TEXT NOT NULL DEFAULT '';
+ALTER TABLE customer ADD COLUMN shippingStreet TEXT NOT NULL DEFAULT '';
+ALTER TABLE customer ADD COLUMN shippingSuburb TEXT NOT NULL DEFAULT '';
+ALTER TABLE customer ADD COLUMN shippingCity TEXT NOT NULL DEFAULT '';
+ALTER TABLE customer ADD COLUMN shippingProvince TEXT NOT NULL DEFAULT '';
+ALTER TABLE customer ADD COLUMN shippingPostalCode TEXT NOT NULL DEFAULT '';
+`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

@@ -1,15 +1,16 @@
 import { MasterDataView, Column } from './MasterDataView.js';
 import { FieldDef } from '../core/FormBuilder.js';
+import { addressFields } from '../core/AddressFields.js';
 import { h, money, statusBadge } from '../core/dom.js';
 import type { Customer } from '../types.js';
 
 export const CUSTOMER_FIELDS: FieldDef[] = [
   { key: 'name', label: 'Name', required: true }, { key: 'companyName', label: 'Company' },
   { key: 'phone', label: 'Phone' }, { key: 'email', label: 'Email', type: 'email' },
-  { key: 'billingAddress', label: 'Billing address', type: 'textarea', wide: true },
+  ...addressFields('billing', 'billingAddress', 'Old billing address text (prints only while the billing fields above are empty)'),
   { key: 'deliveryMethod', label: 'Delivery', type: 'select', options: ['COLLECTION', 'COURIER'], placeholder: 'Collection (default)', wide: true,
     optionLabels: { COLLECTION: 'Collection (the customer collects)', COURIER: 'Deliver by courier (uses the shipping address below)' } },
-  { key: 'shippingAddress', label: 'Shipping address (optional)', type: 'textarea', wide: true },
+  ...addressFields('shipping', 'shippingAddress', 'Old shipping address text (prints only while the shipping fields above are empty)'),
 ];
 
 export class CustomersView extends MasterDataView<Customer> {
