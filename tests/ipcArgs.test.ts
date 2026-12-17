@@ -6,7 +6,7 @@
 //      Anything else (functions, symbols, bigint, NaN, Infinity, class instances such as Date) is refused.
 //   A3 Methods that take a record id refuse anything but a positive whole number in that position.
 //   A4 Refusals come back as the friendly "Bad request." message and the service method never runs.
-//   A5 Every method named in the id table really is on the allowlist (no stale entries), and normal calls still work.
+//   A5 Every method named in the rule table (ARG_RULES, id first) really is on the allowlist (no stale entries), and normal calls still work.
 import { describe, it, expect } from 'vitest';
 import { checkArgs, ARG_RULES } from '../src/main/ipcArgs';
 import { IPC_ALLOWLIST } from '../src/main/ipcAllowlist';
@@ -57,7 +57,7 @@ describe('A4 through the router', () => {
   });
 });
 
-describe('A5 the id table', () => {
+describe('A5 the id rules', () => {
   it('only names allowlisted methods', () => {
     for (const key of Object.keys(ARG_RULES)) { const [s, m] = key.split('.'); expect(IPC_ALLOWLIST[s], key).toContain(m); }
   });

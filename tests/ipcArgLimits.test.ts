@@ -34,3 +34,15 @@ describe('L3 overall size cap', () => {
     expect(() => checkArgs('SettingsService', 'update', [{ a: 'a'.repeat(100_000) }])).not.toThrow();
   });
 });
+describe('L4 object keys count too (issue #284)', () => {
+  it('a very long key is refused', () => {
+    expect(() => checkArgs('SettingsService', 'update', [{ ['k'.repeat(5_000_000)]: 1 }])).toThrow(bad());
+    expect(() => checkArgs('SettingsService', 'update', [{ ['k'.repeat(201)]: 1 }])).toThrow(bad());
+  });
+  it('50 keys of 100,000 characters are refused; ordinary keys still pass', () => {
+    const o: Record<string, number> = {};
+    for (let i = 0; i < 50; i++) o[`${i}`.padEnd(100_000, 'k')] = 1;
+    expect(() => checkArgs('SettingsService', 'update', [o])).toThrow(bad());
+    expect(() => checkArgs('SettingsService', 'update', [{ businessName: 'x', ['k'.repeat(200)]: 1 }])).not.toThrow();
+  });
+});

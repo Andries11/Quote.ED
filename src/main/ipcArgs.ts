@@ -3,6 +3,7 @@ import { ValidationError } from '../domain/errors';
 const MAX_ARGS = 8;
 const MAX_TEXT = 100_000;
 const MAX_DEPTH = 6;
+const MAX_KEY = 200;         // one object key (#284): keys count against the total too
 const MAX_TOTAL = 300_000;   // all text in one call together (#269): a single value may be up to MAX_TEXT, but 8 of them may not
 
 /** What one argument position accepts. `opt*` kinds also accept undefined or null. */
@@ -52,7 +53,7 @@ function plain(v: unknown, budget: { left: number }, depth = 0): boolean {
   if (Array.isArray(v)) return v.every(x => plain(x, budget, depth + 1));
   const proto = Object.getPrototypeOf(v);
   if (proto !== Object.prototype && proto !== null) return false;
-  return Object.values(v as Record<string, unknown>).every(x => plain(x, budget, depth + 1));
+  return Object.entries(v as Record<string, unknown>).every(([k, x]) => { budget.left -= k.length; return k.length <= MAX_KEY && budget.left >= 0 && plain(x, budget, depth + 1); });
 }
 
 /**
