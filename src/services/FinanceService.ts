@@ -29,11 +29,13 @@ export class FinanceService {
     const rows = this.repo.sales(from, to).map((s): SaleItem => {
       const complete = s.lines.every(l => l.unitCost !== '');
       const lineCost = complete ? s.lines.reduce((sum, l) => sum.plus(Money.of(l.unitCost).times(Money.of(l.quantity))), Money.zero()).round() : null;
-      sales = sales.plus(Money.of(s.total));
-      if (lineCost) { cost = cost.plus(lineCost); profit = profit.plus(Money.of(s.total).minus(lineCost)); } else missing++;
+      const total = Money.of(s.total);
+      const saleProfit = lineCost ? total.minus(lineCost) : null;
+      sales = sales.plus(total);
+      if (lineCost && saleProfit) { cost = cost.plus(lineCost); profit = profit.plus(saleProfit); } else missing++;
       return {
-        invoiceId: s.invoiceId, invoiceNumber: s.invoiceNumber, date: s.date, customer: s.customer, status: s.status, sales: Money.of(s.total).toString(),
-        cost: lineCost ? lineCost.toString() : '', profit: lineCost ? Money.of(s.total).minus(lineCost).toString() : '', complete,
+        invoiceId: s.invoiceId, invoiceNumber: s.invoiceNumber, date: s.date, customer: s.customer, status: s.status, sales: total.toString(),
+        cost: lineCost ? lineCost.toString() : '', profit: saleProfit ? saleProfit.toString() : '', complete,
       };
     });
     return { rows, totals: { sales: sales.toString(), cost: cost.toString(), profit: profit.toString(), count: rows.length, missingCost: missing } };
