@@ -1,6 +1,6 @@
 // Ticket #281. Requirement: every method in QuoteService has its own doc comment (CLAUDE.md "Comments" rule); prepare() lost its comment to a stacked one.
 import { describe, it, expect } from 'vitest';
-import { docProblems } from './docComments.test';
+import { docProblems } from './docCommentChecker';
 
 describe('281 QuoteService doc comments', () => {
   it('prepare() and customerDefaultMethod() each have a doc comment', () => {
