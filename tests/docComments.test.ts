@@ -9,6 +9,7 @@ import { docProblems, read } from './docCommentChecker';
 //   DC3  Every method that returns something declares its return type AND describes it with `@returns`.
 //   DC4  The quote builder is split into small files (at most 250 lines each).
 //   DC5  (#148, Frenchie's review) The same rule holds for every file in src/main and src/infra, the code that carries the safety rules.
+//   DC6  (#300) The same rule holds for every file in src/services (CLAUDE.md: every class and method gets a doc comment with @param and @returns).
 const DIR = 'src/ui/js/views/quote-builder';
 const files = (): string[] => [...(existsSync(DIR) ? readdirSync(DIR).filter(f => f.endsWith('.ts')).map(f => `${DIR}/${f}`) : []), 'src/ui/js/views/QuoteBuilderView.ts'];
 
@@ -20,6 +21,11 @@ describe('code documentation (#71)', () => {
   it('DC5: every class and method in src/main and src/infra is documented', () => {
     const all = ['src/main', 'src/infra'].flatMap(d => readdirSync(d).filter(f => f.endsWith('.ts')).map(f => `${d}/${f}`));
     expect(all.length).toBeGreaterThan(15);
+    for (const f of all) expect(docProblems(f), f).toEqual([]);
+  });
+  it('DC6: every class and method in src/services is documented (#300)', () => {
+    const all = readdirSync('src/services').filter(f => f.endsWith('.ts')).map(f => `src/services/${f}`);
+    expect(all.length).toBeGreaterThan(10);
     for (const f of all) expect(docProblems(f), f).toEqual([]);
   });
   it('DC4: every quote-builder file is at most 250 lines', () => {
