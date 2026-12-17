@@ -1,6 +1,9 @@
 /** The most characters of the customer's name that go into a file or folder name, so the whole path stays well under Windows' limit. */
 const MAX_NAME = 60;
 
+/** Windows device names (also refused with an extension, like "Con.Smith"): a folder with one of these names cannot be created (ticket #261). */
+const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+
 /**
  * Cleans a customer name for use in a file or folder name: characters Windows does not allow are removed (so the name can never break
  * saving or point to another folder), spaces are tidied, the length is limited and trailing dots and spaces (also refused by Windows) are cut.
@@ -15,9 +18,12 @@ function clean(name: string | null | undefined): string {
 /**
  * The folder a customer's downloaded documents go in (ticket #244).
  * @param customerName the customer's name, or null/empty when the document has no customer
- * @returns the name as written, cleaned (for example "Anandi Richter"), or "No customer"
+ * @returns the name as written, cleaned (for example "Anandi Richter"), or "No customer"; a Windows device name such as "Con" gets a trailing underscore
  */
-export function customerFolder(customerName: string | null | undefined): string { return clean(customerName) || 'No customer'; }
+export function customerFolder(customerName: string | null | undefined): string {
+  const name = clean(customerName) || 'No customer';
+  return RESERVED.test(name) ? `${name}_` : name;
+}
 
 /**
  * The default file name of a downloaded quote: the customer name, dash-delimited, then the quote number (ticket #244).
