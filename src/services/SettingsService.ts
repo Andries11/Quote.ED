@@ -5,13 +5,17 @@ import { ValidationError } from '../domain/errors';
 import { Validators } from './Validators';
 import { ACCOUNT_TYPES, type SellerSettings } from '../domain/types';
 import { AddressRules } from './AddressRules';
+import { isInsideFolder } from '../infra/insideFolder';
 
 const LOGO_EXTENSIONS = ['.png', '.jpg', '.jpeg'];
 
 /** The business details (name, address, banking, logo, defaults) printed on documents and used for new quotes. */
 export class SettingsService {
-  /** @param repo where the settings are stored */
-  constructor(private readonly repo: SettingsRepository) {}
+  /**
+   * @param repo where the settings are stored
+   * @param logosFolder the app's own logos folder: "Choose logo" copies the picked file there, and no other logo path is accepted (#320)
+   */
+  constructor(private readonly repo: SettingsRepository, private readonly logosFolder: string) {}
 
   /** @returns the saved settings */
   load(): SellerSettings { return this.repo.get(); }
@@ -40,6 +44,10 @@ export class SettingsService {
     if (s.bankBranchCode && !/^\d{6}$/.test(s.bankBranchCode)) throw new ValidationError('Branch code must be 6 digits.', 'bankBranchCode');
     if (!/^[A-Z]{3}$/.test(s.currencyCode)) throw new ValidationError('Currency code must be three letters, e.g. ZAR.', 'currencyCode');
     if (!(s.defaultExpiryDays >= 0 && s.defaultExpiryDays <= 365)) throw new ValidationError('Default expiry must be 0 to 365 days.', 'defaultExpiryDays');
+    // Checked on the path text BEFORE any file-system call, so a network path never makes Windows reach out (#320).
+    if (s.logoPath && !isInsideFolder(s.logoPath, this.logosFolder)) {
+      throw new ValidationError('This logo is not in the app\'s own logo folder (for example after restoring a backup from another computer). Choose it again with "Choose logo…", or remove it.', 'logoPath');
+    }
     if (s.logoPath) this.assertLogo(s.logoPath);
     this.repo.update(s);
     return this.repo.get();
