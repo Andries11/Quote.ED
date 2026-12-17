@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 /** The mask that replaces a known name wherever it is found in log text. */
 export const NAME_MASK = '[name]';
 const MIN_TERM = 3;
@@ -10,11 +12,12 @@ const COMMON_WORD = 3;
  * Masks the customer names (and company names, e-mails, phone numbers) that the app knows, wherever they appear in text that is about to be logged.
  * Patterns cannot recognise a name typed into free text; the customer list can (ticket #158). Matching ignores letter case and whole words only, so identifiers
  * such as "UpdateService" are never damaged by a customer called "Update". The list is re-read at most every 30 seconds, so a new customer is covered shortly after
- * it is created. A provider that fails never breaks logging: the text is returned unchanged.
+ * it is created; the pattern is only rebuilt when the list really changed (#304). A provider that fails never breaks logging: the text is returned unchanged.
  */
 export class SensitiveTerms {
   private pattern: RegExp | null = null;
   private loadedAt = Number.NEGATIVE_INFINITY;
+  private fingerprint = '';   // of the terms the pattern was built from, so an unchanged list is not built again (#304)
 
   /**
    * @param provider gives the current terms: one entry per customer (an array of that customer's name, company, e-mail and phone), or a plain string for a single term. A word is "common" when it is shared by several different customers, never by one customer's own terms.
@@ -33,12 +36,18 @@ export class SensitiveTerms {
     return this.pattern ? text.replace(this.pattern, NAME_MASK) : text;
   };
 
-  /** Reads the list again when it is older than the time-to-live. Any failure keeps the previous list. */
+  /** Reads the list again when it is older than the time-to-live, and builds a new pattern only when the list changed (#304). Any failure keeps the previous list. */
   private refresh(): void {
     const t = this.now();
     if (t - this.loadedAt < this.ttlMs) return;
     this.loadedAt = t;
-    try { this.pattern = SensitiveTerms.build(this.provider()); } catch { /* keep the previous list: logging must never break */ }
+    try {
+      const terms = this.provider();
+      const fingerprint = createHash('sha256').update(JSON.stringify(terms)).digest('hex');
+      if (fingerprint === this.fingerprint) return;
+      this.pattern = SensitiveTerms.build(terms);
+      this.fingerprint = fingerprint;
+    } catch { /* keep the previous list: logging must never break */ }
   }
 
   /**
