@@ -34,7 +34,7 @@
 
 ## Data at rest: decided, no encryption in the app (ticket #19, owner decision)
 - The database, backups and exported PDFs are **plain files on purpose**. Staff must be able to find and use backups on the machine with no
-  technical steps (default folder: `Documents\Leather Quoting\Backups`, chosen in the Backup & restore screen).
+  technical steps (default folder: `Documents\QuoteED\Backups` (was `Leather Quoting`, moved by #244), chosen in the Backup & restore screen).
 - Protection of backups comes from the business's own **secured backup server**, where the backup files are copied, not from the app.
 - Consequence to be aware of: anyone who can use the Windows account or copy these files can read customer and banking details. The spec has no login by design.
 - Optional, not required and not part of the app: turning on Windows disk encryption (BitLocker / Device Encryption) on the workshop PC is free and does not change how backups work.
@@ -84,3 +84,7 @@ A button in a top bar at the top right cycles System, Light, Dark. System follow
 - A new quote promises the customer **14 days (2 weeks)**; the owner can change it per quote. Picking a product never changes it.
 - Each quote line has its own **private production time** (copied from the product, editable). It is for the merchant's tracking only: shown in the quote builder, on the quote screen and the Job card, and **never on any PDF** (quote or invoice). Reason: if the customer sees "4 days" and it takes longer, the merchant is flooded with queries.
 - Job card "Finish by" = the longest line time; with none, the promised time. Migration 8 is additive; old lines start empty and issued documents are unchanged.
+
+## Where downloads go and what they are called (ticket #244, owner request)
+- `Documents\QuoteED\Exports\Quotes\<Customer name>\<Customer-name>-QT-000001.pdf`, and `...\Invoices\<Customer name>\<Customer-name>-INV-000001.pdf`. Windows-forbidden characters are removed, names are cut at 60 characters, no customer = folder `No customer` and file `Quote-<number>.pdf`. An issued document uses the customer name frozen on it.
+- The old `Documents\Leather Quoting` folder (exports and backups) is moved to `Documents\QuoteED` when the app starts (owner: "move everything"). One folder rename, never a merge or delete; if both folders exist nothing is touched and QuoteED is used; if the rename is refused the old folder keeps being used. Old PDFs are not re-sorted into customer folders. The data folder under AppData is unchanged.

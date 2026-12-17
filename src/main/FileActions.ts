@@ -1,4 +1,5 @@
 import { BrowserWindow, dialog, shell } from 'electron';
+import { exportFolder } from './exportPath';
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import type { PdfResult } from '../services/PdfService';
@@ -60,8 +61,9 @@ export class FileActions {
    * @returns the saved path, or null if the user cancelled
    */
   async savePdf(win: BrowserWindow, pdf: PdfResult): Promise<IpcResult<string | null>> {
-    mkdirSync(this.dirs.exports, { recursive: true });
-    const r = await dialog.showSaveDialog(win, { title: 'Save PDF', defaultPath: join(this.dirs.exports, pdf.fileName), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    const folder = exportFolder(this.dirs.exports, pdf.kind, pdf.folder);   // Exports\Quotes|Invoices\<customer> (#244)
+    mkdirSync(folder, { recursive: true });
+    const r = await dialog.showSaveDialog(win, { title: 'Save PDF', defaultPath: join(folder, pdf.fileName), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
     if (r.canceled || !r.filePath) return { ok: true, value: null };
     writeFileSync(r.filePath, pdf.data);
     return { ok: true, value: r.filePath };

@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu } from 'electron';
+import { moveLegacyDocumentsFolder } from './documentsFolder';
 import { join } from 'node:path';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { autoUpdater } from 'electron-updater'; // the ONLY place the app touches the network (optional update check, issue #31)
@@ -46,9 +47,11 @@ class Application {
    */
   private boot(): void {
     const data = join(app.getPath('userData'), 'data');
-    const dirs: AppDirs = { data, logos: join(data, 'logos'), exports: join(app.getPath('documents'), 'Leather Quoting', 'Exports'), backups: join(app.getPath('documents'), 'Leather Quoting', 'Backups') };
+    const home = moveLegacyDocumentsFolder(app.getPath('documents'));   // Documents\Leather Quoting becomes Documents\QuoteED (#244)
+    const dirs: AppDirs = { data, logos: join(data, 'logos'), exports: join(home.folder, 'Exports'), backups: join(home.folder, 'Backups') };
     mkdirSync(data, { recursive: true });
     this.logger = new Logger(join(data, 'logs', 'app.log'), { version: app.getVersion() });
+    if (home.outcome === 'moved' || home.outcome === 'both-exist' || home.outcome === 'failed') this.logger.info('documents folder', { outcome: home.outcome });
     this.marker = new RunMarker(join(data, 'logs', 'running.marker'));
     const crashed = this.marker.begin();
     if (crashed) this.logger.warn('previous run did not exit cleanly (crash, power cut or forced close)');
