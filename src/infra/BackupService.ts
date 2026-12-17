@@ -1,7 +1,7 @@
 import BetterSqlite3 from 'better-sqlite3';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { Database } from './Database';
 import { LATEST_SCHEMA_VERSION } from './migrations';
 import { Logger } from './Logger';
@@ -11,6 +11,9 @@ const REQUIRED_TABLES = ['seller_settings', 'customer', 'product', 'material', '
 
 /** The only folder name the backup scratch sweep will ever clear. */
 export const BACKUP_SCRATCH_NAME = 'lq-backup-scratch';
+
+/** Folder-name prefixes older versions used directly in the temp folder (ticket #280). Only these two exact prefixes are ever removed. */
+const OLD_SCRATCH_PREFIXES = ['lq-check-', 'lq-restore-'];
 
 /** Manual backup/restore of the whole local database (spec §8). PDFs are not included. */
 export class BackupService {
@@ -25,9 +28,19 @@ export class BackupService {
     if (basename(scratchRoot) !== BACKUP_SCRATCH_NAME) throw new Error(`The backup scratch folder must be named ${BACKUP_SCRATCH_NAME}.`);
   }
 
-  /** Empties the scratch folder. Call once at start-up, before any backup work, so crash leftovers do not stay in the temp folder. A locked leftover never stops the app. */
+  /**
+   * Empties the scratch folder and removes the "lq-check-*" and "lq-restore-*" folders that versions before #263 left next to it in the temp folder (ticket #280).
+   * Call once at start-up, before any backup work, so crash leftovers do not stay in the temp folder. A locked leftover never stops the app.
+   */
   sweepScratch(): void {
     try { rmSync(this.scratchRoot, { recursive: true, force: true }); } catch { /* ignore: logging and start-up must not break */ }
+    try {
+      const parent = dirname(this.scratchRoot);
+      for (const e of readdirSync(parent, { withFileTypes: true })) {
+        if (!e.isDirectory() || !OLD_SCRATCH_PREFIXES.some(p => e.name.startsWith(p))) continue;
+        try { rmSync(join(parent, e.name), { recursive: true, force: true }); } catch { /* one locked folder must not stop the rest */ }
+      }
+    } catch { /* ignore: start-up must not break */ }
   }
 
   /** @returns a new empty folder for one throwaway copy, inside the swept scratch folder */
