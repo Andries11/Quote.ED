@@ -1,8 +1,12 @@
 /** The most characters of the customer's name that go into a file or folder name, so the whole path stays well under Windows' limit. */
 const MAX_NAME = 60;
 
-/** Windows device names (also refused with an extension, like "Con.Smith"): a folder with one of these names cannot be created (ticket #261). */
-const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+/**
+ * Windows device names: a folder with one of these names cannot be created (ticket #261). They are also refused with an extension ("Con.Smith")
+ * and with spaces before the dot ("Con .Smith"). The list is CPython's ntpath.isreserved(), taken from Microsoft's "Naming Files, Paths, and
+ * Namespaces": CON, PRN, AUX, NUL, CONIN$, CONOUT$, and COM and LPT with 1-9 or the superscripts ¹ ² ³ (ticket #322).
+ */
+const RESERVED = /^(con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³]) *(\..*)?$/i;
 
 /**
  * Cleans a customer name for use in a file or folder name: characters Windows does not allow are removed (so the name can never break
