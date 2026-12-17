@@ -105,7 +105,6 @@ export class QuoteService {
     return days > 0 && /^\d{4}-\d{2}-\d{2}$/.test(quoteDate) ? addDays(quoteDate, days) : null;
   }
 
-  /** Validates input, fills product defaults, recomputes all money. Throws before anything is written. */
   /**
    * The delivery method a new quote starts with: the customer's saved default, or Collection when there is no customer yet.
    * @param customerId the quote's customer, or null
@@ -115,6 +114,15 @@ export class QuoteService {
     return (customerId != null ? this.customers.get(customerId)?.deliveryMethod : undefined) ?? 'COLLECTION';
   }
 
+  /**
+   * Validates input, fills product defaults, recomputes all money. Throws before anything is written.
+   * @param input the quote as the screen sent it
+   * @param currency the currency code to store
+   * @param defaultNotes notes used when the input has none
+   * @param defaultTerms terms used when the input has none
+   * @param defaultExpiry expiry date to use when the input has none; undefined means validate the input's own date
+   * @returns the checked quote body with every money amount recomputed
+   */
   private prepare(input: QuoteInput, currency: string, defaultNotes: string, defaultTerms: string, defaultExpiry: string | null | undefined) {
     const quoteDate = Validators.date(input.quoteDate, 'Quote date');
     const expiry = defaultExpiry !== undefined ? defaultExpiry : (input.expiryDate ? Validators.date(input.expiryDate, 'Expiry date') : null);
