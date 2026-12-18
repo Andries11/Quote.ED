@@ -5,7 +5,7 @@
 //   M3  rename: refuses a name already in the list; materials (active or not) follow the new name
 //   M4  remove: refused while a material uses the unit (message names how many); allowed when none does
 //   M5  the production unit list is untouched by all of this
-//   M6  migration 12 keeps every row, adds each, meter, pair and every unit a material already uses (once, capitals ignored)
+//   M6  migration 13 keeps every row, adds each, meter, pair and every unit a material already uses (once, capitals ignored)
 //   M7  the screen may call the unit service (allowlist and argument rules)
 import { describe, it, expect } from 'vitest';
 import { Database } from '../src/infra/Database';
@@ -66,10 +66,10 @@ describe('M5 production units are left alone', () => {
   });
 });
 
-describe('M6 migration 12', () => {
+describe('M6 migration 13', () => {
   it('keeps every row and adds each, meter, pair and the units materials already use, once', () => {
-    const { file } = databaseAtVersion(11);
-    const old = new Database(file, undefined, MIGRATIONS.filter(m => m.version <= 11)); old.open();
+    const { file } = databaseAtVersion(12);
+    const old = new Database(file, undefined, MIGRATIONS.filter(m => m.version <= 12)); old.open();
     const ins = old.raw.prepare("INSERT INTO material (name, unitOfMeasure, currentUnitCost) VALUES (?, ?, '5.00')");
     ins.run('Hide', 'sq ft'); ins.run('Thread', 'Meter'); ins.run('Dye', '  litre '); ins.run('Misc', 'unit'); ins.run('Blank', '');
     const before = dumpAll(old); old.close();

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Database change (migration 12, #381): every record gets a unique id and a last-changed time, groundwork for syncing PCs. Nothing visible changes. Additive only.
+
 ## v0.6.0 - 2026-12-18
 
 **What's new for you**
