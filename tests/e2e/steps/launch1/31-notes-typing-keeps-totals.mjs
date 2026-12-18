@@ -10,7 +10,7 @@ export default async function (t) {
     await win.waitForSelector('#qb-customer');
     await win.fill('.item-row input[aria-label=Item]', 'Jump belt');
     await win.fill('.item-row input[aria-label="Unit price"]', '90');
-    await win.waitForSelector('.totals-host .totals');                       // the figures are showing
+    await win.waitForSelector('.totals-host:has-text("90.00")');            // the final figures are showing (1 x 90), so no recalculation is still pending
     await win.evaluate(() => { window.__totalsChanges = 0; new MutationObserver(m => { window.__totalsChanges += m.length; }).observe(document.querySelector('.totals-host'), { childList: true, subtree: true }); });
     await win.locator('textarea').first().pressSequentially('Thank you for your order', { delay: 20 });
     await win.waitForTimeout(600);                                           // longer than the 250 ms wait before totals are recalculated
