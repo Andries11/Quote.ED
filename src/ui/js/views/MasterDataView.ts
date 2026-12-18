@@ -28,8 +28,13 @@ export abstract class MasterDataView<T extends Entity> extends View {
   private tbody!: HTMLElement;
   private query = '';
   private showInactive = false;
-  /** When true the first column's text opens the edit dialog and there is no separate Edit button (#400). */
-  protected readonly nameOpensEdit: boolean = false;
+  /**
+   * Optional: what happens when the user clicks a row's name or the row itself (#400, customers open their history).
+   * The Edit and Deactivate buttons stay either way.
+   * @param _item the clicked record
+   * @returns nothing
+   */
+  protected openName?(_item: T): void | Promise<void>;
 
   async render(root: HTMLElement): Promise<void> {
     const search = h('input', { type: 'search', placeholder: `Search ${this.noun}s…`, 'aria-label': `Search ${this.noun}s`, oninput: debounce(() => { this.query = (search as HTMLInputElement).value; void this.reload(); }, 200) });
@@ -49,24 +54,35 @@ export abstract class MasterDataView<T extends Entity> extends View {
     clear(this.tbody);
     if (items.length === 0) this.tbody.append(h('tr', {}, h('td', { colspan: this.columns.length + 1, class: 'empty' }, `No ${this.noun}s yet. Click “New ${this.noun}” to add one.`)));
     for (const item of items) {
-      this.tbody.append(h('tr', { class: item.active ? '' : 'inactive' },
-        ...this.columns.map((c, i) => h('td', { class: c.align === 'right' ? 'num' : '' }, this.nameOpensEdit && i === 0 ? this.nameLink(c.cell(item), item) : c.cell(item))),
+      this.tbody.append(h('tr', { class: item.active ? '' : 'inactive', ...(this.openName ? { onclick: (e: Event) => this.rowClicked(e, item) } : {}) },
+        ...this.columns.map((c, i) => h('td', { class: c.align === 'right' ? 'num' : '' }, this.openName && i === 0 ? this.nameLink(c.cell(item), item) : c.cell(item))),
         h('td', { class: 'row-actions' },
           ...this.rowActions(item, () => this.reload()),
-          ...(this.nameOpensEdit ? [] : [h('button', { class: 'btn btn-small', onclick: () => this.openForm(item) }, 'Edit')]),
+          h('button', { class: 'btn btn-small', onclick: () => this.openForm(item) }, 'Edit'),
           h('button', { class: 'btn btn-small', onclick: async () => { await this.attempt(() => this.setActive(item.id, !item.active)); await this.reload(); } }, item.active ? 'Deactivate' : 'Reactivate'),
         )));
     }
   }
 
   /**
-   * Makes a row's name clickable so it opens that record's edit dialog (#400).
+   * Makes a row's name clickable so it runs the openName hook (#400).
    * @param text the name shown in the first column
-   * @param item the record the dialog edits
-   * @returns an anchor-styled button holding the name
+   * @param item the record it belongs to
+   * @returns an anchor holding the name
    */
   private nameLink(text: string | Node, item: T): HTMLElement {
-    return h('a', { href: '#', class: 'name-link', onclick: (e: Event) => { e.preventDefault(); void this.openForm(item); } }, text);
+    return h('a', { href: '#', class: 'name-link', onclick: (e: Event) => { e.preventDefault(); e.stopPropagation(); void this.openName?.(item); } }, text);
+  }
+
+  /**
+   * A click anywhere on the row (but not on a button or link) runs the openName hook.
+   * @param e the click
+   * @param item the row's record
+   * @returns nothing
+   */
+  private rowClicked(e: Event, item: T): void {
+    if ((e.target as HTMLElement).closest('button, a, input')) return;
+    void this.openName?.(item);
   }
 
   protected async openForm(item: T | null): Promise<void> {

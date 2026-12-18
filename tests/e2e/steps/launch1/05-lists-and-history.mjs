@@ -19,7 +19,7 @@ export default async function (t) {
 
   await step('customer history lists the quote and invoice', async () => {
     await win.click('nav a:has-text("Customers")');
-    await win.click('tr:has-text("Thandi Nkosi") a.name-link');
+    await win.click('tr:has-text("Thandi Nkosi") button:has-text("Edit")');
     await win.waitForSelector('.history a:has-text("QT-000001")');
     await win.waitForSelector('.history a:has-text("INV-000001")');
     await win.click('.modal button:has-text("Cancel")');

@@ -64,7 +64,7 @@ export const s03: S = { id: 'S03', title: 'Customers: create, search, edit, deac
     await win.waitForSelector('td:has-text("Beta Customer")');
   });
   await c.step('edit a customer', async () => {
-    await win.click('tr:has-text("Beta Customer") a.name-link');
+    await win.click('tr:has-text("Beta Customer") button:has-text("Edit")');
     await win.fill('.modal input[name=name]', 'Beta Customer Renamed');
     await saveInModal(win);
     await win.waitForSelector('td:has-text("Beta Customer Renamed")');

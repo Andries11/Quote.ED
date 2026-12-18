@@ -3,6 +3,7 @@ import { FieldDef } from '../core/FormBuilder.js';
 import { addressFields } from '../core/AddressFields.js';
 import { h, money, statusBadge } from '../core/dom.js';
 import type { Customer } from '../types.js';
+import { CustomerHistoryDialog } from './CustomerHistoryDialog.js';
 
 export const CUSTOMER_FIELDS: FieldDef[] = [
   { key: 'name', label: 'Name', required: true }, { key: 'companyName', label: 'Company' },
@@ -16,7 +17,6 @@ export const CUSTOMER_FIELDS: FieldDef[] = [
 export class CustomersView extends MasterDataView<Customer> {
   readonly title = 'Customers';
   protected readonly noun = 'customer';
-  protected override readonly nameOpensEdit = true;
   protected readonly fields = CUSTOMER_FIELDS;
   protected readonly columns: Column<Customer>[] = [
     { header: 'Name', cell: c => c.name }, { header: 'Company', cell: c => c.companyName }, { header: 'Phone', cell: c => c.phone }, { header: 'Email', cell: c => c.email },
@@ -25,6 +25,15 @@ export class CustomersView extends MasterDataView<Customer> {
   protected create(v: Record<string, unknown>) { return this.s.customers.create(v); }
   protected update(id: number, v: Record<string, unknown>) { return this.s.customers.update(id, v); }
   protected setActive(id: number, a: boolean) { return this.s.customers.setActive(id, a); }
+
+  /**
+   * Clicking a customer's name or row opens the read-only history dialog (#400, #402).
+   * @param c the customer clicked
+   * @returns resolves when the dialog is open
+   */
+  protected override async openName(c: Customer): Promise<void> {
+    await CustomerHistoryDialog.open(c, { services: this.s, attempt: f => this.attempt(f), success: m => this.ctx.notify.success(m) });
+  }
 
   /** Shows prior quotes and invoices under the form (spec §4.2). */
   protected override async extras(c: Customer): Promise<HTMLElement | null> {
