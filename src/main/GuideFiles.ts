@@ -5,7 +5,7 @@ import { ValidationError } from '../domain/errors';
 export type GuideLanguage = 'en' | 'af';
 
 /** The ONLY guide files the app can open, by language. No file name or path ever comes from the screen (ticket #171). */
-export const GUIDE_FILES: Readonly<Record<GuideLanguage, string>> = { en: 'LeatherQuoting-UserGuide-EN.pdf', af: 'LeatherQuoting-UserGuide-AF.pdf' };
+export const GUIDE_FILES: Readonly<Record<GuideLanguage, string>> = { en: 'QuoteED-UserGuide-EN.pdf', af: 'QuoteED-UserGuide-AF.pdf' };
 
 /**
  * Finds the two user-guide PDFs that ship with the app (as installer resources, because a PDF viewer cannot open a file from inside app.asar).

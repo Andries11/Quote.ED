@@ -113,7 +113,7 @@ describe('backup and restore (spec §8)', () => {
     const app = fileApp(join(dir, 'live.sqlite'));
     const other = new Database(join(dir, 'other.sqlite'), undefined, [{ version: 1, name: 'x', sql: 'CREATE TABLE unrelated (a INTEGER);' }]);
     other.open(); other.close();
-    expect(() => app.backupService.validateBackup(join(dir, 'other.sqlite'))).toThrow(/not a Leather Quoting backup/);
+    expect(() => app.backupService.validateBackup(join(dir, 'other.sqlite'))).toThrow(/not a Quote.ED backup/);
     app.database.close();
   });
 });

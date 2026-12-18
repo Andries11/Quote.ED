@@ -48,12 +48,24 @@ describe('backup files (#58)', () => {
   });
 });
 
+// Ticket #369 (owner: "keep old backup names working"): backups made before the rename are called LeatherQuoting-backup-*.sqlite. The restore
+// check looks at what is INSIDE a file, never at its name, so such a file must still be accepted.
+describe('old backup file names still restore (#369)', () => {
+  it('a backup named LeatherQuoting-backup-2026-11-28_21-47.sqlite passes the restore check', async () => {
+    const { db, service } = liveDb();
+    const file = join(tempDir(), 'LeatherQuoting-backup-2026-11-28_21-47.sqlite');
+    await service.createBackup(file);
+    expect(() => service.validateBackup(file)).not.toThrow();
+    db.close();
+  });
+});
+
 describe('backup file name (#58)', () => {
   it('has the app name, the LOCAL date and the LOCAL time to the minute', () => {
-    expect(backupFileName(new Date(2026, 10, 28, 21, 47, 5))).toBe('LeatherQuoting-backup-2026-11-28_21-47.sqlite');
+    expect(backupFileName(new Date(2026, 10, 28, 21, 47, 5))).toBe('QuoteED-backup-2026-11-28_21-47.sqlite');
   });
   it('pads single digits', () => {
-    expect(backupFileName(new Date(2026, 0, 5, 7, 3))).toBe('LeatherQuoting-backup-2026-01-05_07-03.sqlite');
+    expect(backupFileName(new Date(2026, 0, 5, 7, 3))).toBe('QuoteED-backup-2026-01-05_07-03.sqlite');
   });
   it('two backups a minute apart get different names (the old date-only name collided)', () => {
     expect(backupFileName(new Date(2026, 10, 28, 21, 47))).not.toBe(backupFileName(new Date(2026, 10, 28, 21, 48)));

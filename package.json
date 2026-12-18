@@ -1,10 +1,10 @@
 {
   "name": "leather-quoting-system",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Standalone VAT-free quoting and invoicing for a leather business",
   "main": "dist/main/main.js",
   "private": true,
-  "author": "Leather Quoting",
+  "author": "Quote.ED",
   "scripts": {
     "build": "npm run build:main && npm run build:ui && node scripts/copy-assets.mjs",
     "build:main": "tsc -p tsconfig.main.json",

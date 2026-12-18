@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.6.1 - 2026-12-18
+
+- Stop the quote screen jumping while typing in Notes (#374)
+- Close dialogs when the screen changes (#372)
+- Rename the visible "Leather Quoting" names to Quote.ED (#370)
+- Sync dev with master after v0.6.0 (#358)
+
 ## v0.6.0 - 2026-12-18
 
 **What's new for you**

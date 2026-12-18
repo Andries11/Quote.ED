@@ -8,6 +8,8 @@ export class Modal {
   /** Called whenever the dialog closes, however it was closed. */
   onClose?: () => void;
   private readonly previousFocus = document.activeElement as HTMLElement | null;
+  /** Closes the dialog when the screen changes (a link inside it was followed), so it never hides the new screen (#371). */
+  private readonly onNavigate = (): void => this.close();
 
   static open(title: string, body: HTMLElement, buttons: ModalButton[], wide = false): Modal { return new Modal(title, body, buttons, wide); }
 
@@ -24,10 +26,19 @@ export class Modal {
     this.overlay = h('div', { class: 'overlay' }, dialog);
     this.overlay.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') this.close(); });
     document.body.append(this.overlay);
+    window.addEventListener('hashchange', this.onNavigate);
     (dialog.querySelector('input, select, textarea, button') as HTMLElement | null)?.focus();
   }
 
-  close(): void { this.overlay.remove(); this.previousFocus?.focus(); this.onClose?.(); }
+  /**
+   * Closes the dialog and gives focus back to where it was.
+   * @returns nothing; calling it again on a closed dialog does nothing.
+   */
+  close(): void {
+    if (!this.overlay.isConnected) return;
+    window.removeEventListener('hashchange', this.onNavigate);
+    this.overlay.remove(); this.previousFocus?.focus(); this.onClose?.();
+  }
 
   static confirm(title: string, message: string, confirmLabel: string): Promise<boolean> {
     return new Promise(resolve => {
