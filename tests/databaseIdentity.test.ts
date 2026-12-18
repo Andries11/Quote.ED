@@ -55,7 +55,7 @@ describe('database identity (#81)', () => {
     const db = new Database(f); db.open(); expect(db.raw.pragma('application_id', { simple: true })).toBe(APP_ID); db.close();
   });
   it('I6 the dialog text is clear, and restoring a foreign file leaves the live data alone', async () => {
-    expect(startupFailureMessage(new ForeignDatabaseError())).toMatch(/not a Leather Quoting database/i);
+    expect(startupFailureMessage(new ForeignDatabaseError())).toMatch(/not a Quote.ED database/i);
     const d = dir(); const live = new Database(join(d, 'live.sqlite')); live.open();
     const foreign = join(d, 'foreign.sqlite'); raw(foreign, x => { x.exec('CREATE TABLE seller_settings (id INTEGER)'); x.pragma('application_id = 777'); x.pragma('journal_mode = DELETE'); });
     await expect(new BackupService(live, new Logger(null)).restoreBackup(foreign)).rejects.toThrow();

@@ -14,7 +14,7 @@ export default async function (t) {
     await win.waitForFunction(() => true);
     const opened = await app.evaluate(() => globalThis.__opened);
     assert.equal(opened.length, 2, 'both buttons opened a file');
-    assert.match(opened[0], /LeatherQuoting-UserGuide-EN\.pdf$/); assert.match(opened[1], /LeatherQuoting-UserGuide-AF\.pdf$/);
+    assert.match(opened[0], /QuoteED-UserGuide-EN\.pdf$/); assert.match(opened[1], /QuoteED-UserGuide-AF\.pdf$/);
     for (const p of opened) assert.ok(existsSync(p), `${p} exists`);
     await win.click('#help-diagnostics');
     await win.waitForSelector('h1:has-text("Business settings")');

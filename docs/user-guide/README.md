@@ -1,6 +1,6 @@
 # User guide (English and Afrikaans)
 
-- `LeatherQuoting-UserGuide-EN.pdf` and `LeatherQuoting-UserGuide-AF.pdf`: one guide page per screen of the app, with numbered marks on a picture of the real screen and an explanation of every mark, like a gadget manual. Both files have the same pages. The pictures show made-up demo data (`npm run seed:demo`), not real customers.
+- `QuoteED-UserGuide-EN.pdf` and `QuoteED-UserGuide-AF.pdf`: one guide page per screen of the app, with numbered marks on a picture of the real screen and an explanation of every mark, like a gadget manual. Both files have the same pages. The pictures show made-up demo data (`npm run seed:demo`), not real customers.
 - The app itself is English only, so the Afrikaans guide keeps the on-screen button names in English (in quotes) and explains them in Afrikaans.
 - **Proof-read the Afrikaans before it goes to customers.** It was written by the assistant, not a native speaker.
 

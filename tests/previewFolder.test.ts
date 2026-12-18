@@ -1,7 +1,7 @@
 // Ticket #149 (Frenchie's review of PR #113, point 6): preview PDFs hold customer data and must not pile up in the temp folder. Requirements:
 //   F1 clear() deletes everything inside the preview folder (files and sub-folders) and leaves the folder itself usable.
 //   F2 It never touches anything outside that folder: not siblings, not the parent.
-//   F3 It refuses a folder that is not named "leather-quoting-preview" (a wrong path can never wipe something else).
+//   F3 It refuses a folder that is not named "quoteed-preview" (a wrong path can never wipe something else).
 //   F4 A missing folder is fine, and a file that cannot be deleted (a PDF viewer still has it open on Windows) does not throw: the next start tries again.
 //   F4b (Frenchie's review) A deletion that FAILS for one file does not throw and the other files are still deleted; the failed one stays for the next start.
 //   F6 (Frenchie's review) A preview folder that is itself a link (symbolic link or Windows junction) is never cleared through and never used to write previews:
@@ -33,7 +33,7 @@ describe('PreviewFolder (#149)', () => {
   });
   it('F3 refuses a folder with any other name', () => {
     const r = root(); const dir = join(r, 'Documents'); mkdirSync(dir); writeFileSync(join(dir, 'precious.docx'), 'x');
-    expect(() => new PreviewFolder(dir)).toThrow(/leather-quoting-preview/);
+    expect(() => new PreviewFolder(dir)).toThrow(/quoteed-preview/);
     expect(existsSync(join(dir, 'precious.docx'))).toBe(true);
   });
   it('F4 a missing folder is fine, and clearing never throws', () => {
@@ -44,7 +44,7 @@ describe('PreviewFolder (#149)', () => {
     expect(main).toMatch(/previews\.clear\(\)/);
     expect(main.match(/previews\.clear\(\)/g)!.length).toBeGreaterThanOrEqual(2);       // at start and in before-quit
     expect(main).toMatch(/before-quit[^\n]*previews\.clear\(\)/);
-    expect(files).not.toMatch(/'leather-quoting-preview'/);                              // the name lives in one place only
+    expect(files).not.toMatch(/'quoteed-preview'/);                              // the name lives in one place only
     expect(files).toMatch(/this\.previews\.path/);
   });
   it('F4b a failed deletion for one file does not throw, and the others are still deleted', () => {
