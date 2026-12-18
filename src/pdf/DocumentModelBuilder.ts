@@ -9,7 +9,8 @@ const compact = (parts: (string | undefined)[]): string[] => parts.filter((p): p
 
 /**
  * Turns stored quotes/invoices into a printable view model. Issued documents use their frozen
- * snapshots, so later master-data edits never change a PDF (NFR-05).
+ * snapshots, so later product, price and business-settings edits never change a PDF (NFR-05). Customer details are the one
+ * exception (owner decision, #376): editing a customer refreshes the customer snapshot of all their quotes and invoices.
  * Deliberately has no tax rows, labels or fields (spec §6).
  */
 export class DocumentModelBuilder {
@@ -17,6 +18,7 @@ export class DocumentModelBuilder {
     const seller = q.sellerSnapshot ?? liveSeller;
     // A draft has no snapshot yet: it shows the live customer, with the delivery method chosen on the quote itself (ticket #234).
     const customer: CustomerSnapshot | null = q.customerSnapshot ?? (liveCustomer ? { ...liveCustomer, deliveryMethod: q.deliveryMethod } : null);
+    const draft = q.status === 'DRAFT'; // a draft's untouched notes and terms show the current defaults (#396)
     const fmt = new MoneyFormatter(q.currencyCode);
     const production = [q.productionValue, q.productionUnit].filter(Boolean).join(' ');
     return {
@@ -29,7 +31,7 @@ export class DocumentModelBuilder {
       items: this.items(q.items, fmt),
       totals: this.totals(q.subtotal, q.discountAmount, q.discountType, q.discountValue, q.finalTotal, fmt),
       sections: compact3([
-        ['Notes', q.notes], ['Terms & Conditions', q.terms], ['Deposit', seller.defaultDepositText],
+        ['Notes', draft ? q.notes || seller.defaultNotes : q.notes], ['Terms & Conditions', draft ? q.terms || seller.defaultTerms : q.terms], ['Deposit', seller.defaultDepositText],
       ]),
     };
   }

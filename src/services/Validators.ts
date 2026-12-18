@@ -17,6 +17,17 @@ export class Validators {
     return v;
   }
   /**
+   * A required name (material, product or client) with a capital letter on every word. Only the first letter of each word
+   * (after a space or hyphen) is raised; the rest is left as typed, so "UV" and "McDonald" survive. Extra spaces are squeezed.
+   * @param value what was typed
+   * @param label the field's name, for the error message
+   * @returns the name, trimmed and capitalised
+   * @throws ValidationError when it is empty
+   */
+  static name(value: string | undefined, label: string): string {
+    return Validators.required(value, label).replace(/\s+/g, ' ').replace(/(^|[\s-])(\p{L})/gu, (_m, sep: string, ch: string) => sep + ch.toUpperCase());
+  }
+  /**
    * An optional e-mail address: empty, or something that looks like name@place.tld.
    * @param value what was typed
    * @returns the address, trimmed ('' when none)

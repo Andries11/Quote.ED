@@ -65,11 +65,11 @@ describe('the real downloads (#244)', () => {
     const pdf = await app.pdfService.renderQuote(quote.id);
     expect([pdf.fileName, pdf.folder, pdf.kind]).toEqual(['Thandi-Nkosi-QT-000001.pdf', 'Thandi Nkosi', 'QUOTE']);
   });
-  it('F4: an issued quote keeps the name it was issued with', async () => {
+  it('F4: the file name of an issued quote follows a later customer rename (owner decision #376)', async () => {
     const app = memoryApp(); const { quote, customer } = acceptedQuote(app);
     app.customerService.update(customer.id, { ...customer, name: 'Renamed Person' });
     const pdf = await app.pdfService.renderQuote(quote.id);
-    expect([pdf.fileName, pdf.folder]).toEqual(['Thandi-Nkosi-QT-000001.pdf', 'Thandi Nkosi']);
+    expect([pdf.fileName, pdf.folder]).toEqual(['Renamed-Person-QT-000001.pdf', 'Renamed Person']);
   });
   it('F1: an invoice PDF is named the same way', async () => {
     const app = memoryApp(); const { quote } = acceptedQuote(app);

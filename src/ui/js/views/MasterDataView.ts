@@ -2,6 +2,7 @@ import { View } from '../core/View.js';
 import { h, clear, debounce } from '../core/dom.js';
 import { FieldDef, FormBuilder } from '../core/FormBuilder.js';
 import { Modal } from '../core/Modal.js';
+import { AutoSave } from './quote-builder/AutoSave.js';
 
 export interface Column<T> { header: string; cell: (item: T) => string | Node; align?: 'right' }
 interface Entity { id: number; active: boolean }
@@ -27,6 +28,13 @@ export abstract class MasterDataView<T extends Entity> extends View {
   private tbody!: HTMLElement;
   private query = '';
   private showInactive = false;
+  /**
+   * Optional: what happens when the user clicks a row's name or the row itself (#400, customers open their history).
+   * The Edit and Deactivate buttons stay either way.
+   * @param _item the clicked record
+   * @returns nothing
+   */
+  protected openName?(_item: T): void | Promise<void>;
 
   async render(root: HTMLElement): Promise<void> {
     const search = h('input', { type: 'search', placeholder: `Search ${this.noun}s…`, 'aria-label': `Search ${this.noun}s`, oninput: debounce(() => { this.query = (search as HTMLInputElement).value; void this.reload(); }, 200) });
@@ -46,8 +54,8 @@ export abstract class MasterDataView<T extends Entity> extends View {
     clear(this.tbody);
     if (items.length === 0) this.tbody.append(h('tr', {}, h('td', { colspan: this.columns.length + 1, class: 'empty' }, `No ${this.noun}s yet. Click “New ${this.noun}” to add one.`)));
     for (const item of items) {
-      this.tbody.append(h('tr', { class: item.active ? '' : 'inactive' },
-        ...this.columns.map(c => h('td', { class: c.align === 'right' ? 'num' : '' }, c.cell(item))),
+      this.tbody.append(h('tr', { class: item.active ? '' : 'inactive', ...(this.openName ? { onclick: (e: Event) => this.rowClicked(e, item) } : {}) },
+        ...this.columns.map((c, i) => h('td', { class: c.align === 'right' ? 'num' : '' }, this.openName && i === 0 ? this.nameLink(c.cell(item), item) : c.cell(item))),
         h('td', { class: 'row-actions' },
           ...this.rowActions(item, () => this.reload()),
           h('button', { class: 'btn btn-small', onclick: () => this.openForm(item) }, 'Edit'),
@@ -56,11 +64,33 @@ export abstract class MasterDataView<T extends Entity> extends View {
     }
   }
 
+  /**
+   * Makes a row's name clickable so it runs the openName hook (#400).
+   * @param text the name shown in the first column
+   * @param item the record it belongs to
+   * @returns an anchor holding the name
+   */
+  private nameLink(text: string | Node, item: T): HTMLElement {
+    return h('a', { href: '#', class: 'name-link', onclick: (e: Event) => { e.preventDefault(); e.stopPropagation(); void this.openName?.(item); } }, text);
+  }
+
+  /**
+   * A click anywhere on the row (but not on a button or link) runs the openName hook.
+   * @param e the click
+   * @param item the row's record
+   * @returns nothing
+   */
+  private rowClicked(e: Event, item: T): void {
+    if ((e.target as HTMLElement).closest('button, a, input')) return;
+    void this.openName?.(item);
+  }
+
   protected async openForm(item: T | null): Promise<void> {
     const form = new FormBuilder(this.fields, (item as unknown as Record<string, unknown>) ?? this.blank());
     const body = h('div', {}, form.element);
     if (item) { const extra = await this.extras(item); if (extra) body.append(extra); }
-    Modal.open(item ? `Edit ${this.noun}` : `New ${this.noun}`, body, [
+    const auto = item ? this.autoSaveEdits(form, item.id) : null;
+    const modal = Modal.open(item ? `Edit ${this.noun}` : `New ${this.noun}`, body, [
       { label: 'Cancel', onClick: () => undefined },
       { label: 'Save', primary: true, onClick: async () => {
         const values = form.read();
@@ -70,5 +100,22 @@ export abstract class MasterDataView<T extends Entity> extends View {
         await this.reload();
       } },
     ], true);
+    if (auto) modal.onClose = () => auto.stop();
+  }
+
+  /**
+   * Quietly saves edits to an EXISTING record a moment after the user stops typing (#395). New records are never auto-saved,
+   * because a half-typed one would create a junk record. A form that is not valid yet (a required box emptied) is simply not saved.
+   * @param form the open edit form
+   * @param id the record being edited
+   * @returns the autosaver; call stop() when the dialog closes
+   */
+  private autoSaveEdits(form: FormBuilder, id: number): AutoSave {
+    const auto = new AutoSave(() => true, async () => {
+      try { await this.update(id, form.read()); await this.reload(); } catch { /* not valid yet: the Save button still tells the user why */ }
+    });
+    form.element.addEventListener('input', auto.touch);
+    form.element.addEventListener('change', auto.touch);
+    return auto;
   }
 }

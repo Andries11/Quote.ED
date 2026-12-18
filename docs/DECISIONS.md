@@ -14,7 +14,7 @@
 1. **Invoice conversion is allowed from ACCEPTED, IN_PRODUCTION and COMPLETED.** Spec §4.6 says "accepted quote", but the
    lifecycle (§4.5) moves accepted quotes into production and completion before INVOICED. All three mean the customer accepted.
 2. **Quote numbers are assigned when the draft is created** (atomic sequence), not on issue.
-3. **Snapshots**: besides line items, the customer and seller details are frozen when a quote is issued (needed for NFR-05).
+3. **Snapshots**: besides line items, the customer and seller details are copied when a quote is issued (needed for NFR-05). Prices, totals and seller details stay frozen; the customer details are the one exception: editing a customer refreshes them on all that customer's quotes and invoices, whatever the status (owner decision, #376).
    Drafts show live customer/seller data in the PDF preview.
 4. **Default expiry**: new quotes get `quoteDate + defaultExpiryDays` (setting, default 30). Clearing the field means no expiry.
 5. **Invoice due date** is parsed from payment terms: "Net 30" / "30 days" gives +30 days, anything else is due on the invoice date.
@@ -73,7 +73,7 @@ A button in a top bar at the top right cycles System, Light, Dark. System follow
 ## Collection or courier (ticket #234, owner request)
 - Every quote and invoice is either **Collection** or **Deliver by courier**. The choice is made **per quote** and starts from a default saved on the **customer** (new customers start on Collection). The invoice copies it from the quote.
 - The **collection address** is a setting in Business settings, starting **blank** (issue #268: the app goes to other businesses, so no one's address is built in; each shop types its own).
-- The PDF prints a **Collection** block with that address, or a **Ship To** block with the customer's shipping address. Both are frozen when the quote is issued (customer and seller snapshots), so later edits never change an issued document.
+- The PDF prints a **Collection** block with that address, or a **Ship To** block with the customer's shipping address. The delivery method is frozen per quote when issued; the customer details on it follow the customer record (#376).
 - **Courier needs a shipping address to issue** (a draft may stay incomplete). This and "print on the PDFs" were my defaults for two questions the owner had not answered; the owner can overturn them.
 - Documents issued before this feature have no method in their snapshot and print exactly as they did (Ship To when there is an address). Migration 6 starts customers who already have a shipping address on Courier.
 
@@ -93,10 +93,19 @@ A button in a top bar at the top right cycles System, Light, Dark. System follow
 - The finish-date rule exists twice (`src/ui/js/core/FinishDate.ts` and `src/domain/FinishDate.ts`) because the UI and the main program are built separately; `tests/promisedDate.test.ts` W2 proves they agree.
 
 ## Where downloads go and what they are called (ticket #244, owner request)
-- `Documents\QuoteED\Exports\Quotes\<Customer name>\<Customer-name>-QT-000001.pdf`, and `...\Invoices\<Customer name>\<Customer-name>-INV-000001.pdf`. Windows-forbidden characters are removed, names are cut at 60 characters, no customer = folder `No customer` and file `Quote-<number>.pdf`. An issued document uses the customer name frozen on it.
+- `Documents\QuoteED\Exports\Quotes\<Customer name>\<Customer-name>-QT-000001.pdf`, and `...\Invoices\<Customer name>\<Customer-name>-INV-000001.pdf`. Windows-forbidden characters are removed, names are cut at 60 characters, no customer = folder `No customer` and file `Quote-<number>.pdf`. An issued document uses the customer name on its snapshot, which is refreshed whenever the customer is edited (#376).
 - The old `Documents\Leather Quoting` folder (exports and backups) is moved to `Documents\QuoteED` when the app starts (owner: "move everything"). One folder rename, never a merge or delete; if both folders exist nothing is touched and QuoteED is used; if the rename is refused the old folder keeps being used. Old PDFs are not re-sorted into customer folders. The data folder under AppData is unchanged.
 
 ## Two data folders after the rename (ticket #183)
 - v0.4.0 and earlier kept their data in `%APPDATA%\leather-quoting-system\data`; v0.5.0 and later use `%APPDATA%\Leather Quoting System\data`. At every start the app opens the folder that holds the data: the older one when the current one has no database or only an empty one (no customers, products, materials, quotes or invoices), otherwise the current one.
 - When **both** hold records the app never guesses and never merges: it asks once ("Which one should it open?", with counts and the last-changed day of each) and remembers the answer in `%APPDATA%\Leather Quoting System\data-folder.json`. Deleting that file makes it ask again. Closing the question closes the app without opening either set.
 - Nothing is ever moved, copied, merged or deleted between the two folders; the set not opened stays untouched. Started with `--user-data-dir` (the tests), the app uses that folder alone.
+
+## Drafts are saved on leaving and silently while typing (ticket #393)
+- A new quote with a **client and a subject** is always saved as a draft when the user leaves the screen, even with no item yet. Before, only a quote with a priced item was saved, so the rest was lost.
+- A draft may have **no items**; **issuing** a quote still needs at least one item, a customer and a production time.
+- While the user types, the quote builder saves quietly 1.5 s after the last change (no message, errors ignored). It pauses while the "carry on with a draft?" question is open and does not run in amend mode (#378).
+- Only the quote builder does this. Dialog forms (customers, products, materials) keep their Save button.
+
+## Edit dialogs save silently for existing records only (ticket #395)
+Customer, product and material edit dialogs autosave 1.5 s after typing stops (same `AutoSave` as the quote builder). New-record dialogs never autosave, because a half-typed record would be a junk record. An invalid form (a required box emptied) is skipped silently; the Save button still explains. Cancel no longer undoes edits already autosaved.

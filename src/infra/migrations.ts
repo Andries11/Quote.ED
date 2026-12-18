@@ -5,6 +5,31 @@ export interface Migration { version: number; name: string; sql: string }
  * SCHEMA RULE (spec §3.1): no vat/tax columns. tests/vatExclusion.test.ts enforces it.
  * Money and quantities are TEXT decimal strings to avoid binary float error.
  */
+const SYNC_TABLES = ['customer', 'product', 'material', 'product_material', 'quote', 'quote_item', 'invoice', 'invoice_item', 'production_unit'];
+
+/**
+ * Builds the SQL of migration 12 (ticket #381): for each syncable table a syncId (random, globally unique) and syncUpdatedAt column,
+ * old rows stamped with the epoch so they lose to any real edit, then triggers that keep both current and remember deletions.
+ * @returns the migration SQL text.
+ */
+function syncSql(): string {
+  const id = "lower(hex(randomblob(16)))";
+  const now = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
+  const parts = ['CREATE TABLE sync_tombstone (tableName TEXT NOT NULL, syncId TEXT NOT NULL, deletedAt TEXT NOT NULL, PRIMARY KEY (tableName, syncId));'];
+  for (const t of SYNC_TABLES) {
+    parts.push(
+      `ALTER TABLE ${t} ADD COLUMN syncId TEXT NOT NULL DEFAULT '';`,
+      `ALTER TABLE ${t} ADD COLUMN syncUpdatedAt TEXT NOT NULL DEFAULT '';`,
+      `UPDATE ${t} SET syncId = ${id}, syncUpdatedAt = '1970-01-01T00:00:00.000Z';`,
+      `CREATE UNIQUE INDEX idx_${t}_syncId ON ${t}(syncId);`,
+      `CREATE TRIGGER ${t}_sync_insert AFTER INSERT ON ${t} WHEN NEW.syncId = '' BEGIN UPDATE ${t} SET syncId = ${id}, syncUpdatedAt = ${now} WHERE id = NEW.id; END;`,
+      `CREATE TRIGGER ${t}_sync_update AFTER UPDATE ON ${t} WHEN NEW.syncUpdatedAt = OLD.syncUpdatedAt BEGIN UPDATE ${t} SET syncUpdatedAt = ${now} WHERE id = NEW.id; END;`,
+      `CREATE TRIGGER ${t}_sync_delete AFTER DELETE ON ${t} BEGIN INSERT OR REPLACE INTO sync_tombstone (tableName, syncId, deletedAt) VALUES ('${t}', OLD.syncId, ${now}); END;`,
+    );
+  }
+  return parts.join('\n');
+}
+
 export const MIGRATIONS: Migration[] = [
   {
     version: 1,
@@ -233,6 +258,24 @@ ALTER TABLE invoice_item ADD COLUMN unitCost TEXT NOT NULL DEFAULT '';
     // cancelling. Nothing is lost: the total and the payment made stay, so the old balance (total minus payment) can always be worked out again.
     sql: `
 UPDATE invoice SET balanceDue = '0.00' WHERE status = 'CANCELLED';
+`,
+  },
+  {
+    version: 12,
+    name: 'unique ids and change tracking for live sync (ticket #381)',
+    // Additive only: new columns, one new table, triggers. Nothing existing is changed. Rows of unknown age get the epoch as updatedAt,
+    // so under "newest edit wins" (#380) they never beat a real edit made on another PC.
+    sql: syncSql(),
+  },
+  {
+    version: 13,
+    name: 'one master list of material units: each, meter, pair (ticket #387)',
+    // Additive only: one new table. Units materials already use (including odd free-text ones) are copied in, so no material points at a unit
+    // that is not in the list; the materials themselves are not touched. Production units are a separate list and are not touched.
+    sql: `
+CREATE TABLE material_unit (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE COLLATE NOCASE);
+INSERT INTO material_unit (name) VALUES ('each'), ('meter'), ('pair');
+INSERT OR IGNORE INTO material_unit (name) SELECT DISTINCT TRIM(unitOfMeasure) FROM material WHERE TRIM(unitOfMeasure) <> '' ORDER BY TRIM(unitOfMeasure) COLLATE NOCASE;
 `,
   },
 ];

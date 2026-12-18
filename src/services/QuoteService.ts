@@ -62,7 +62,8 @@ export class QuoteService {
    */
   createDraft(input: QuoteInput): Quote {
     const s = this.settings.get();
-    const body = this.prepare(input, s.currencyCode, s.defaultNotes, s.defaultTerms, input.expiryDate === undefined ? this.defaultExpiry(input.quoteDate, s.defaultExpiryDays) : undefined);
+    const body = this.prepare(input, s.currencyCode, s.defaultNotes, s.defaultTerms, input.expiryDate === undefined ? this.defaultExpiry(input.quoteDate, s.defaultExpiryDays) : undefined, true);
+    this.leaveDefaultsUnfrozen(body.header, s);
     const id = this.database.transaction(() => {
       const number = `QT-${String(this.sequences.next('quote')).padStart(6, '0')}`;
       return this.quotes.insert({ ...body.header, quoteNumber: number, status: 'DRAFT' }, body.items);
@@ -79,7 +80,24 @@ export class QuoteService {
   updateDraft(id: number, input: QuoteInput): Quote {
     const existing = this.get(id);
     if (existing.status !== 'DRAFT') throw new ValidationError('Only draft quotes can be edited. Issued quotes are locked.');
-    const body = this.prepare(input, existing.currencyCode, '', '', undefined);
+    const body = this.prepare(input, existing.currencyCode, '', '', undefined, true);
+    this.leaveDefaultsUnfrozen(body.header, this.settings.get());
+    this.database.transaction(() => this.quotes.updateDraft(id, body.header, body.items));
+    return this.get(id);
+  }
+
+  /**
+   * Amends a quote that is In To do (Accepted) or In production (tickets #378, #402). The status, quote number, start day and the frozen customer and seller details stay as they are;
+   * the customer cannot be changed. The promised date follows the new production time because it is worked out from the start day.
+   * @param id the quote
+   * @param input the quote as the screen sent it
+   * @returns the quote after the change
+   * @throws ValidationError when the quote is not in To do or In production
+   */
+  amendInProduction(id: number, input: QuoteInput): Quote {
+    const existing = this.get(id);
+    if (existing.status !== 'IN_PRODUCTION' && existing.status !== 'ACCEPTED') throw new ValidationError('Only a quote that is in To do or in production can be amended. Other issued quotes are locked.');
+    const body = this.prepare({ ...input, customerId: existing.customerId }, existing.currencyCode, '', '', undefined);
     this.database.transaction(() => this.quotes.updateDraft(id, body.header, body.items));
     return this.get(id);
   }
@@ -115,6 +133,7 @@ export class QuoteService {
     };
     this.database.transaction(() => {
       this.quotes.setSnapshots(id, snap, this.settings.get());
+      this.quotes.setText(id, q.notes, q.terms); // freeze the text the draft showed on the day it is issued (#396)
       this.quotes.setStatus(id, 'ISSUED');
     });
     return this.get(id);
@@ -143,7 +162,28 @@ export class QuoteService {
   get(id: number): Quote {
     const q = this.quotes.get(id);
     if (!q) throw new NotFoundError('Quote', id);
-    return q;
+    return q.status === 'DRAFT' ? this.withCurrentDefaults(q) : q;
+  }
+
+  /**
+   * A draft stores empty notes or terms when the text is still the default (ticket #396), so it follows later changes to the defaults.
+   * Typed text that equals the default at save time is stored the same way. A draft whose text was cleared on purpose reads as the default too.
+   * @param header the draft body about to be saved; its notes and terms are changed in place
+   * @param settings the business settings holding the current defaults
+   */
+  private leaveDefaultsUnfrozen(header: { notes: string; terms: string }, settings: { defaultNotes: string; defaultTerms: string }): void {
+    if (header.notes === settings.defaultNotes) header.notes = '';
+    if (header.terms === settings.defaultTerms) header.terms = '';
+  }
+
+  /**
+   * Fills a draft's untouched (empty) notes and terms with the current defaults.
+   * @param q the draft as stored
+   * @returns the draft as the screen and the PDF show it
+   */
+  private withCurrentDefaults(q: Quote): Quote {
+    const s = this.settings.get();
+    return { ...q, notes: q.notes || s.defaultNotes, terms: q.terms || s.defaultTerms };
   }
 
   /**
@@ -181,14 +221,15 @@ export class QuoteService {
    * @param defaultNotes notes used when the input has none
    * @param defaultTerms terms used when the input has none
    * @param defaultExpiry expiry date to use when the input has none; undefined means validate the input's own date
+   * @param allowNoItems true for a draft: a started quote with no items yet is kept (#393); issuing still needs an item
    * @returns the checked quote body with every money amount recomputed
    */
-  private prepare(input: QuoteInput, currency: string, defaultNotes: string, defaultTerms: string, defaultExpiry: string | null | undefined): { items: NewQuoteItem[]; header: Omit<QuoteHeader, 'quoteNumber' | 'status'> } {
+  private prepare(input: QuoteInput, currency: string, defaultNotes: string, defaultTerms: string, defaultExpiry: string | null | undefined, allowNoItems = false): { items: NewQuoteItem[]; header: Omit<QuoteHeader, 'quoteNumber' | 'status'> } {
     const quoteDate = Validators.date(input.quoteDate, 'Quote date');
     const expiry = defaultExpiry !== undefined ? defaultExpiry : (input.expiryDate ? Validators.date(input.expiryDate, 'Expiry date') : null);
     if (expiry && expiry < quoteDate) throw new ValidationError('Expiry date cannot be before the quote date.', 'expiryDate');
     if (input.customerId != null && !this.customers.get(input.customerId)) throw new NotFoundError('Customer', input.customerId);
-    if (input.items.length === 0) throw new ValidationError('Add at least one item.');
+    if (input.items.length === 0 && !allowNoItems) throw new ValidationError('Add at least one item.');
 
     const resolved = this.resolveItems(input.items);
     const totals = this.calculator.calculate(resolved, { type: input.discountType, value: input.discountValue ?? '0' });
