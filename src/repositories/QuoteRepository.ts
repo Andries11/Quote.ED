@@ -52,6 +52,16 @@ export class QuoteRepository extends BaseRepository {
   }
 
   /**
+   * Stores the notes and terms text of one quote (used to freeze the defaults a draft was showing when it is issued, #396).
+   * @param id the quote
+   * @param notes the notes to store
+   * @param terms the terms and conditions to store
+   */
+  setText(id: number, notes: string, terms: string): void {
+    this.db.prepare('UPDATE quote SET notes = ?, terms = ? WHERE id = ?').run(notes, terms, id);
+  }
+
+  /**
    * Replaces only the customer snapshot of one quote (the seller snapshot and the prices stay as issued).
    * @param id the quote
    * @param customer the customer details to store
