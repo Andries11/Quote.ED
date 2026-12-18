@@ -2,6 +2,15 @@
 
 ## v0.6.1 - 2026-12-18
 
+**What's new for you**
+
+- **Editing a customer.** If you click a quote link in a customer's History, the Edit customer window now closes and the quote opens on its own.
+- **Typing notes on a quote** no longer makes the screen jump up and down.
+- **Name changes.** The guides, backup file names and diagnostics now say Quote.ED.
+- After an update, wait a few seconds before opening the app again.
+
+**Technical changes**
+
 - Stop the quote screen jumping while typing in Notes (#374)
 - Close dialogs when the screen changes (#372)
 - Rename the visible "Leather Quoting" names to Quote.ED (#370)
