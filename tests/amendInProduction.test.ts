@@ -38,13 +38,22 @@ describe('amend a quote in production (#378)', () => {
     expect(after.customerSnapshot).toEqual(refreshed);
   });
 
-  it.each(['DRAFT', 'ISSUED', 'ACCEPTED', 'COMPLETED'] as const)('is refused when the quote is %s', (status) => {
+  it.each(['DRAFT', 'ISSUED', 'COMPLETED'] as const)('is refused when the quote is %s', (status) => {
     const app = memoryApp();
     const { quote, customer, product } = seedQuote(app);
     if (status !== 'DRAFT') app.quoteService.issue(quote.id);
-    if (status === 'ACCEPTED' || status === 'COMPLETED') app.quoteService.changeStatus(quote.id, 'ACCEPTED');
+    if (status === 'COMPLETED') app.quoteService.changeStatus(quote.id, 'ACCEPTED');
     if (status === 'COMPLETED') { app.quoteService.changeStatus(quote.id, 'IN_PRODUCTION'); app.quoteService.changeStatus(quote.id, 'COMPLETED'); }
     expect(() => app.quoteService.amendInProduction(quote.id, { customerId: customer.id, quoteDate: '2026-03-01', discountType: 'NONE', items: [{ productId: product.id, quantity: '1' }] })).toThrow(/in production/i);
+  });
+
+  it('a quote in To do (ACCEPTED) can be amended too: 3 x R450 = R1,350.00, status and number stay (owner, #402: To do = Accepted)', () => {
+    const app = memoryApp();
+    const { quote, customer, product } = acceptedQuote(app);
+    const after = app.quoteService.amendInProduction(quote.id, { customerId: customer.id, quoteDate: quote.quoteDate, discountType: 'NONE', items: [{ productId: product.id, quantity: '3' }] });
+    expect(after.finalTotal).toBe('1350.00');
+    expect(after.status).toBe('ACCEPTED');
+    expect(after.quoteNumber).toBe(quote.quoteNumber);
   });
 
   it('a draft still cannot use the draft-only route once issued (unchanged lock)', () => {

@@ -47,15 +47,15 @@ export class QuoteBuilderView extends View {
 
   /**
    * Loads what the form needs (settings, products, customers and the draft being edited) and builds the page.
-   * Only a draft or an In production quote can be edited; any other is refused and the user is sent to the quote.
+   * Only a draft, To do or In production quote can be edited; any other is refused and the user is sent to the quote.
    * @param root the element to build the page in
    */
   async render(root: HTMLElement): Promise<void> {
     const [settings, products, listed, existing, productionUnits] = await Promise.all([
       this.s.settings.load(), this.s.products.search(''), this.s.customers.search('', true), this.quoteId ? this.s.quotes.get(this.quoteId) : Promise.resolve(null), this.s.productionUnits.list(),
     ]);
-    this.settings = settings; this.products = products; this.amending = existing?.status === 'IN_PRODUCTION';
-    if (existing && existing.status !== 'DRAFT' && existing.status !== 'IN_PRODUCTION') { this.ctx.notify.error('Only draft quotes, or quotes in production, can be edited.'); this.ctx.router.go(`/quotes/${existing.id}`); return; }
+    this.settings = settings; this.products = products; this.amending = existing?.status === 'IN_PRODUCTION' || existing?.status === 'ACCEPTED';
+    if (existing && existing.status !== 'DRAFT' && !this.amending) { this.ctx.notify.error('Only draft quotes, quotes in To do, or quotes in production, can be edited.'); this.ctx.router.go(`/quotes/${existing.id}`); return; }
     // The customer list stops at 500 (#316): a draft's own customer past it is read by id and added, so the draft never shows blank and
     // leaving the screen can never save it without its customer (the same loss #52 fixed for inactive customers).
     const ownId = existing?.customerId ?? null;

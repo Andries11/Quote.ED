@@ -46,7 +46,7 @@ export class QuoteDetailView extends View {
       ...(q.notes || q.terms ? [h('section', { class: 'panel' }, q.notes ? h('p', { class: 'pre' }, q.notes) : null, q.terms ? h('p', { class: 'pre muted' }, q.terms) : null)] : []),
       h('div', { class: 'actions sticky' },
         q.status === 'DRAFT' ? h('a', { class: 'btn', href: `#/quotes/${q.id}/edit` }, 'Edit draft') : null,
-        q.status === 'IN_PRODUCTION' ? h('a', { class: 'btn', href: `#/quotes/${q.id}/edit` }, 'Edit quote') : null, // amend while in production (#378)
+        q.status === 'IN_PRODUCTION' || q.status === 'ACCEPTED' ? h('a', { class: 'btn', href: `#/quotes/${q.id}/edit` }, 'Edit quote') : null, // amend in To do or in production (#378, #402)
         q.status === 'DRAFT' ? act('Issue quote', async () => { if (!await Modal.confirm('Issue this quote?', 'Prices and customer details will be locked.', 'Issue quote')) return false; await this.s.quotes.issue(q.id); }, true) : null,
         ...(NEXT[q.status] ?? []).map(([s, label]) => act(label, () => this.s.quotes.setStatus(q.id, s))),
         canConvert ? act('Convert to invoice', async () => { const inv = await this.s.invoices.convert(q.id); this.ctx.notify.success(`${inv.invoiceNumber} created.`); this.ctx.router.go(`/invoices/${inv.id}`); }, true) : null,

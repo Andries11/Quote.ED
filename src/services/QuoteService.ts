@@ -87,16 +87,16 @@ export class QuoteService {
   }
 
   /**
-   * Amends a quote that is In production (ticket #378). The status, quote number, start day and the frozen customer and seller details stay as they are;
+   * Amends a quote that is In To do (Accepted) or In production (tickets #378, #402). The status, quote number, start day and the frozen customer and seller details stay as they are;
    * the customer cannot be changed. The promised date follows the new production time because it is worked out from the start day.
    * @param id the quote
    * @param input the quote as the screen sent it
    * @returns the quote after the change
-   * @throws ValidationError when the quote is not In production
+   * @throws ValidationError when the quote is not in To do or In production
    */
   amendInProduction(id: number, input: QuoteInput): Quote {
     const existing = this.get(id);
-    if (existing.status !== 'IN_PRODUCTION') throw new ValidationError('Only a quote that is in production can be amended. Other issued quotes are locked.');
+    if (existing.status !== 'IN_PRODUCTION' && existing.status !== 'ACCEPTED') throw new ValidationError('Only a quote that is in To do or in production can be amended. Other issued quotes are locked.');
     const body = this.prepare({ ...input, customerId: existing.customerId }, existing.currencyCode, '', '', undefined);
     this.database.transaction(() => this.quotes.updateDraft(id, body.header, body.items));
     return this.get(id);
