@@ -12,7 +12,7 @@ export default async function (t) {
     const q = await call('QuoteService', 'createDraft', { customerId: c.id, quoteDate: '2026-12-01', expiryDate: null, subject: 'Terms test', productionValue: '3', productionUnit: 'days', discountType: 'NONE', discountValue: '0', notes: '', terms: 'Terms version one',
       items: [{ productId: null, name: 'Terms belt', description: '', unitLabel: 'each', quantity: '1', unitPrice: '50.00' }] });
     await call('SettingsService', 'update', { ...settings, defaultTerms: 'Terms version two' });
-    await win.evaluate(id => { location.hash = `#/quotes/${id}`; }, q.id);
+    await win.evaluate(id => { location.hash = `#/quotes/${id}/edit`; }, q.id);
     await win.waitForSelector('.item-row input[aria-label="Unit price"]');
     const shown = await win.locator('textarea').evaluateAll(els => els.map(e => e.value));
     assert.ok(shown.includes('Terms version two'), `the draft form should show the new terms, got ${JSON.stringify(shown)}`);
