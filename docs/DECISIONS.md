@@ -72,7 +72,7 @@ A button in a top bar at the top right cycles System, Light, Dark. System follow
 
 ## Collection or courier (ticket #234, owner request)
 - Every quote and invoice is either **Collection** or **Deliver by courier**. The choice is made **per quote** and starts from a default saved on the **customer** (new customers start on Collection). The invoice copies it from the quote.
-- The **collection address** is a setting in Business settings, starting as `207 Marshall, Polokwane, Limpopo`.
+- The **collection address** is a setting in Business settings, starting **blank** (issue #268: the app goes to other businesses, so no one's address is built in; each shop types its own).
 - The PDF prints a **Collection** block with that address, or a **Ship To** block with the customer's shipping address. Both are frozen when the quote is issued (customer and seller snapshots), so later edits never change an issued document.
 - **Courier needs a shipping address to issue** (a draft may stay incomplete). This and "print on the PDFs" were my defaults for two questions the owner had not answered; the owner can overturn them.
 - Documents issued before this feature have no method in their snapshot and print exactly as they did (Ship To when there is an address). Migration 6 starts customers who already have a shipping address on Courier.
