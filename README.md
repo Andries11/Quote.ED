@@ -56,7 +56,7 @@ The renderer is sandboxed (`contextIsolation`, no Node access); it can only call
 ### Rules that are enforced by tests
 - **No VAT/tax anywhere**: schema, DTO keys, PDF text and source files are scanned (`tests/vatExclusion.test.ts`).
 - **Money is never a float**: decimal strings in SQLite and over IPC, half-up rounding to 2 dp.
-- **Issued documents are frozen**: customer and business details are copied onto the quote when issued; the invoice copies the quote's snapshot and never reads current product/customer data.
+- **Issued documents are frozen** (prices, totals, business details): copied onto the quote when issued; the invoice copies the quote's snapshot. The one exception is the customer's details, which update on all their quotes and invoices when the customer is edited (#376).
 - **Conversion is atomic**: one transaction; any failure rolls back the invoice, the number and the quote status.
 - **Totals are recalculated in the service** on every save and issue; the UI is never trusted.
 - **Backups are validated** before the live database is replaced, and a safety copy is kept.

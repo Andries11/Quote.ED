@@ -12,14 +12,37 @@ describe('historical snapshots (spec §3.2, NFR-05)', () => {
     expect(after.items[0]).toMatchObject({ unitPrice: '450.00', lineTotal: '4500.00', productNameSnapshot: 'Leather Belt' });
   });
 
-  it('changing the customer does not change an issued quote or its PDF model', () => {
+  it('changing the customer updates every quote of that customer, whatever its status, and its PDF model (owner decision, #376)', () => {
     const app = memoryApp();
     const { customer, quote } = seedQuote(app);
+    const draft = app.quoteService.createDraft({ customerId: customer.id, quoteDate: '2026-03-02', discountType: 'NONE', items: [{ name: 'x', unitPrice: '1', quantity: '1' }] });
+    const completed = acceptedQuote(app, {}, {}).quote; // another customer: must stay untouched
     app.quoteService.issue(quote.id);
-    app.customerService.update(customer.id, { ...customer, name: 'Someone Else', billingAddress: 'New address' });
+    app.quoteService.changeStatus(quote.id, 'ACCEPTED');
+    app.quoteService.changeStatus(quote.id, 'IN_PRODUCTION');
+    app.quoteService.changeStatus(quote.id, 'COMPLETED');
+    app.customerService.update(customer.id, {
+      ...customer, name: 'Anande Oberholzer', companyName: 'Oberholzer Co', phone: '0821112222', email: 'anande@example.com',
+      billingAddress: '9 New Street', shippingAddress: '3 Ship Road',
+    });
+    const q = app.quoteService.get(quote.id);
+    expect(q.status).toBe('COMPLETED');
+    expect(q.customerSnapshot).toMatchObject({ name: 'Anande Oberholzer', companyName: 'Oberholzer Co', phone: '0821112222', email: 'anande@example.com', billingAddress: '9 New Street', shippingAddress: '3 Ship Road' });
     const model = app.pdfService.quoteModel(quote.id);
-    expect(model.billTo[0]).toBe('Thandi Nkosi');
-    expect(model.billTo.join('|')).not.toContain('New address');
+    expect(model.billTo[0]).toBe('Anande Oberholzer');
+    expect(model.billTo.join('|')).toContain('9 New Street');
+    expect(app.quoteService.get(draft.id).customerSnapshot).toBeFalsy(); // drafts have no snapshot and show the live customer
+    expect(app.quoteService.get(completed.id).customerSnapshot).toMatchObject({ name: 'Thandi Nkosi' });
+    expect(q.finalTotal).toBe('4500.00'); // prices stay frozen
+  });
+
+  it('changing the customer updates the invoice of that customer and keeps the quote delivery method (owner decision, #376)', () => {
+    const app = memoryApp();
+    const { customer, quote } = acceptedQuote(app, { deliveryMethod: 'COURIER' } as never, { shippingAddress: '1 Ship Street' });
+    const inv = app.invoiceService.convertFromQuote(quote.id);
+    app.customerService.update(customer.id, { ...customer, name: 'Anande Oberholzer' });
+    expect(app.invoiceService.get(inv.id).customerSnapshot).toMatchObject({ name: 'Anande Oberholzer' });
+    expect(app.quoteService.get(quote.id).customerSnapshot).toMatchObject({ name: 'Anande Oberholzer', deliveryMethod: 'COURIER' });
   });
 
   it('changing business settings does not change an issued quote PDF model', () => {

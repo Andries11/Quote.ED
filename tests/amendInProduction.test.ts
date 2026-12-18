@@ -29,11 +29,13 @@ describe('amend a quote in production (#378)', () => {
     expect(after.promisedDate).toBe(start.toISOString().slice(0, 10));
   });
 
-  it('the frozen customer snapshot is not changed', () => {
+  it('amending does not touch the customer details; they follow the customer (#378, owner decision #376)', () => {
     const { app, product, customer, q, input } = inProduction();
     app.customerService.update(customer.id, { ...customer, name: 'Someone Else' });
+    const refreshed = app.quoteService.get(q.id).customerSnapshot;
+    expect(refreshed).toMatchObject({ name: 'Someone Else' });
     const after = app.quoteService.amendInProduction(q.id, { ...input, items: [{ productId: product.id, quantity: '3' }] });
-    expect(after.customerSnapshot).toEqual(q.customerSnapshot);
+    expect(after.customerSnapshot).toEqual(refreshed);
   });
 
   it.each(['DRAFT', 'ISSUED', 'ACCEPTED', 'COMPLETED'] as const)('is refused when the quote is %s', (status) => {

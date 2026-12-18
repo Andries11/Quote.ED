@@ -4,7 +4,8 @@ import { QuoteRepository } from '../repositories/QuoteRepository';
 import { InvoiceRepository } from '../repositories/InvoiceRepository';
 import { NotFoundError } from '../domain/errors';
 import { Validators } from './Validators';
-import type { Customer, CustomerInput, Invoice, Quote } from '../domain/types';
+import type { Database } from '../infra/Database';
+import type { Customer, CustomerInput, CustomerSnapshot, Invoice, Quote } from '../domain/types';
 
 /** Customers: add, change, look up, deactivate, and show each customer's quotes and invoices. What the screen sends is cleaned and checked here. */
 export class CustomerService {
@@ -12,8 +13,12 @@ export class CustomerService {
    * @param repo where customers are stored
    * @param quotes where quotes are stored (for a customer's history)
    * @param invoices where invoices are stored (for a customer's history)
+   * @param database used to change the customer and all their documents in one step
    */
-  constructor(private readonly repo: CustomerRepository, private readonly quotes: QuoteRepository, private readonly invoices: InvoiceRepository) {}
+  constructor(
+    private readonly repo: CustomerRepository, private readonly quotes: QuoteRepository, private readonly invoices: InvoiceRepository,
+    private readonly database: Database,
+  ) {}
 
   /**
    * Adds a customer after cleaning and checking the input.
@@ -23,15 +28,40 @@ export class CustomerService {
   create(input: CustomerInput): Customer { return this.repo.create(this.clean(input)); }
 
   /**
-   * Changes a customer after cleaning and checking the input.
+   * Changes a customer after cleaning and checking the input. Owner decision (#376): the change also reaches every quote and invoice of
+   * that customer, whatever its status, so a downloaded PDF always shows the current details. Prices, totals and the seller's details stay as issued.
+   * It all happens in one step: if any part fails, nothing changes.
    * @param id the customer
    * @param input the customer as the screen sent it
    * @returns the customer after the change
    */
   update(id: number, input: CustomerInput): Customer {
     this.get(id);
-    this.repo.update(id, this.clean(input));
+    const clean = this.clean(input);
+    this.database.transaction(() => {
+      this.repo.update(id, clean);
+      this.refreshDocuments(this.get(id));
+    });
     return this.get(id);
+  }
+
+  /**
+   * Copies the customer's current details onto the stored customer details of each of their quotes (drafts have none and show the live customer)
+   * and invoices. A quote keeps its own delivery method.
+   * @param c the customer after the change
+   */
+  private refreshDocuments(c: Customer): void {
+    const fresh: CustomerSnapshot = {
+      name: c.name, companyName: c.companyName, phone: c.phone, email: c.email, billingAddress: c.billingAddress, shippingAddress: c.shippingAddress,
+      ...AddressRules.clean(c, 'billing'), ...AddressRules.clean(c, 'shipping'),
+    };
+    for (const q of this.quotes.forCustomer(c.id)) {
+      if (!q.customerSnapshot) continue;
+      this.quotes.setCustomerSnapshot(q.id, { ...fresh, ...(q.customerSnapshot.deliveryMethod ? { deliveryMethod: q.customerSnapshot.deliveryMethod } : {}) });
+    }
+    for (const inv of this.invoices.forCustomer(c.id)) {
+      this.invoices.setCustomerSnapshot(inv.id, { ...fresh, ...(inv.customerSnapshot?.deliveryMethod ? { deliveryMethod: inv.customerSnapshot.deliveryMethod } : {}) });
+    }
   }
 
   /**

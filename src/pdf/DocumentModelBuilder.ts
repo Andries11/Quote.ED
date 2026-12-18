@@ -9,7 +9,8 @@ const compact = (parts: (string | undefined)[]): string[] => parts.filter((p): p
 
 /**
  * Turns stored quotes/invoices into a printable view model. Issued documents use their frozen
- * snapshots, so later master-data edits never change a PDF (NFR-05).
+ * snapshots, so later product, price and business-settings edits never change a PDF (NFR-05). Customer details are the one
+ * exception (owner decision, #376): editing a customer refreshes the customer snapshot of all their quotes and invoices.
  * Deliberately has no tax rows, labels or fields (spec §6).
  */
 export class DocumentModelBuilder {
