@@ -26,7 +26,7 @@ export const ARG_RULES: Readonly<Record<string, readonly Kind[]>> = {
   'MaterialService.search': ['searchText', 'optFlag'], 'MaterialService.create': ['object'], 'MaterialService.update': ['id', 'object'],
   'MaterialService.deactivate': ['id'], 'MaterialService.reactivate': ['id'],
   'ProductionUnitService.list': [], 'ProductionUnitService.add': ['text'], 'ProductionUnitService.rename': ['id', 'text'], 'ProductionUnitService.remove': ['id'],
-  'QuoteService.calculate': ['object'], 'QuoteService.createDraft': ['object'], 'QuoteService.updateDraft': ['id', 'object'], 'QuoteService.issue': ['id'],
+  'QuoteService.calculate': ['object'], 'QuoteService.createDraft': ['object'], 'QuoteService.updateDraft': ['id', 'object'], 'QuoteService.amendInProduction': ['id', 'object'], 'QuoteService.issue': ['id'],
   'QuoteService.changeStatus': ['id', 'text'], 'QuoteService.get': ['id'], 'QuoteService.search': ['searchText', 'optText'],
   'InvoiceService.convertFromQuote': ['id'], 'InvoiceService.get': ['id'], 'InvoiceService.search': ['searchText', 'optText'],
   'InvoiceService.changeStatus': ['id', 'text'], 'InvoiceService.recordPayment': ['id', 'text'],

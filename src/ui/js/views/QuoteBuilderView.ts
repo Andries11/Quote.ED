@@ -24,7 +24,7 @@ export class QuoteBuilderView extends View {
   private products: Product[] = [];
   /** True once the quote was issued, or the user chose to carry on with another draft: leaving must then not save this form (#242). */
   private finished = false;
-  private dirty = false;   // true when the form has changed since it was last saved
+  private amending = false; private dirty = false;   // amending: an In production quote is being edited (#378), saved only by Save changes; dirty: changed since last saved
   private readonly prompt = new DraftPrompt(() => this.attempt(() => this.s.quotes.search('', 'DRAFT')), id => { this.finished = true; unsavedQuotes.drop('new'); this.ctx.router.go(`/quotes/${id}/edit`); });
   private customerField!: CustomerField;
   private itemRows!: ItemRows;
@@ -45,15 +45,15 @@ export class QuoteBuilderView extends View {
 
   /**
    * Loads what the form needs (settings, products, customers and the draft being edited) and builds the page.
-   * An issued quote cannot be edited: the user is told and sent to the quote instead.
+   * Only a draft or an In production quote can be edited; any other is refused and the user is sent to the quote.
    * @param root the element to build the page in
    */
   async render(root: HTMLElement): Promise<void> {
     const [settings, products, listed, existing, productionUnits] = await Promise.all([
       this.s.settings.load(), this.s.products.search(''), this.s.customers.search('', true), this.quoteId ? this.s.quotes.get(this.quoteId) : Promise.resolve(null), this.s.productionUnits.list(),
     ]);
-    this.settings = settings; this.products = products;
-    if (existing && existing.status !== 'DRAFT') { this.ctx.notify.error('Only draft quotes can be edited.'); this.ctx.router.go(`/quotes/${existing.id}`); return; }
+    this.settings = settings; this.products = products; this.amending = existing?.status === 'IN_PRODUCTION';
+    if (existing && existing.status !== 'DRAFT' && existing.status !== 'IN_PRODUCTION') { this.ctx.notify.error('Only draft quotes, or quotes in production, can be edited.'); this.ctx.router.go(`/quotes/${existing.id}`); return; }
     // The customer list stops at 500 (#316): a draft's own customer past it is read by id and added, so the draft never shows blank and
     // leaving the screen can never save it without its customer (the same loss #52 fixed for inactive customers).
     const ownId = existing?.customerId ?? null;
@@ -62,7 +62,7 @@ export class QuoteBuilderView extends View {
     // New quotes offer active customers only. A draft also keeps ITS customer even if that customer was deactivated since (#52),
     // otherwise the select would show blank and saving would silently wipe the customer from the quote.
     this.customerField = new CustomerField(customers.filter(c => c.active || c.id === existing?.customerId), data => this.attempt(() => this.s.customers.create(data)), m => this.ctx.notify.success(m));
-    this.customerField.fill(existing?.customerId ?? null);
+    this.customerField.fill(existing?.customerId ?? null); this.customerField.element.disabled = this.amending; // frozen on an issued quote (#378)
     this.itemRows = new ItemRows(() => this.products, this.units, () => productionUnits.map(u => u.name), {
       typed: () => this.recalc(), changed: () => { this.remember(); void this.updateTotals(); },
     });
@@ -98,10 +98,10 @@ export class QuoteBuilderView extends View {
         field('terms', 'Terms & conditions', h('textarea', { rows: 4 }, q ? q.terms : settings.defaultTerms), true)),
         this.totals.host),
       h('div', { class: 'actions sticky' },
-        h('button', { class: 'btn', onclick: () => void this.save() }, 'Save draft'),
+        h('button', { class: 'btn', onclick: () => void this.save() }, this.amending ? 'Save changes' : 'Save draft'),
         h('button', { class: 'btn', onclick: () => void this.pdf('preview') }, 'Preview PDF'),
         h('button', { class: 'btn', onclick: () => void this.pdf('save') }, 'Download PDF'),
-        h('button', { class: 'btn btn-primary', onclick: () => void this.issue() }, 'Issue quote')),
+        this.amending ? null : h('button', { class: 'btn btn-primary', onclick: () => void this.issue() }, 'Issue quote')),
     );
     this.f.discountType.addEventListener('change', this.recalc);
     if (q && q.items.length) for (const it of q.items) this.itemRows.add(it);
@@ -129,7 +129,7 @@ export class QuoteBuilderView extends View {
    * and "New quote" opens blank next time (#242). A form with no complete item is simply forgotten.
    */
   override async leave(): Promise<void> {
-    if (this.finished || !this.dirty) return;
+    if (this.finished || !this.dirty || this.amending) return; // an amended quote is saved only when the user presses Save changes (#378)
     if (worthSaving(this.collect().items)) await this.save();
     else if (!this.quoteId) unsavedQuotes.drop('new');
   }
@@ -203,13 +203,13 @@ export class QuoteBuilderView extends View {
   private async save(): Promise<Quote | undefined> {
     const typed = this.collect();
     const dto = { ...typed, items: withoutEmptyLines(typed.items) };
-    const saved = await this.attempt(() => this.quoteId ? this.s.quotes.update(this.quoteId, dto) : this.s.quotes.create(dto));
+    const saved = await this.attempt(() => this.quoteId ? (this.amending ? this.s.quotes.amend(this.quoteId, dto) : this.s.quotes.update(this.quoteId, dto)) : this.s.quotes.create(dto));
     if (saved) {
       if (!this.quoteId && location.hash === '#/quotes/new') history.replaceState(null, '', `#/quotes/${saved.id}/edit`); // still on this screen: its address becomes the draft's (not when leaving saved it, #341)
       unsavedQuotes.drop('new', `edit:${saved.id}`); // the saved draft is now the truth (#46)
       this.dirty = false;
       this.quoteId = saved.id;
-      this.ctx.notify.success(`Draft ${saved.quoteNumber} saved.`);
+      this.ctx.notify.success(this.amending ? `${saved.quoteNumber} changes saved.` : `Draft ${saved.quoteNumber} saved.`);
     }
     return saved;
   }
