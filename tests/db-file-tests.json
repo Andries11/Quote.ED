@@ -7,6 +7,7 @@
   "tests/databaseIndexes.test.ts",
   "tests/databaseValueRules.test.ts",
   "tests/logPrivacy.test.ts",
+  "tests/materialUnits.test.ts",
   "tests/logoLocation.test.ts",
   "tests/migrationBusinessDetails.test.ts",
   "tests/migrationCancelledBalance.test.ts",

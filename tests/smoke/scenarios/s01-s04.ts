@@ -100,7 +100,7 @@ export const s04: S = { id: 'S04', title: 'Products and materials: create, and k
   await c.step('attach the material to the product with a quantity', async () => {
     await win.click('tr:has-text("Recipe Belt") button:has-text("Materials")');
     await win.click('.modal button:has-text("Add material")');
-    await win.selectOption('.modal .recipe-row select', { label: 'Smoke Hide (unit)' });
+    await win.selectOption('.modal .recipe-row select', { label: 'Smoke Hide (each)' });
     await win.fill('.modal .recipe-row input', '2');
     await saveInModal(win);
     await win.waitForSelector('.toast-ok:has-text("Materials saved")');

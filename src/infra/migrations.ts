@@ -267,6 +267,17 @@ UPDATE invoice SET balanceDue = '0.00' WHERE status = 'CANCELLED';
     // so under "newest edit wins" (#380) they never beat a real edit made on another PC.
     sql: syncSql(),
   },
+  {
+    version: 13,
+    name: 'one master list of material units: each, meter, pair (ticket #387)',
+    // Additive only: one new table. Units materials already use (including odd free-text ones) are copied in, so no material points at a unit
+    // that is not in the list; the materials themselves are not touched. Production units are a separate list and are not touched.
+    sql: `
+CREATE TABLE material_unit (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE COLLATE NOCASE);
+INSERT INTO material_unit (name) VALUES ('each'), ('meter'), ('pair');
+INSERT OR IGNORE INTO material_unit (name) SELECT DISTINCT TRIM(unitOfMeasure) FROM material WHERE TRIM(unitOfMeasure) <> '' ORDER BY TRIM(unitOfMeasure) COLLATE NOCASE;
+`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
