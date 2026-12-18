@@ -2,6 +2,20 @@
 
 ## v0.6.2 - 2026-12-18
 
+**What's new for you**
+
+- **Click a customer's name** to see all their quotes and invoices in one window. You can preview or download each one.
+- **Edit a quote that is in To do** (Accepted) or in production. Issued, rejected, expired, completed and invoiced quotes stay locked.
+- **Edit and Deactivate** stay on each customer row.
+- **Edits save by themselves** in customer, product and material windows. A new quote you started is kept as a Draft when you leave it.
+- **Names get capital letters** automatically for materials, products and clients.
+- **Changing a customer** updates their details on all their quotes and invoices.
+- **Material units** (each, meter, pair) can be changed in Settings.
+- **Draft quotes** use the current default notes and terms.
+- After an update, wait a few seconds before opening the app again.
+
+**Technical changes**
+
 - feat: customer history dialog; To do quotes editable (#400, #402) (#401)
 - Drafts show the current default notes and terms (#396) (#398)
 - Sync dev with master after v0.6.1 (#399)
