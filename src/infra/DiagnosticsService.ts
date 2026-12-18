@@ -1,4 +1,5 @@
-import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { ValidationError } from '../domain/errors';
 import { Logger } from './Logger';
 import { redactText } from './LogRedactor';
@@ -13,7 +14,6 @@ const SLUG = /^[\w:.\-/# ]{1,80}$/;
 const MAX_PER_SECOND = 20;
 const VIEW_DEFAULT = 200;
 const VIEW_MAX = 500;
-const ERROR_LINES_IN_BUNDLE = 100;
 
 /**
  * Diagnostics for the Settings screen and for support (ticket #97): takes usage events from the screen, shows recent log lines, builds
@@ -75,9 +75,9 @@ export class DiagnosticsService {
    */
   summary(): LogSummary {
     this.logger.flush();
-    const files = this.logger.files();
-    const errors = this.lines().map(toRow).filter((r): r is LogRow => !!r && r.level === 'ERROR');
-    return { files: files.length, bytes: files.reduce((n, f) => n + statSync(f).size, 0), errors: errors.length, lastErrorAt: errors.length ? errors[errors.length - 1].t : null };
+    const read = this.readFiles();   // one read of every file; a file rotated away meanwhile is skipped (#271)
+    const errors = read.flatMap(f => f.lines).map(toRow).filter((r): r is LogRow => !!r && r.level === 'ERROR');
+    return { files: read.length, bytes: read.reduce((n, f) => n + f.bytes, 0), errors: errors.length, lastErrorAt: errors.length ? errors[errors.length - 1].t : null };
   }
 
   /** Deletes every log file after the user confirmed. */
@@ -88,16 +88,16 @@ export class DiagnosticsService {
   }
 
   /**
-   * Builds the support bundle: header, system facts, the last 100 error lines, then the full redacted log. Contains no database content.
+   * Builds the support bundle: header, system facts, then the full redacted log, in which each warning and error appears once (owner decision, #298).
+   * Contains no database content.
    * @returns the bundle as plain text, ready to save
    */
   buildBundle(): string {
     const all = this.lines();
-    const errorLines = all.filter(l => /"level":"(ERROR|WARN)"/.test(l)).slice(-ERROR_LINES_IN_BUNDLE);
     return [
-      'LEATHER QUOTING SYSTEM - DIAGNOSTICS', 'This file contains no customer details and no database. It is safe to send to your developer.',
-      `Created: ${new Date(this.now()).toISOString()}`, '', '== SYSTEM ==', JSON.stringify(this.systemInfo(), null, 2), '',
-      `== LAST ${ERROR_LINES_IN_BUNDLE} WARNINGS AND ERRORS ==`, ...errorLines, '', '== FULL LOG (oldest first) ==', ...all, '',
+      'LEATHER QUOTING SYSTEM - DIAGNOSTICS', 'This file holds no database. Personal details are masked as far as possible; please glance through the file before you send it. The app never sends it anywhere.',
+      `Created: ${new Date(this.now()).toISOString()}`, '', '== SYSTEM ==', JSON.stringify(this.systemInfo(), (_k, v) => (typeof v === 'string' ? redactText(v) : v), 2), '',
+      '== FULL LOG (oldest first) ==', ...all, '',
     ].join('\n');
   }
 
@@ -107,7 +107,17 @@ export class DiagnosticsService {
    */
   private lines(): string[] {
     this.logger.flush();
-    return this.logger.files().reverse().flatMap(f => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean) : []);
+    return this.readFiles().flatMap(f => f.lines);
+  }
+
+  /**
+   * Reads each log file once. A file that vanished or cannot be read (rotated at the wrong moment) is skipped.
+   * @returns per file its non-empty lines and its size in bytes, oldest file first
+   */
+  private readFiles(): Array<{ lines: string[]; bytes: number }> {
+    return this.logger.files().reverse().flatMap(f => {
+      try { const buf = readFileSync(f); return [{ lines: buf.toString('utf8').split('\n').filter(Boolean), bytes: buf.length }]; } catch { return []; }
+    });
   }
 }
 
@@ -123,9 +133,16 @@ function toRow(line: string): LogRow | null {
 
 /**
  * @param date when the bundle is created (local time)
- * @returns the file name, for example LeatherQuoting-diagnostics-2026-11-28_21-47.txt
+ * @returns the file name, for example QuoteED-diagnostics-2026-11-28_21-47.txt
  */
 export function diagnosticsFileName(date: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
-  return `LeatherQuoting-diagnostics-${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}_${p(date.getHours())}-${p(date.getMinutes())}.txt`;
+  return `QuoteED-diagnostics-${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}_${p(date.getHours())}-${p(date.getMinutes())}.txt`;
 }
+
+/**
+ * The folder a diagnostics file is offered in: a Diagnostics folder inside Exports (ticket #250).
+ * @param exportsRoot the Exports folder
+ * @returns the Diagnostics folder path
+ */
+export function diagnosticsFolder(exportsRoot: string): string { return join(exportsRoot, 'Diagnostics'); }

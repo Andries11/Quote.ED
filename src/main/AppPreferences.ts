@@ -1,9 +1,10 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-export interface Preferences { autoUpdate: boolean; lastSeenVersion: string | null }
+/** `oldTempSwept`: the start-up sweep has once removed the temp folders that versions before #263 left behind, so it stops searching for them (#303). */
+export interface Preferences { autoUpdate: boolean; lastSeenVersion: string | null; oldTempSwept: boolean }
 
-const DEFAULTS: Preferences = { autoUpdate: true, lastSeenVersion: null };
+const DEFAULTS: Preferences = { autoUpdate: true, lastSeenVersion: null, oldTempSwept: false };
 
 /**
  * Small per-machine settings in a JSON file next to the database (NOT in the database, so storing them never needs a schema change).
@@ -39,10 +40,12 @@ export class AppPreferences {
       const raw: unknown = JSON.parse(text);
       if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return this.damaged('not an object');
       const r = raw as Record<string, unknown>;
-      if ((r.autoUpdate !== undefined && typeof r.autoUpdate !== 'boolean') || (r.lastSeenVersion !== undefined && r.lastSeenVersion !== null && typeof r.lastSeenVersion !== 'string')) this.damaged('wrong value types');
+      if ((r.autoUpdate !== undefined && typeof r.autoUpdate !== 'boolean') || (r.lastSeenVersion !== undefined && r.lastSeenVersion !== null && typeof r.lastSeenVersion !== 'string')
+        || (r.oldTempSwept !== undefined && typeof r.oldTempSwept !== 'boolean')) this.damaged('wrong value types');
       return {
         autoUpdate: typeof r.autoUpdate === 'boolean' ? r.autoUpdate : DEFAULTS.autoUpdate,
         lastSeenVersion: typeof r.lastSeenVersion === 'string' && /^\d+\.\d+\.\d+$/.test(r.lastSeenVersion) ? r.lastSeenVersion : null,
+        oldTempSwept: r.oldTempSwept === true,
       };
     } catch { return this.damaged('not valid JSON'); }
   }

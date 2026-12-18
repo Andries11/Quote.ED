@@ -19,7 +19,7 @@ export function checkDependencies(pkg, budgets) {
 }
 
 /**
- * Adds up the size of every file under a folder.
+ * Adds up the size of every file under a folder. Line endings are counted as one byte (CRLF as LF), so Windows CI and Linux give the same number (ticket #257).
  * @param {string} dir the folder
  * @returns {number} bytes
  */
@@ -27,9 +27,21 @@ function folderBytes(dir) {
   let total = 0;
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, e.name);
-    total += e.isDirectory() ? folderBytes(p) : e.isFile() ? statSync(p).size : 0;
+    total += e.isDirectory() ? folderBytes(p) : e.isFile() ? lfBytes(p) : 0;
   }
   return total;
+}
+
+/**
+ * Size of one file with every CRLF counted as a single byte.
+ * @param {string} file the file
+ * @returns {number} bytes
+ */
+export function lfBytes(file) {
+  const buf = readFileSync(file);
+  let n = buf.length;
+  for (let i = 0; i < buf.length - 1; i++) if (buf[i] === 13 && buf[i + 1] === 10) n--;
+  return n;
 }
 
 /**
@@ -57,6 +69,19 @@ export function checkInstaller(dir, budgetMB) {
   });
 }
 
+/**
+ * The sizes as they are now, printed when every budget holds, so each CI log shows the room left (ticket #209).
+ * @param {string} dir the source folder, for example "src"
+ * @param {string | null} installerDir the folder holding the built installer, or null when the installer is not checked
+ * @param {{srcKB: number, installerMB: number}} budgets the budgets from docs/bloat-budgets.json
+ * @returns {string} for example "src/ 437 of 500 KB; Quote.ED-Setup-0.5.1.exe 130.1 of 140 MB"
+ */
+export function sizeReport(dir, installerDir, budgets) {
+  const exes = installerDir === null ? [] : readdirSync(installerDir).filter(f => f.toLowerCase().endsWith('.exe'));
+  return [`${dir}/ ${Math.ceil(folderBytes(dir) / 1024)} of ${budgets.srcKB} KB`,
+    ...exes.map(f => `${f} ${(statSync(join(installerDir, f)).size / 1048576).toFixed(1)} of ${budgets.installerMB} MB`)].join('; ');
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const budgets = JSON.parse(readFileSync('docs/bloat-budgets.json', 'utf8'));
   const i = process.argv.indexOf('--installer');
@@ -66,5 +91,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     ...(i >= 0 ? checkInstaller(process.argv[i + 1] ?? 'release', budgets.installerMB) : []),
   ];
   if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
-  console.log(`Size budgets OK${i >= 0 ? ' (installer included)' : ''}.`);
+  console.log(`Size budgets OK${i >= 0 ? ' (installer included)' : ''}: ${sizeReport('src', i >= 0 ? process.argv[i + 1] ?? 'release' : null, budgets)}.`);
 }

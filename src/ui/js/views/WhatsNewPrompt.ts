@@ -9,10 +9,14 @@ import type { AppContext } from '../core/View.js';
 export class WhatsNewPrompt {
   constructor(private readonly ctx: AppContext) {}
 
-  async show(): Promise<void> {
+  /**
+   * Shows the window when there is something new to tell.
+   * @returns true when the window was shown (so nothing else should open a window at the same time), false otherwise
+   */
+  async show(): Promise<boolean> {
     let info;
-    try { info = await this.ctx.services.whatsNew.pending(); } catch { return; }   // never let this get in the way of using the app
-    if (!info) return;
+    try { info = await this.ctx.services.whatsNew.pending(); } catch { return false; }   // never let this get in the way of using the app
+    if (!info) return false;
 
     let acknowledged = false;
     const acknowledge = async () => { if (acknowledged) return; acknowledged = true; try { await this.ctx.services.whatsNew.acknowledge(); } catch { /* shown again next time */ } };
@@ -24,5 +28,6 @@ export class WhatsNewPrompt {
         : info.entries.flatMap(e => [h('h3', {}, `Version ${e.version} (${e.date})`), h('ul', {}, ...e.changes.map(c => h('li', {}, c)))])));
     const modal = Modal.open(`Updated to version ${info.toVersion}`, body, [{ label: 'Got it', primary: true, onClick: () => void acknowledge() }], true);
     modal.onClose = () => void acknowledge();
+    return true;
   }
 }

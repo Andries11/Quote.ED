@@ -8,6 +8,7 @@
 //   N5  Same version, or an older version (a rollback), shows nothing.
 //   N6  Missing or unreadable change notes never break the app: the user is still told about the update.
 //   N7  Preferences live in a small JSON file, default to automatic updates ON, survive a restart, and a damaged file falls back to defaults.
+//       CHANGED for #303 (owner chose option a): the preferences also hold `oldTempSwept`, false by default; the expected objects below gained that one field.
 import { describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -146,23 +147,23 @@ describe('N6 missing or unreadable change notes never break the app', () => {
 
 describe('N7 preferences file', () => {
   it('defaults: automatic updates ON, no last seen version', () => {
-    expect(prefsAt(tmp()).get()).toEqual({ autoUpdate: true, lastSeenVersion: null });
+    expect(prefsAt(tmp()).get()).toEqual({ autoUpdate: true, lastSeenVersion: null, oldTempSwept: false });
   });
   it('saves and reloads across a restart', () => {
     const dir = tmp(); prefsAt(dir).update({ autoUpdate: false, lastSeenVersion: '0.2.0' });
-    expect(prefsAt(dir).get()).toEqual({ autoUpdate: false, lastSeenVersion: '0.2.0' });
+    expect(prefsAt(dir).get()).toEqual({ autoUpdate: false, lastSeenVersion: '0.2.0', oldTempSwept: false });
   });
   it('update() changes only the given fields', () => {
     const dir = tmp(); const p = prefsAt(dir); p.update({ lastSeenVersion: '0.2.0' }); p.update({ autoUpdate: false });
-    expect(prefsAt(dir).get()).toEqual({ autoUpdate: false, lastSeenVersion: '0.2.0' });
+    expect(prefsAt(dir).get()).toEqual({ autoUpdate: false, lastSeenVersion: '0.2.0', oldTempSwept: false });
   });
   it.each([['not JSON at all', 'garbage {{{'], ['wrong types', '{"autoUpdate":"yes","lastSeenVersion":42}'], ['an array', '[1,2,3]']])('a damaged file (%s) falls back to the defaults instead of crashing', (_n, content) => {
     const dir = tmp(); writeFileSync(join(dir, 'preferences.json'), content);
-    expect(prefsAt(dir).get()).toEqual({ autoUpdate: true, lastSeenVersion: null });
+    expect(prefsAt(dir).get()).toEqual({ autoUpdate: true, lastSeenVersion: null, oldTempSwept: false });
   });
   it('ignores unknown keys when reading, and only writes known ones', () => {
     const dir = tmp(); writeFileSync(join(dir, 'preferences.json'), '{"autoUpdate":false,"evil":"x","lastSeenVersion":"0.2.0"}');
     const p = prefsAt(dir); p.update({ autoUpdate: true });
-    expect(JSON.parse(readFileSync(join(dir, 'preferences.json'), 'utf8'))).toEqual({ autoUpdate: true, lastSeenVersion: '0.2.0' });
+    expect(JSON.parse(readFileSync(join(dir, 'preferences.json'), 'utf8'))).toEqual({ autoUpdate: true, lastSeenVersion: '0.2.0', oldTempSwept: false });
   });
 });

@@ -1,12 +1,12 @@
 import { Tracker } from './Tracker.js';
+import { UiError } from './UiError.js';
 
 export type Result<T = unknown> = { ok: true; value: T } | { ok: false; message: string };
 
-/** Error whose message is safe and friendly enough to show a non-technical user. */
-export class UiError extends Error {}
+export { UiError };
 
 /** Methods that only read; not worth a line in the activity trail. */
-const READ_ONLY = new Set(['search', 'get', 'load', 'calculate', 'status', 'pending', 'history', 'getMaterials', 'recent', 'summary']);
+const READ_ONLY = new Set(['search', 'get', 'load', 'calculate', 'status', 'pending', 'history', 'getMaterials', 'recent', 'summary', 'list']);
 
 /** The only class that talks to the preload bridge. Everything else uses typed calls from here. */
 export class ApiClient {

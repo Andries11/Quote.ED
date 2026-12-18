@@ -1,5 +1,6 @@
 import { View } from '../core/View.js';
 import { h, money, statusBadge } from '../core/dom.js';
+import { promiseList } from './PromiseList.js';
 import type { Invoice, Quote } from '../types.js';
 
 /** Home screen: opens straight here with no login. New Quote is the primary action (NFR-01). */
@@ -9,8 +10,10 @@ export class DashboardView extends View {
   async render(root: HTMLElement): Promise<void> {
     const data = await this.attempt(() => this.s.dashboard.load());
     const count = (c: Record<string, number>, ...keys: string[]) => keys.reduce((n, k) => n + (c[k] ?? 0), 0);
+    const nearing = await promiseList(this.ctx);
     root.append(
       h('header', { class: 'page-head' }, h('h1', {}, 'Dashboard'), h('a', { class: 'btn btn-primary btn-large', href: '#/quotes/new' }, '+ New Quote')),
+      ...(nearing ? [h('section', { class: 'panel', role: 'alert' }, h('h2', {}, 'Jobs nearing the promised date'), nearing)] : []),
       h('div', { class: 'cards' },
         this.card('Draft quotes', count(data?.quoteCounts ?? {}, 'DRAFT')),
         this.card('Awaiting customer', count(data?.quoteCounts ?? {}, 'ISSUED')),

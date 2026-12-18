@@ -9,9 +9,15 @@ export interface DashboardData {
   recentInvoices: Invoice[];
 }
 
+/** The counts and recent documents shown on the Dashboard. */
 export class DashboardService {
+  /**
+   * @param quotes where quotes are stored
+   * @param invoices where invoices are stored
+   */
   constructor(private readonly quotes: QuoteRepository, private readonly invoices: InvoiceRepository) {}
 
+  /** @returns the number of quotes and invoices per status, and the five most recent of each */
   load(): DashboardData {
     return {
       quoteCounts: this.quotes.countByStatus(),

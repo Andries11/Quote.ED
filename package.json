@@ -1,6 +1,6 @@
 {
   "name": "leather-quoting-system",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Standalone VAT-free quoting and invoicing for a leather business",
   "main": "dist/main/main.js",
   "private": true,
@@ -13,6 +13,7 @@
     "test": "node scripts/run-tests.mjs",
     "test:fast": "node scripts/run-tests.mjs fast",
     "test:heavy": "node scripts/run-tests.mjs heavy",
+    "test:db": "node scripts/run-tests.mjs db",
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win --publish never",
     "test:e2e": "node tests/e2e/e2e.mjs",
@@ -61,7 +62,7 @@
     "publish": {
       "provider": "github",
       "owner": "Andries11",
-      "repo": "Leatherops"
+      "repo": "Quote.ED"
     }
   },
   "dependencies": {
@@ -74,19 +75,33 @@
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.11",
     "@types/pdfkit": "^0.17.7",
-    "electron": "^45.5.0",
+    "electron": "^45.6.2",
     "electron-builder": "^26.18.0",
     "pdfjs-dist": "^6.5.438",
-    "playwright-core": "^1.65.1",
+    "playwright-core": "^1.65.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
   "overrides": {
     "@electron/universal": {
-      "minimatch": "11.0.9"
+      "minimatch": "11.0.12"
     },
     "app-builder-lib": {
-      "minimatch": "11.0.9"
+      "minimatch": "11.0.12",
+      "semver": "7.8.6"
+    },
+    "electron-updater": {
+      ".": "$electron-updater",
+      "semver": "7.8.6"
+    },
+    "tar": "8.1.0",
+    "@electron/asar": {
+      ".": "4.3.4",
+      "minimatch": "11.0.12"
+    },
+    "rimraf": {
+      ".": "6.1.4",
+      "minimatch": "11.0.12"
     }
   },
   "engines": {

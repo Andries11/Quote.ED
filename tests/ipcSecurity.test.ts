@@ -67,7 +67,9 @@ describe('R3 explicit allowlist of service methods', () => {
     expect(await router().dispatch('CustomerService', 'create', [customerInput()])).toMatchObject({ ok: true, value: { name: 'Thandi Nkosi' } });
   });
   it.each([
-    ['a real public method that is not on the allowlist', 'CustomerService', 'get'],
+    // CHANGED for #316: CustomerService.get is now allowlisted (a draft's customer past the 500-row list is read by id), so the example
+    // of a real public method that is NOT on the allowlist is now ProductService.get. Same requirement, another method.
+    ['a real public method that is not on the allowlist', 'ProductService', 'get'],
     ['a public method on PdfService', 'PdfService', 'renderQuote'],
     ['a service that is not exposed', 'BackupService', 'restoreBackup'],
     ['an inherited prototype method', 'CustomerService', 'hasOwnProperty'],
@@ -152,7 +154,7 @@ describe('R1/R4 every privileged handler rejects untrusted senders', () => {
     const files = { pickLogo: vi.fn(async () => ({ ok: true as const, value: null })), previewPdf: vi.fn(async () => ({ ok: true as const, value: 'p' })), savePdf: vi.fn(async () => ({ ok: true as const, value: null })),
       createBackup: vi.fn(async () => ({ ok: true as const, value: null })), restoreBackup: vi.fn(async () => ({ ok: true as const, value: true })), openDataFolder: vi.fn(async () => ({ ok: true as const, value: 'd' })),
       exportDiagnostics: vi.fn(async () => ({ ok: true as const, value: null })), openLogFolder: vi.fn(async () => ({ ok: true as const, value: 'l' })), openGuide: vi.fn(async () => ({ ok: true as const, value: 'g' })) };
-    const pdf = { renderQuote: vi.fn(async () => ({ fileName: 'Quote-QT-000001.pdf', data: Buffer.from('%PDF-') })), renderInvoice: vi.fn(async () => ({ fileName: 'i.pdf', data: Buffer.from('%PDF-') })) };
+    const pdf = { renderQuote: vi.fn(async () => ({ fileName: 'Quote-QT-000001.pdf', folder: 'No customer', kind: 'QUOTE' as const, data: Buffer.from('%PDF-') })), renderInvoice: vi.fn(async () => ({ fileName: 'i.pdf', folder: 'No customer', kind: 'INVOICE' as const, data: Buffer.from('%PDF-') })) };
     const handlers = new Map<string, (e: SenderEvent, ...a: unknown[]) => Promise<unknown>>();
     const guard = new SenderGuard(() => WINDOW_ID, INDEX);
     new IpcRegistrar({ guard, router, files, pdf, logger }).register({ handle: (c, l) => { handlers.set(c, l as never); } });
@@ -202,5 +204,16 @@ describe('R1/R4 every privileged handler rejects untrusted senders', () => {
     expect(await handlers.get(CHANNELS.pdf)!(event(), 'nope', 1, 'save')).toMatchObject({ ok: false });
     expect(await handlers.get(CHANNELS.pdf)!(event(), 'quote', 1.5, 'save')).toMatchObject({ ok: false });
     expect(pdf.renderQuote).not.toHaveBeenCalled();
+  });
+
+  // ticket #261/#265: the PDF channel uses the same id rule as every data call (a safe whole number of at least 1)
+  // and answers a bad request with the friendly validation message, not an "unexpected error" log entry.
+  it('#265: PDF ids 0, negative and unsafe are refused with "Bad request." (not the unexpected-error path)', async () => {
+    const { handlers, pdf } = setup();
+    for (const bad of [0, -1, 2 ** 60, NaN, '1']) {
+      expect(await handlers.get(CHANNELS.pdf)!(event(), 'quote', bad, 'save')).toEqual({ ok: false, message: 'Bad request.' });
+      expect(await handlers.get(CHANNELS.pdf)!(event(), 'invoice', bad, 'preview')).toEqual({ ok: false, message: 'Bad request.' });
+    }
+    expect(pdf.renderQuote).not.toHaveBeenCalled(); expect(pdf.renderInvoice).not.toHaveBeenCalled();
   });
 });

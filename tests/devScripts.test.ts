@@ -29,7 +29,7 @@ describe('dev helper scripts (#62)', () => {
 
   it('new-ticket.sh creates the issue through the REST API with exactly one owner label (claude or user)', () => {
     const c = code('new-ticket');
-    expect(c).toMatch(/gh api repos\/Andries11\/Leatherops\/issues/);
+    expect(c).toMatch(/gh api repos\/Andries11\/Quote\.ED\/issues/);
     expect(c).toMatch(/labels\[\]/);
     expect(c).toMatch(/claude\|user/);
   });

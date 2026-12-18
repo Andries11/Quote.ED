@@ -4,9 +4,9 @@ import { join } from 'node:path';
 export const APP_NAME = 'Quote.ED';
 
 /**
- * The name of the data folder under AppData that EXISTING installs already use. Electron derives the data folder from the product name,
- * so renaming the product would silently move it and make an existing install look empty. It is therefore pinned to this old name (#111).
- * Backups and exports also keep their old folder and file names.
+ * The data folder under AppData used since v0.5.0, pinned so a later rename of the product can never move it (#111).
+ * CORRECTED (#183): #111 assumed earlier versions used this folder too. They did not: v0.4.0 and earlier used `leather-quoting-system`
+ * (see `PRE_V05_DATA_FOLDER` in `dataFolder.ts`), which is why v0.5.0 looked empty after the update. Start-up now looks in both folders.
  */
 export const LEGACY_DATA_FOLDER = 'Leather Quoting System';
 

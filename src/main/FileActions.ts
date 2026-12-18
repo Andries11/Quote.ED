@@ -1,4 +1,5 @@
 import { BrowserWindow, dialog, shell } from 'electron';
+import { exportFolder } from './exportPath';
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import type { PdfResult } from '../services/PdfService';
@@ -6,7 +7,7 @@ import type { SettingsService } from '../services/SettingsService';
 import type { BackupService } from '../infra/BackupService';
 import type { IpcResult } from '../shared/ipc';
 import type { DiagnosticsService } from '../infra/DiagnosticsService';
-import { diagnosticsFileName } from '../infra/DiagnosticsService';
+import { diagnosticsFileName, diagnosticsFolder } from '../infra/DiagnosticsService';
 import { backupFileName } from './backupName';
 import { PreviewFolder } from './PreviewFolder';
 import { GuideFiles, type GuideLanguage } from './GuideFiles';
@@ -60,8 +61,9 @@ export class FileActions {
    * @returns the saved path, or null if the user cancelled
    */
   async savePdf(win: BrowserWindow, pdf: PdfResult): Promise<IpcResult<string | null>> {
-    mkdirSync(this.dirs.exports, { recursive: true });
-    const r = await dialog.showSaveDialog(win, { title: 'Save PDF', defaultPath: join(this.dirs.exports, pdf.fileName), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    const folder = exportFolder(this.dirs.exports, pdf.kind, pdf.folder);   // Exports\Quotes|Invoices\<customer> (#244)
+    mkdirSync(folder, { recursive: true });
+    const r = await dialog.showSaveDialog(win, { title: 'Save PDF', defaultPath: join(folder, pdf.fileName), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
     if (r.canceled || !r.filePath) return { ok: true, value: null };
     writeFileSync(r.filePath, pdf.data);
     return { ok: true, value: r.filePath };
@@ -113,8 +115,9 @@ export class FileActions {
    * @returns the saved file's path, or null if the user cancelled
    */
   async exportDiagnostics(win: BrowserWindow): Promise<IpcResult<string | null>> {
-    mkdirSync(this.dirs.exports, { recursive: true });
-    const r = await dialog.showSaveDialog(win, { title: 'Save diagnostics file', defaultPath: join(this.dirs.exports, diagnosticsFileName(new Date())), filters: [{ name: 'Text', extensions: ['txt'] }] });
+    const folder = diagnosticsFolder(this.dirs.exports);   // Exports\Diagnostics (#250)
+    mkdirSync(folder, { recursive: true });
+    const r = await dialog.showSaveDialog(win, { title: 'Save diagnostics file', defaultPath: join(folder, diagnosticsFileName(new Date())), filters: [{ name: 'Text', extensions: ['txt'] }] });
     if (r.canceled || !r.filePath) return { ok: true, value: null };
     writeFileSync(r.filePath, this.diagnostics.buildBundle(), 'utf8');
     return { ok: true, value: r.filePath };

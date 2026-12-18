@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Logger } from '../src/infra/Logger';
-import { DiagnosticsService, diagnosticsFileName } from '../src/infra/DiagnosticsService';
+import { DiagnosticsService, diagnosticsFileName, diagnosticsFolder } from '../src/infra/DiagnosticsService';
 import { systemFacts } from '../src/infra/systemFacts';
 import { DiagnosticsRepository } from '../src/repositories/DiagnosticsRepository';
 import { IpcRouter } from '../src/main/IpcRouter';
@@ -77,7 +77,10 @@ describe('7 export bundle', () => {
     expect(bundle).not.toContain('SQLite format');
   });
   it('names the file with local date and time', () => {
-    expect(diagnosticsFileName(new Date(2026, 10, 28, 9, 5))).toBe('LeatherQuoting-diagnostics-2026-11-28_09-05.txt');
+    expect(diagnosticsFileName(new Date(2026, 10, 28, 9, 5))).toBe('QuoteED-diagnostics-2026-11-28_09-05.txt');   // ticket #250: was LeatherQuoting-diagnostics-...
+  });
+  it('is saved in a Diagnostics folder inside Exports (ticket #250)', () => {
+    expect(diagnosticsFolder(join('C:', 'Docs', 'QuoteED', 'Exports'))).toBe(join('C:', 'Docs', 'QuoteED', 'Exports', 'Diagnostics'));
   });
 });
 

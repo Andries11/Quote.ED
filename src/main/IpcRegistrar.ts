@@ -2,6 +2,8 @@ import { Logger } from '../infra/Logger';
 import { CHANNELS, IpcResult, PdfAction, PdfKind } from '../shared/ipc';
 import type { PdfResult } from '../services/PdfService';
 import type { SenderEvent, SenderGuard } from './SenderGuard';
+import { ValidationError } from '../domain/errors';
+import { isRecordId } from './ipcArgs';
 import { GuideFiles, type GuideLanguage } from './GuideFiles';
 import type { IpcRouter } from './IpcRouter';
 
@@ -81,7 +83,7 @@ export class IpcRegistrar {
     this.guarded(ipc, CHANNELS.call, 'call', (_e, service, method, args) => router.dispatch(service, method, args));
     this.guarded(ipc, CHANNELS.pickLogo, 'pickLogo', () => files.pickLogo());
     this.guarded(ipc, CHANNELS.pdf, 'pdf', async (_e, kind: PdfKind, id: number, action: PdfAction) => {
-      if ((kind !== 'quote' && kind !== 'invoice') || !Number.isInteger(id) || (action !== 'preview' && action !== 'save')) throw new Error('bad pdf request');
+      if ((kind !== 'quote' && kind !== 'invoice') || !isRecordId(id) || (action !== 'preview' && action !== 'save')) throw new ValidationError('Bad request.');
       const doc = kind === 'quote' ? await pdf.renderQuote(id) : await pdf.renderInvoice(id);
       return action === 'save' ? files.savePdf(doc) : files.previewPdf(doc);
     });

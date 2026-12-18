@@ -96,6 +96,145 @@ CREATE TABLE invoice_item (
 );
 `,
   },
+  {
+    version: 2,
+    name: 'database refuses unknown status and discount type values (ticket #175)',
+    // Triggers, not CHECK constraints: SQLite cannot add a CHECK to an existing table without rebuilding it, and a rebuild risks customer data.
+    // Triggers only look at NEW writes, so a row that already holds an odd value is kept as it is.
+    // These lists must match QuoteStatus, InvoiceStatus and DiscountType in src/domain/types.ts (#208). Adding a value there needs a NEW
+    // migration that drops and re-creates these triggers; this released one is never edited (docs/DATABASE-CHANGES.md).
+    sql: `
+CREATE TRIGGER quote_status_insert BEFORE INSERT ON quote
+WHEN NEW.status NOT IN ('DRAFT','ISSUED','ACCEPTED','REJECTED','EXPIRED','IN_PRODUCTION','COMPLETED','INVOICED')
+BEGIN SELECT RAISE(ABORT, 'Unknown quote status'); END;
+CREATE TRIGGER quote_status_update BEFORE UPDATE OF status ON quote
+WHEN NEW.status NOT IN ('DRAFT','ISSUED','ACCEPTED','REJECTED','EXPIRED','IN_PRODUCTION','COMPLETED','INVOICED')
+BEGIN SELECT RAISE(ABORT, 'Unknown quote status'); END;
+CREATE TRIGGER invoice_status_insert BEFORE INSERT ON invoice
+WHEN NEW.status NOT IN ('DRAFT','ISSUED','PAID','PARTIALLY_PAID','OVERDUE','CANCELLED')
+BEGIN SELECT RAISE(ABORT, 'Unknown invoice status'); END;
+CREATE TRIGGER invoice_status_update BEFORE UPDATE OF status ON invoice
+WHEN NEW.status NOT IN ('DRAFT','ISSUED','PAID','PARTIALLY_PAID','OVERDUE','CANCELLED')
+BEGIN SELECT RAISE(ABORT, 'Unknown invoice status'); END;
+CREATE TRIGGER quote_discount_insert BEFORE INSERT ON quote
+WHEN NEW.discountType NOT IN ('NONE','FIXED','PERCENT')
+BEGIN SELECT RAISE(ABORT, 'Unknown discount type'); END;
+CREATE TRIGGER quote_discount_update BEFORE UPDATE OF discountType ON quote
+WHEN NEW.discountType NOT IN ('NONE','FIXED','PERCENT')
+BEGIN SELECT RAISE(ABORT, 'Unknown discount type'); END;
+CREATE TRIGGER invoice_discount_insert BEFORE INSERT ON invoice
+WHEN NEW.discountType NOT IN ('NONE','FIXED','PERCENT')
+BEGIN SELECT RAISE(ABORT, 'Unknown discount type'); END;
+CREATE TRIGGER invoice_discount_update BEFORE UPDATE OF discountType ON invoice
+WHEN NEW.discountType NOT IN ('NONE','FIXED','PERCENT')
+BEGIN SELECT RAISE(ABORT, 'Unknown discount type'); END;
+`,
+  },
+  {
+    version: 3,
+    name: 'indexes for the lookups by customer, quote and invoice (ticket #176)',
+    sql: `
+CREATE INDEX idx_quote_customer ON quote(customerId);
+CREATE INDEX idx_invoice_customer ON invoice(customerId);
+CREATE INDEX idx_quote_item_quote ON quote_item(quoteId, position);
+CREATE INDEX idx_invoice_item_invoice ON invoice_item(invoiceId, position);
+`,
+  },
+  {
+    version: 4,
+    name: 'one master list of production units (ticket #174)',
+    // Units already in use (including odd free-text ones) are copied into the list, so no old quote or product is left pointing at a unit that is not in it.
+    sql: `
+CREATE TABLE production_unit (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE COLLATE NOCASE);
+INSERT INTO production_unit (name) VALUES ('days'), ('weeks'), ('months');
+INSERT OR IGNORE INTO production_unit (name)
+  SELECT TRIM(unit) FROM (SELECT defaultProductionUnit AS unit FROM product UNION SELECT productionUnit AS unit FROM quote) WHERE TRIM(unit) <> '';
+`,
+  },
+  {
+    version: 5,
+    name: 'the day a job was moved to In production, for the Job cards board (ticket #199)',
+    // One new nullable column. Quotes already In production get their last-update day as the start day (the best the old data knows; it can be a day
+    // out, because updatedAt is in UTC). Accepted, completed and invoiced quotes stay empty: the app never recorded when they were started.
+    sql: `
+ALTER TABLE quote ADD COLUMN startedAt TEXT;
+UPDATE quote SET startedAt = substr(updatedAt, 1, 10) WHERE status = 'IN_PRODUCTION';
+`,
+  },
+  {
+    version: 6,
+    name: 'collection or courier on customers, quotes and the collection address setting (ticket #234)',
+    // Additive only. Customers who already have a shipping address start on Courier, so what their documents print does not change.
+    sql: `
+ALTER TABLE seller_settings ADD COLUMN collectionAddress TEXT NOT NULL DEFAULT '';
+ALTER TABLE customer ADD COLUMN deliveryMethod TEXT NOT NULL DEFAULT 'COLLECTION' CHECK (deliveryMethod IN ('COLLECTION','COURIER'));
+ALTER TABLE quote ADD COLUMN deliveryMethod TEXT NOT NULL DEFAULT 'COLLECTION' CHECK (deliveryMethod IN ('COLLECTION','COURIER'));
+UPDATE customer SET deliveryMethod = 'COURIER' WHERE TRIM(shippingAddress) <> '';
+UPDATE quote SET deliveryMethod = 'COURIER' WHERE customerId IN (SELECT id FROM customer WHERE deliveryMethod = 'COURIER');
+`,
+  },
+  {
+    version: 7,
+    name: 'structured business address and banking details (ticket #238)',
+    // Additive only. The old free-text address and bankingDetails columns stay, and keep printing until the new fields are filled in.
+    sql: `
+ALTER TABLE seller_settings ADD COLUMN addressStreet TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN addressSuburb TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN addressCity TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN addressProvince TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN addressPostalCode TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN bankName TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN bankAccountOwner TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN bankAccountNumber TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN bankAccountType TEXT NOT NULL DEFAULT '';
+ALTER TABLE seller_settings ADD COLUMN bankBranchCode TEXT NOT NULL DEFAULT '';
+`,
+  },
+  {
+    version: 8,
+    name: 'private production time on quote lines (ticket #241)',
+    // Additive only. The time of each line is for the merchant's own tracking and is never printed on a document.
+    sql: `
+ALTER TABLE quote_item ADD COLUMN productionValue TEXT NOT NULL DEFAULT '';
+ALTER TABLE quote_item ADD COLUMN productionUnit TEXT NOT NULL DEFAULT '';
+`,
+  },
+  {
+    version: 9,
+    name: 'structured customer billing and shipping address (ticket #253)',
+    // Additive only. The old free-text billingAddress and shippingAddress columns stay, and keep printing until the new fields are filled in.
+    sql: `
+ALTER TABLE customer ADD COLUMN billingStreet TEXT NOT NULL DEFAULT '';
+ALTER TABLE customer ADD COLUMN billingSuburb TEXT NOT NULL DEFAULT '';
+ALTER TABLE customer ADD COLUMN billingCity TEXT NOT NULL DEFAULT '';
+ALTER TABLE customer ADD COLUMN billingProvince TEXT NOT NULL DEFAULT '';
+ALTER TABLE customer ADD COLUMN billingPostalCode TEXT NOT NULL DEFAULT '';
+ALTER TABLE customer ADD COLUMN shippingStreet TEXT NOT NULL DEFAULT '';
+ALTER TABLE customer ADD COLUMN shippingSuburb TEXT NOT NULL DEFAULT '';
+ALTER TABLE customer ADD COLUMN shippingCity TEXT NOT NULL DEFAULT '';
+ALTER TABLE customer ADD COLUMN shippingProvince TEXT NOT NULL DEFAULT '';
+ALTER TABLE customer ADD COLUMN shippingPostalCode TEXT NOT NULL DEFAULT '';
+`,
+  },
+  {
+    version: 10,
+    name: 'cost of a product and of each line, for the finance tracker (ticket #255)',
+    // Additive only. An empty cost means "not set": old products and old lines stay as they are and are shown as "cost not recorded".
+    sql: `
+ALTER TABLE product ADD COLUMN defaultUnitCost TEXT NOT NULL DEFAULT '';
+ALTER TABLE quote_item ADD COLUMN unitCost TEXT NOT NULL DEFAULT '';
+ALTER TABLE invoice_item ADD COLUMN unitCost TEXT NOT NULL DEFAULT '';
+`,
+  },
+  {
+    version: 11,
+    name: 'a cancelled invoice owes nothing (ticket #180)',
+    // Data only, no schema change. Owner decision on #180: a cancelled invoice has a balance of 0.00. Older versions kept the balance when
+    // cancelling. Nothing is lost: the total and the payment made stay, so the old balance (total minus payment) can always be worked out again.
+    sql: `
+UPDATE invoice SET balanceDue = '0.00' WHERE status = 'CANCELLED';
+`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

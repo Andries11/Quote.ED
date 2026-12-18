@@ -1,6 +1,6 @@
 import { h } from '../core/dom.js';
 import type { AppContext } from '../core/View.js';
-import { UiError } from '../core/ApiClient.js';
+import { attempt } from '../core/attempt.js';
 import type { LogRow } from '../types.js';
 
 /**
@@ -24,7 +24,7 @@ export class DiagnosticsPanel {
     void this.refresh();
     return h('section', { class: 'panel diagnostics' },
       h('h2', {}, 'Diagnostics'),
-      h('p', { class: 'muted' }, 'The app keeps a small activity and error log on this computer. It holds no customer details and is never sent anywhere by the app. If something goes wrong, save the file below and send it to your developer.'),
+      h('p', { class: 'muted' }, 'The app keeps a small activity and error log on this computer. If something goes wrong, save the file below and send it to your developer. Personal details are masked as far as possible; please glance through the file before you send it. The app never sends it anywhere.'),
       this.info, this.storage, this.warnings,
       h('div', { class: 'logo-row' },
         h('button', { class: 'btn btn-primary', type: 'button', id: 'diag-export', onclick: () => void this.run(async () => {
@@ -38,9 +38,11 @@ export class DiagnosticsPanel {
         h('thead', {}, h('tr', {}, h('th', {}, 'Time'), h('th', {}, 'Level'), h('th', {}, 'What happened'))), this.rows)));
   }
 
-  private async run(action: () => Promise<unknown>): Promise<void> {
-    try { await action(); } catch (e) { this.ctx.notify.error(e instanceof UiError ? e.message : 'Something went wrong. Your data is safe.'); }
-  }
+  /**
+   * Runs a button's action and shows a failure as a notice (the shared helper in attempt.ts, #208).
+   * @param action the action to run
+   */
+  private async run(action: () => Promise<unknown>): Promise<void> { await attempt(this.ctx.notify, action); }
 
   private async clear(): Promise<void> {
     if (!window.confirm('Delete the activity log on this computer? Your quotes and customers are not affected.')) return;

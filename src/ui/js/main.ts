@@ -4,6 +4,8 @@ import { Notifier } from './core/Notifier.js';
 import { Tracker } from './core/Tracker.js';
 import { Router } from './core/Router.js';
 import { h } from './core/dom.js';
+import { ThemeButton } from './core/ThemeButton.js';
+import { ThemeStore } from './core/ThemeChoice.js';
 import { DashboardView } from './views/DashboardView.js';
 import { CustomersView } from './views/CustomersView.js';
 import { ProductsView } from './views/ProductsView.js';
@@ -11,12 +13,15 @@ import { MaterialsView } from './views/MaterialsView.js';
 import { QuotesView } from './views/QuotesView.js';
 import { QuoteBuilderView } from './views/QuoteBuilderView.js';
 import { QuoteDetailView } from './views/QuoteDetailView.js';
+import { JobCardsView } from './views/JobCardsView.js';
 import { InvoicesView } from './views/InvoicesView.js';
+import { FinanceView } from './views/FinanceView.js';
 import { InvoiceDetailView } from './views/InvoiceDetailView.js';
 import { SettingsView } from './views/SettingsView.js';
 import { BackupView } from './views/BackupView.js';
 import { HelpView } from './views/HelpView.js';
 import { WhatsNewPrompt } from './views/WhatsNewPrompt.js';
+import { PromisePrompt } from './views/PromisePrompt.js';
 
 /** UI composition root. No login: the first thing rendered is the Dashboard (spec §2.2). */
 class App {
@@ -24,6 +29,7 @@ class App {
   private readonly links = new Map<string, HTMLElement>();
 
   start(): void {
+    document.getElementById('topbar')!.append(new ThemeButton(document.documentElement, ThemeStore.lazy(() => localStorage)).element());   // Light / Dark / System (#197)
     const router = new Router(document.getElementById('view')!, key => this.highlight(key));
     const ctx = { services: new Services(new ApiClient()), notify: new Notifier(document.getElementById('toasts')!), router };
     router.bind(ctx);
@@ -34,7 +40,9 @@ class App {
       .add('/quotes/new', 'quotes', c => new QuoteBuilderView(c))
       .add('/quotes/:id/edit', 'quotes', (c, [id]) => new QuoteBuilderView(c, Number(id)))
       .add('/quotes/:id', 'quotes', (c, [id]) => new QuoteDetailView(c, Number(id)))
+      .add('/jobs', 'jobs', c => new JobCardsView(c))
       .add('/invoices', 'invoices', c => new InvoicesView(c))
+      .add('/finance', 'finance', c => new FinanceView(c))
       .add('/invoices/:id', 'invoices', (c, [id]) => new InvoiceDetailView(c, Number(id)))
       .add('/customers', 'customers', c => new CustomersView(c))
       .add('/products', 'products', c => new ProductsView(c))
@@ -44,12 +52,13 @@ class App {
       .add('/help', 'help', c => new HelpView(c));
     this.buildNav();
     router.start();
-    void new WhatsNewPrompt(ctx).show();   // only appears on the first start after an update
+    // The "what's new" window (first start after an update) goes first; the promised-date window waits for a start without one, so two windows never stack (#248).
+    void new WhatsNewPrompt(ctx).show().then(shown => { if (!shown) return new PromisePrompt(ctx).show(); });
   }
 
   private buildNav(): void {
-    const items: [string, string, string][] = [['dashboard', '/dashboard', 'Dashboard'], ['quotes', '/quotes', 'Quotes'], ['invoices', '/invoices', 'Invoices'], ['customers', '/customers', 'Customers'],
-      ['products', '/products', 'Products'], ['materials', '/materials', 'Materials'], ['settings', '/settings', 'Business settings'], ['backup', '/backup', 'Backup & restore'], ['help', '/help', 'Help']];
+    const items: [string, string, string][] = [['dashboard', '/dashboard', 'Dashboard'], ['quotes', '/quotes', 'Quotes'], ['jobs', '/jobs', 'Job cards'], ['invoices', '/invoices', 'Invoices'], ['customers', '/customers', 'Customers'],
+      ['products', '/products', 'Products'], ['materials', '/materials', 'Materials'], ['finance', '/finance', 'Sales & profit'], ['settings', '/settings', 'Business settings'], ['backup', '/backup', 'Backup & restore'], ['help', '/help', 'Help']];
     for (const [key, path, label] of items) {
       const a = h('a', { href: `#${path}` }, label);
       this.links.set(key, a);

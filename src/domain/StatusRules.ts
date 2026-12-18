@@ -9,7 +9,7 @@ const QUOTE_TRANSITIONS: Record<QuoteStatus, QuoteStatus[]> = {
   ISSUED: ['ACCEPTED', 'REJECTED', 'EXPIRED'],
   EXPIRED: ['ACCEPTED', 'REJECTED'],
   ACCEPTED: ['IN_PRODUCTION'],        // INVOICED is set only by InvoiceService.convertFromQuote
-  IN_PRODUCTION: ['COMPLETED'],
+  IN_PRODUCTION: ['COMPLETED', 'ACCEPTED'],   // ACCEPTED = back to To do on the Job cards board (#199, owner request); the stored start date is kept, a new start sets a new one
   COMPLETED: [],
   REJECTED: [],
   INVOICED: [],

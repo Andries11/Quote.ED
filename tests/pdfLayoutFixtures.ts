@@ -22,7 +22,7 @@ export async function longAddressQuote() {
   app.settingsService.update({ ...app.settingsService.load(), businessName: 'Hide & Seek Leatherworks', address: Array.from({ length: 6 }, (_, i) => `Seller address line ${i + 1}`).join('\n') });
   const billing = Array.from({ length: 10 }, (_, i) => `Billing address line number ${i + 1} with extra words to force wrapping across the column`).join('\n');
   const shipping = Array.from({ length: 8 }, (_, i) => `Shipping address line number ${i + 1} also quite long and wordy`).join('\n');
-  const c = app.customerService.create({ name: 'Long Address Customer', companyName: 'Very Long Company Name (Pty) Ltd t/a Something Else Entirely', phone: '', email: '', billingAddress: billing, shippingAddress: shipping });
+  const c = app.customerService.create({ name: 'Long Address Customer', companyName: 'Very Long Company Name (Pty) Ltd t/a Something Else Entirely', phone: '', email: '', billingAddress: billing, shippingAddress: shipping, deliveryMethod: 'COURIER' });
   const q = app.quoteService.createDraft({ customerId: c.id, quoteDate: '2026-03-01', subject: 'A rather long subject line that goes on and on to test wrapping of the subject', discountType: 'NONE',
     items: [{ name: 'Saddle bag with a deliberately long product name to test wrapping in the item column', description: 'Describe '.repeat(60).trim(), unitPrice: '2850', quantity: '4' }], notes: 'Note '.repeat(80).trim() });
   return { pages: await readPdf((await app.pdfService.renderQuote(q.id)).data) };
