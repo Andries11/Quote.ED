@@ -8,6 +8,7 @@
   "tests/dataFolderChoice.test.ts",
   "tests/logoLocation.test.ts",
   "tests/logPrivacy.test.ts",
+  "tests/materialUnits.test.ts",
   "tests/migrationBusinessDetails.test.ts",
   "tests/migrationCancelledBalance.test.ts",
   "tests/migrationCustomerAddress.test.ts",

@@ -1,5 +1,5 @@
 import { ApiClient } from './ApiClient.js';
-import type { ProductionUnit, LogRow, LogSummary, StorageSummary, Customer, Dashboard, Invoice, Material, Product, ProductMaterial, SalesReport, Quote, Settings, Totals, UpdateStatus, WhatsNew } from '../types.js';
+import type { ProductionUnit, MaterialUnit, LogRow, LogSummary, StorageSummary, Customer, Dashboard, Invoice, Material, Product, ProductMaterial, SalesReport, Quote, Settings, Totals, UpdateStatus, WhatsNew } from '../types.js';
 
 export type QuoteInputDto = {
   customerId: number | null; quoteDate: string; expiryDate: string | null; subject: string; productionValue: string; productionUnit: string; deliveryMethod?: string;
@@ -37,6 +37,12 @@ export class Services {
     create: (m: Partial<Material>) => this.c<Material>('MaterialService', 'create', m),
     update: (id: number, m: Partial<Material>) => this.c<Material>('MaterialService', 'update', id, m),
     setActive: (id: number, active: boolean) => this.c<void>('MaterialService', active ? 'reactivate' : 'deactivate', id),
+  };
+  materialUnits = {
+    list: () => this.c<MaterialUnit[]>('MaterialUnitService', 'list'),
+    add: (name: string) => this.c<MaterialUnit>('MaterialUnitService', 'add', name),
+    rename: (id: number, name: string) => this.c<MaterialUnit>('MaterialUnitService', 'rename', id, name),
+    remove: (id: number) => this.c<void>('MaterialUnitService', 'remove', id),
   };
   productionUnits = {
     list: () => this.c<ProductionUnit[]>('ProductionUnitService', 'list'),
