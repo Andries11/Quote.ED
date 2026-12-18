@@ -22,5 +22,7 @@ export default async function (t) {
     const after = await call('QuoteService', 'get', q.id);
     assert.equal(after.status, 'IN_PRODUCTION');
     assert.equal(after.finalTotal, '100.00');
+    // Finish the job: a started job nearing its date opens the start-up window on the next launch (#343), which launch 3 must not see.
+    await call('QuoteService', 'changeStatus', q.id, 'COMPLETED');
   });
 }
