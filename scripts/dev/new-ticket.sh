@@ -8,4 +8,4 @@ body="${2:?usage: new-ticket.sh \"<title>\" <body-file> [claude|user]}"
 label="${3:-claude}"
 case "$label" in claude|user) ;; *) echo "label must be claude or user" >&2; exit 2;; esac
 [ -f "$body" ] || { echo "body file not found: $body" >&2; exit 2; }
-gh api repos/Andries11/Leatherops/issues -f title="$title" -F body=@"$body" -f "labels[]=$label" --jq '"#\(.number) \(.html_url)"'
+gh api repos/Andries11/Quote.ED/issues -f title="$title" -F body=@"$body" -f "labels[]=$label" --jq '"#\(.number) \(.html_url)"'

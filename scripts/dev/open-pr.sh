@@ -18,8 +18,8 @@ grep -q 'Generated with \[Claude Code\]' "$tmp" || printf '\n🤖 Generated with
 quiet="$(mktemp)"   # push progress goes here; only a failure is shown
 git push -u origin "$branch" 2>"$quiet" || { cat "$quiet" >&2; echo "push failed" >&2; exit 1; }
 rm -f "$quiet"
-gh api repos/Andries11/Leatherops/pulls -f title="$title" -f head="$branch" -f base=dev -F body=@"$tmp" --jq '"PR #\(.number) \(.html_url)"'
+gh api repos/Andries11/Quote.ED/pulls -f title="$title" -f head="$branch" -f base=dev -F body=@"$tmp" --jq '"PR #\(.number) \(.html_url)"'
 rm -f "$tmp"
-gh api -X DELETE "repos/Andries11/Leatherops/issues/$issue/labels/claude" --silent 2>/dev/null || true
-gh api "repos/Andries11/Leatherops/issues/$issue/labels" -f 'labels[]=user' --silent
+gh api -X DELETE "repos/Andries11/Quote.ED/issues/$issue/labels/claude" --silent 2>/dev/null || true
+gh api "repos/Andries11/Quote.ED/issues/$issue/labels" -f 'labels[]=user' --silent
 echo "ticket #$issue now labelled user"

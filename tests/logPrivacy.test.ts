@@ -28,7 +28,7 @@ describe('P1 paths', () => {
     ['a home folder', 'failed in C:\\Users\\Andries\\Documents\\x.pdf', 'Andries'],
   ])('%s', (_n, text, secret) => { expect(redactText(text)).not.toContain(secret); });
   it('keeps public web addresses and ordinary text readable', () => {
-    expect(redactText('update from https://github.com/Andries11/Leatherops/releases failed')).toContain('https://github.com/Andries11/Leatherops/releases');
+    expect(redactText('update from https://github.com/Andries11/Quote.ED/releases failed')).toContain('https://github.com/Andries11/Quote.ED/releases');
     expect(redactText('disk full')).toBe('disk full');
   });
 });

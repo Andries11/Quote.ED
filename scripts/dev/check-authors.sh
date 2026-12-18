@@ -4,7 +4,7 @@
 # Usage: scripts/dev/check-authors.sh [owner-login]        default login: Andries11
 # Exit 0: everything was created by the owner login.  Exit 3: someone else created something (printed below).  Exit 1: bad input or GitHub unreachable (unverified).
 set -euo pipefail
-owner="${1:-Andries11}"; repo="Andries11/Leatherops"
+owner="${1:-Andries11}"; repo="Andries11/Quote.ED"
 [[ "$owner" =~ ^[A-Za-z0-9][A-Za-z0-9-]*(\[bot\])?$ ]] || { echo "Usage: $0 [owner-login]" >&2; exit 1; }
 rows="$( { gh api --paginate "repos/$repo/issues?state=all&per_page=100" --jq '.[] | "\(.user.login)\t\(if .pull_request then "pull request" else "issue" end) #\(.number)"'
            gh api --paginate "repos/$repo/issues/comments?per_page=100" --jq '.[] | "\(.user.login)\tcomment \(.id)"'

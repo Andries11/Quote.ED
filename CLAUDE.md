@@ -8,19 +8,19 @@
      with your task. Do not silently fix unrelated things; the owner tracks the issues and asks you to action them. If the owner asks for work
      that has no issue, create one first.
      Issues must be created with the REST API (`gh issue create` uses GraphQL and is blocked):
-     `gh api repos/Andries11/Leatherops/issues -f title='...' -f body='...'`
+     `gh api repos/Andries11/Quote.ED/issues -f title='...' -f body='...'`
      **Every issue carries exactly one owner label showing who must act NEXT: `claude` or `user`.** Add it when creating the issue
      (`-f 'labels[]=claude'`). `user` = a decision, review, merge, settings change, or anything only a person can do (clean-machine test,
      certificates). `claude` = work the assistant can do once asked. When you finish your part and need the owner (for example a PR is ready to
      review/merge, or a question needs an answer), switch the label to `user`; when the owner hands it back, switch it to `claude`:
-     `gh api -X DELETE repos/Andries11/Leatherops/issues/N/labels/claude` then
-     `gh api repos/Andries11/Leatherops/issues/N/labels -f 'labels[]=user'`. Tickets that are finished and only waiting for a release to
+     `gh api -X DELETE repos/Andries11/Quote.ED/issues/N/labels/claude` then
+     `gh api repos/Andries11/Quote.ED/issues/N/labels -f 'labels[]=user'`. Tickets that are finished and only waiting for a release to
      close them automatically may stay untagged.
   2. **Branch = ticket number + the main change**, lowercase, hyphenated, cut from `dev`:
      `git fetch origin && git checkout -b <issue#>-<short-description> origin/dev`, e.g. `12-fix-discount-rounding`, `15-feat-quote-pdf-footer`,
      `18-chore-update-electron`. One main change per branch.
   3. Commit (mention `#<issue>` in the message), run `npm run typecheck && npm test`, `git push -u origin <branch>`.
-  4. **Open a PR with base `dev`** (never `master`): `gh api repos/Andries11/Leatherops/pulls -f title='...' -f head='<branch>' -f base='dev' -f body='...'`.
+  4. **Open a PR with base `dev`** (never `master`): `gh api repos/Andries11/Quote.ED/pulls -f title='...' -f head='<branch>' -f base='dev' -f body='...'`.
      Title = the change. Body = what/why/how tested, ending with `Closes #<issue>`. Do not merge, auto-merge, or approve it.
   5. Changes requested in review go on the same branch as new commits. Do not rewrite pushed history.
 - **Never force-push, rewrite history, or delete tags/branches** on `master` or `dev`.
