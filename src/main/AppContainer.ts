@@ -7,6 +7,8 @@ import { SettingsRepository } from '../repositories/SettingsRepository';
 import { CustomerRepository } from '../repositories/CustomerRepository';
 import { ProductRepository } from '../repositories/ProductRepository';
 import { MaterialRepository } from '../repositories/MaterialRepository';
+import { ProductionUnitRepository } from '../repositories/ProductionUnitRepository';
+import { ProductionUnitService } from '../services/ProductionUnitService';
 import { QuoteRepository } from '../repositories/QuoteRepository';
 import { InvoiceRepository } from '../repositories/InvoiceRepository';
 import { SequenceRepository } from '../repositories/SequenceRepository';
@@ -18,6 +20,8 @@ import { QuoteService } from '../services/QuoteService';
 import { InvoiceService } from '../services/InvoiceService';
 import { PdfService } from '../services/PdfService';
 import { DashboardService } from '../services/DashboardService';
+import { FinanceService } from '../services/FinanceService';
+import { FinanceRepository } from '../repositories/FinanceRepository';
 import { UpdateService, UpdaterPort } from './UpdateService';
 import { WhatsNewService } from './WhatsNewService';
 import type { AppPreferences } from './AppPreferences';
@@ -26,6 +30,7 @@ import { DiagnosticsRepository } from '../repositories/DiagnosticsRepository';
 import { systemFacts } from '../infra/systemFacts';
 import { SensitiveTerms } from '../infra/SensitiveTerms';
 import { DEFAULT_LIMITS, StorageReport } from '../infra/StorageReport';
+import { logosFolderOf } from './dataFolder';
 
 /** Things that come from the running Electron app (version, updater, files next to the database). Passed in so tests can use fakes. */
 export interface PlatformServices {
@@ -47,16 +52,18 @@ export interface PlatformServices {
 export class AppContainer {
   readonly repositories: {
     settings: SettingsRepository; customers: CustomerRepository; products: ProductRepository; materials: MaterialRepository;
-    quotes: QuoteRepository; invoices: InvoiceRepository; sequences: SequenceRepository;
+    quotes: QuoteRepository; invoices: InvoiceRepository; sequences: SequenceRepository; productionUnits: ProductionUnitRepository;
   };
   readonly settingsService: SettingsService;
   readonly customerService: CustomerService;
   readonly productService: ProductService;
   readonly materialService: MaterialService;
+  readonly productionUnitService: ProductionUnitService;
   readonly quoteService: QuoteService;
   readonly invoiceService: InvoiceService;
   readonly pdfService: PdfService;
   readonly dashboardService: DashboardService;
+  readonly financeService: FinanceService;
   readonly backupService: BackupService;
   readonly updateService?: UpdateService;
   readonly whatsNewService?: WhatsNewService;
@@ -73,19 +80,23 @@ export class AppContainer {
     const r = this.repositories = {
       settings: new SettingsRepository(database), customers: new CustomerRepository(database), products: new ProductRepository(database),
       materials: new MaterialRepository(database), quotes: new QuoteRepository(database), invoices: new InvoiceRepository(database),
-      sequences: new SequenceRepository(database),
+      sequences: new SequenceRepository(database), productionUnits: new ProductionUnitRepository(database),
     };
-    // Known customer names are masked wherever they appear in log text (#158); the list is re-read every 30 s.
-    logger.setTermMasker(new SensitiveTerms(() => r.customers.search('', true).flatMap(c => [c.name, c.companyName, c.email, c.phone])).mask);
+    // Known customer names are masked wherever they appear in log text (#158); the list is re-read every 30 s. Every customer, not the
+    // first 500 a screen list shows (#315).
+    logger.setTermMasker(new SensitiveTerms(() => r.customers.maskingTerms()).mask);
     const calc = new QuoteCalculator();
-    this.settingsService = new SettingsService(r.settings);
+    const logos = logosFolderOf(database.path);                    // a logo is only ever read from the app's own logos folder (#320)
+    this.settingsService = new SettingsService(r.settings, logos);
     this.customerService = new CustomerService(r.customers, r.quotes, r.invoices);
     this.materialService = new MaterialService(r.materials);
-    this.productService = new ProductService(r.products, r.materials, database);
-    this.quoteService = new QuoteService(database, r.quotes, r.customers, r.products, r.settings, r.sequences, calc);
+    this.productService = new ProductService(r.products, r.materials, database, r.productionUnits);
+    this.productionUnitService = new ProductionUnitService(r.productionUnits, database);
+    this.quoteService = new QuoteService(database, r.quotes, r.customers, r.products, r.settings, r.sequences, calc, r.productionUnits, clock);
     this.invoiceService = new InvoiceService(database, r.quotes, r.invoices, r.sequences, r.settings, calc, clock);
-    this.pdfService = new PdfService(r.quotes, r.invoices, r.customers, r.settings);
+    this.pdfService = new PdfService(r.quotes, r.invoices, r.customers, r.settings, logos);
     this.dashboardService = new DashboardService(r.quotes, r.invoices);
+    this.financeService = new FinanceService(new FinanceRepository(database));
     this.backupService = new BackupService(database, logger);
     const counts = new DiagnosticsRepository(database);
     const storage = new StorageReport({ databaseFile: database.path, logsDir: logger.folder ?? '', backupsDir: platform?.backupsDir ?? null }, DEFAULT_LIMITS);
@@ -103,8 +114,8 @@ export class AppContainer {
   get ipcServices(): Record<string, object> {
     return {
       SettingsService: this.settingsService, CustomerService: this.customerService, ProductService: this.productService,
-      MaterialService: this.materialService, QuoteService: this.quoteService, InvoiceService: this.invoiceService,
-      DashboardService: this.dashboardService, DiagnosticsService: this.diagnosticsService,
+      MaterialService: this.materialService, ProductionUnitService: this.productionUnitService, QuoteService: this.quoteService, InvoiceService: this.invoiceService,
+      DashboardService: this.dashboardService, FinanceService: this.financeService, DiagnosticsService: this.diagnosticsService,
       ...(this.updateService ? { UpdateService: this.updateService } : {}),
       ...(this.whatsNewService ? { WhatsNewService: this.whatsNewService } : {}),
     };

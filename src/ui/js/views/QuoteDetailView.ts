@@ -1,5 +1,6 @@
 import { View, AppContext } from '../core/View.js';
-import { h, money, statusBadge } from '../core/dom.js';
+import { h, money, statusBadge, todayIso } from '../core/dom.js';
+import { promiseState } from '../core/PromiseWatch.js';
 import { Modal } from '../core/Modal.js';
 import { DocumentParts } from './DocumentParts.js';
 import type { Customer } from '../types.js';
@@ -19,7 +20,8 @@ export class QuoteDetailView extends View {
   async render(root: HTMLElement): Promise<void> {
     const q = await this.attempt(() => this.s.quotes.get(this.id));
     if (!q) return;
-    const customer: Pick<Customer, 'name' | 'companyName'> | null = q.customerSnapshot ?? (q.customerId ? (await this.s.customers.search('', true)).find(c => c.id === q.customerId) ?? null : null);
+    // A draft has no frozen customer copy: its customer is read by id, because the customer list stops at 500 (#316).
+    const customer: Pick<Customer, 'name' | 'companyName'> | null = q.customerSnapshot ?? (q.customerId ? await this.s.customers.get(q.customerId) : null);
     const cur = q.currencyCode;
     const canConvert = ['ACCEPTED', 'IN_PRODUCTION', 'COMPLETED'].includes(q.status);
     const reload = async () => { root.replaceChildren(); await this.render(root); };
@@ -29,13 +31,18 @@ export class QuoteDetailView extends View {
       if (done) await reload();
     } }, label);
 
+    const promise = q.status === 'IN_PRODUCTION' && q.startedAt && q.promisedDate ? promiseState(q.startedAt, q.promisedDate, todayIso()) : null;
     root.append(
       h('header', { class: 'page-head' }, h('h1', {}, q.quoteNumber, ' ', statusBadge(q.status)), h('a', { href: '#/quotes' }, '← All quotes')),
+      ...(promise ? [h('p', { class: `promise promise-${promise.stage.toLowerCase()}`, role: 'alert' }, promise.text)] : []),
       h('section', { class: 'panel' }, DocumentParts.facts([
         ['Customer', customer ? `${customer.name}${customer.companyName ? ' — ' + customer.companyName : ''}` : '—'], ['Subject', q.subject], ['Quote date', q.quoteDate], ['Valid until', q.expiryDate],
-        ['Expected production', [q.productionValue, q.productionUnit].filter(Boolean).join(' ')]])),
+        ['Expected production', [q.productionValue, q.productionUnit].filter(Boolean).join(' ')],
+        ['Delivery', q.deliveryMethod === 'COURIER' ? 'Deliver by courier' : 'Collection'],
+        ['Promised completion', q.promisedDate ?? (q.status === 'IN_PRODUCTION' ? 'could not be worked out' : 'Set when production starts')]])),
       h('section', { class: 'panel' }, DocumentParts.items(q.items, cur), DocumentParts.totals([
         ['Sub total', money(q.subtotal, cur)], ...(Number(q.discountAmount) > 0 ? [['Discount', `(-) ${money(q.discountAmount, cur)}`] as [string, string]] : []), ['Total', money(q.finalTotal, cur), true]])),
+      ...(q.items.some(i => i.productionValue) ? [h('section', { class: 'panel' }, h('h2', {}, 'Our production time (private, not on any PDF)'), DocumentParts.facts(q.items.map((i): [string, string] => [i.productNameSnapshot, `${i.productionValue ?? ''} ${i.productionUnit ?? ''}`.trim()])))] : []),
       ...(q.notes || q.terms ? [h('section', { class: 'panel' }, q.notes ? h('p', { class: 'pre' }, q.notes) : null, q.terms ? h('p', { class: 'pre muted' }, q.terms) : null)] : []),
       h('div', { class: 'actions sticky' },
         q.status === 'DRAFT' ? h('a', { class: 'btn', href: `#/quotes/${q.id}/edit` }, 'Edit draft') : null,

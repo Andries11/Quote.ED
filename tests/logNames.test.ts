@@ -105,3 +105,29 @@ describe('N6 end to end with the real container', () => {
     expect(svc.buildBundle()).not.toMatch(/zanele|tannery/i);
   });
 });
+
+describe('N7 many customers (#264)', () => {
+  it('the newest of more than 2,000 customers is still masked (issue #264)', () => {
+    const names = Array.from({ length: 2500 }, (_, i) => `Customer${String(i).padStart(4, '0')}x Smith${i}y`);
+    const terms = new SensitiveTerms(() => names);
+    expect(terms.mask('call Customer2300x Smith2300y now')).toBe('call [name] now');
+    expect(terms.mask('call Customer0001x Smith1y now')).toBe('call [name] now');
+  });
+  it('a word shared by three or more names is not masked on its own (issue #264)', () => {
+    const terms = new SensitiveTerms(() => ['Leather Works', 'Leather Hub', 'Leather Depot', 'Sipho Dlamini']);
+    expect(terms.mask('Leather goods for Sipho Dlamini')).toBe('Leather goods for [name]');
+    expect(terms.mask('Leather Hub called')).toBe('[name] called');
+    expect(terms.mask('Dlamini called')).toBe('[name] called');
+  });
+});
+
+describe('N8 shared surname (issue #278)', () => {
+  it('a surname shared by a person and their own company is still masked (issue #278)', () => {
+    const terms = new SensitiveTerms(() => [['Anandi Richter', 'Richter Leather', 'x@y.co'], ['Pieter Richter']]);
+    expect(terms.mask('Error for Richter on quote 5')).toBe('Error for [name] on quote 5');
+  });
+  it('a word in the terms of three or more different customers stays unmasked (issue #278)', () => {
+    const terms = new SensitiveTerms(() => [['Ann Leather Works'], ['Bo Leather Hub'], ['Cy Leather Depot']]);
+    expect(terms.mask('Leather goods')).toBe('Leather goods');
+  });
+});

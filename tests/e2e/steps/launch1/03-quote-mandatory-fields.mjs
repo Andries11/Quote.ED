@@ -9,10 +9,10 @@ export default async function (t) {
     assert.equal(await win.locator('label:has-text("Subject *")').count(), 0, 'Subject is optional, so no *');
     assert.equal(await win.inputValue('#qb-subject'), '', 'the flow below issues a quote with NO subject');
     const unit = await win.inputValue('#qb-productionUnit');
-    await win.fill('#qb-productionUnit', '');
+    await win.selectOption('#qb-productionUnit', '');
     await win.click('.actions button:has-text("Issue quote")');
     await win.waitForSelector('.toast-err:has-text("Production unit")');
     assert.equal(await win.locator('.modal').count(), 0, 'no confirm window opens for an incomplete quote');
-    await win.fill('#qb-productionUnit', unit);
+    await win.selectOption('#qb-productionUnit', unit);
   });
 }

@@ -65,7 +65,7 @@ The renderer is sandboxed (`contextIsolation`, no Node access); it can only call
 `master` = released snapshot, one tagged commit per version. `dev` = daily work. See [docs/BRANCHING.md](docs/BRANCHING.md).
 
 ## Where is my data?
-`%APPDATA%\Leather Quoting System\data\` (the folder keeps its old name on purpose, so existing data does not move; see `src/main/appIdentity.ts`) (database `leather-quoting.sqlite`, `logs\app.log`, `logos\`).
-Default PDF/backup folders: `Documents\Leather Quoting\Exports` and `\Backups`. Use *Backup & restore* in the app.
+`%APPDATA%\Leather Quoting System\data\` (database `leather-quoting.sqlite`, `logs\app.log`, `logos\`). Versions up to v0.4.0 used `%APPDATA%\leather-quoting-system\data\`; at start the app opens whichever folder holds the data and asks when both do (ticket #183, `src/main/dataFolder.ts`).
+Default PDF/backup folders: `Documents\QuoteED\Exports` (in `Quotes\<customer>` and `Invoices\<customer>` folders) and `\Backups`. Use *Backup & restore* in the app.
 
 See [docs/DECISIONS.md](docs/DECISIONS.md) for design decisions, spec interpretations and known gaps.

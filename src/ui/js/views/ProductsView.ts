@@ -7,19 +7,36 @@ import type { Product } from '../types.js';
 export class ProductsView extends MasterDataView<Product> {
   readonly title = 'Products';
   protected readonly noun = 'product';
+  /** The names in the master list of units (Settings); refreshed every time the list is loaded, and read by the unit drop-down when a form opens. */
+  private readonly unitNames: string[] = [];
   protected readonly fields: FieldDef[] = [
     { key: 'name', label: 'Name', required: true }, { key: 'unitLabel', label: 'Unit label', placeholder: 'each, pair, m…' },
-    { key: 'defaultUnitPrice', label: 'Default unit price', type: 'number', step: '0.01' },
-    { key: 'defaultProductionValue', label: 'Production time', placeholder: 'e.g. 14' }, { key: 'defaultProductionUnit', label: 'Production unit', placeholder: 'days, weeks…' },
+    { key: 'defaultUnitCost', label: 'Cost (what it costs you)', type: 'number', step: '0.01', placeholder: 'e.g. 200' },
+    { key: 'profit', label: 'Profit (amount you add)', type: 'number', step: '0.01', placeholder: 'e.g. 650' },
+    { key: 'defaultUnitPrice', label: 'Selling price (= cost + profit)', type: 'number', step: '0.01' },
+    { key: 'defaultProductionValue', label: 'Production time', type: 'number', step: '1', min: '1', placeholder: 'e.g. 14' },
+    { key: 'defaultProductionUnit', label: 'Production unit', type: 'select', options: this.unitNames, placeholder: 'Choose unit…' },
     { key: 'description', label: 'Description', type: 'textarea', wide: true },
   ];
   protected readonly columns: Column<Product>[] = [
     { header: 'Name', cell: p => p.name }, { header: 'Unit', cell: p => p.unitLabel },
+    { header: 'Cost', cell: p => (p.defaultUnitCost ? money(p.defaultUnitCost) : '—'), align: 'right' },
+    { header: 'Profit', cell: p => (p.profit ? money(p.profit) : 'not set'), align: 'right' },
     { header: 'Price', cell: p => money(p.defaultUnitPrice), align: 'right' },
     { header: 'Production', cell: p => [p.defaultProductionValue, p.defaultProductionUnit].filter(Boolean).join(' ') },
   ];
   protected override blank() { return { unitLabel: 'each', defaultUnitPrice: '0.00' }; }
-  protected load(q: string, all: boolean) { return this.s.products.search(q, all); }
+  /**
+   * Loads the products for the list, with the production units the form offers and each product's profit per unit (price minus cost, when a cost is set).
+   * @param q what was typed in the search box
+   * @param all true to include deactivated products
+   * @returns the products with their profit, at most 500
+   */
+  protected async load(q: string, all: boolean): Promise<Product[]> {
+    const [items, units] = await Promise.all([this.s.products.search(q, all), this.s.productionUnits.list()]);
+    this.unitNames.splice(0, this.unitNames.length, ...units.map(u => u.name));
+    return items.map(p => ({ ...p, profit: p.defaultUnitCost ? ((Math.round(Number(p.defaultUnitPrice) * 100) - Math.round(Number(p.defaultUnitCost) * 100)) / 100).toFixed(2) : '' }));
+  }
   protected create(v: Record<string, unknown>) { return this.s.products.create(v); }
   protected update(id: number, v: Record<string, unknown>) { return this.s.products.update(id, v); }
   protected setActive(id: number, a: boolean) { return this.s.products.setActive(id, a); }

@@ -3,14 +3,22 @@ import { h } from '../core/dom.js';
 import { FieldDef, FormBuilder } from '../core/FormBuilder.js';
 import { UpdatesPanel } from './UpdatesPanel.js';
 import { DiagnosticsPanel } from './DiagnosticsPanel.js';
+import { ProductionUnitsPanel } from './ProductionUnitsPanel.js';
 import type { Settings } from '../types.js';
+import { addressFields } from '../core/AddressFields.js';
+import { ACCOUNT_TYPE_CHOICES } from '../core/BusinessLists.js';
 
 const FIELDS: FieldDef[] = [
   { key: 'businessName', label: 'Business name', required: true }, { key: 'contactName', label: 'Contact name' },
   { key: 'phone', label: 'Phone' }, { key: 'email', label: 'Email', type: 'email' },
   { key: 'salesPerson', label: 'Sales person (shown on documents)' }, { key: 'currencyCode', label: 'Currency code', placeholder: 'ZAR' },
-  { key: 'address', label: 'Business address', type: 'textarea', wide: true },
-  { key: 'bankingDetails', label: 'Banking / payment details', type: 'textarea', wide: true },
+  ...addressFields('address', 'address', 'Old address text (prints only while the address fields above are empty)'),
+  { key: 'collectionAddress', label: 'Collection address (printed when a quote or invoice is for collection)', type: 'textarea', wide: true },
+  { key: 'bankAccountOwner', label: 'Account owner' }, { key: 'bankName', label: 'Bank name' },
+  { key: 'bankAccountNumber', label: 'Account number (digits only)' },
+  { key: 'bankAccountType', label: 'Account type', type: 'select', options: ACCOUNT_TYPE_CHOICES, placeholder: 'Choose account type…' },
+  { key: 'bankBranchCode', label: 'Branch code (6 digits)', placeholder: '123456' },
+  { key: 'bankingDetails', label: 'Old banking text (prints only while the banking fields above are empty)', type: 'textarea', wide: true },
   { key: 'defaultTerms', label: 'Default terms & conditions', type: 'textarea', wide: true },
   { key: 'defaultNotes', label: 'Default notes', type: 'textarea', wide: true },
   { key: 'defaultDepositText', label: 'Deposit wording (optional)', type: 'textarea', wide: true },
@@ -35,6 +43,7 @@ export class SettingsView extends View {
         const p = await this.attempt(() => this.s.api.pickLogo());
         if (p) { logoPath = p; logoLabel.textContent = p; }
       } }, 'Choose logo…'), h('button', { class: 'btn btn-small', type: 'button', onclick: () => { logoPath = ''; logoLabel.textContent = 'No logo chosen'; } }, 'Remove'), logoLabel),
+      new ProductionUnitsPanel(this.ctx).render(),
       new UpdatesPanel(this.ctx).render(),
       new DiagnosticsPanel(this.ctx).render(),
       h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => {

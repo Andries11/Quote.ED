@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu } from 'electron';
-import { join } from 'node:path';
+import { moveLegacyDocumentsFolder } from './documentsFolder';
+import { basename, dirname, join } from 'node:path';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { autoUpdater } from 'electron-updater'; // the ONLY place the app touches the network (optional update check, issue #31)
 import { Database } from '../infra/Database';
@@ -7,12 +8,15 @@ import { Logger } from '../infra/Logger';
 import { RunMarker } from '../infra/RunMarker';
 import { AppContainer } from './AppContainer';
 import { AppPreferences } from './AppPreferences';
+import { sweepAtStart } from './startupSweep';
 import type { UpdaterPort } from './UpdateService';
 import { IpcRouter } from './IpcRouter';
 import { IPC_ALLOWLIST } from './ipcAllowlist';
 import { windowTitle } from './windowTitle';
 import { userDataOverride } from './appIdentity';
-import { previousRunCrashedMessage, startupFailureMessage } from './startupMessage';
+import { DATABASE_FILE, PRE_V05_DATA_FOLDER, lastChangedDay, logosFolderOf, resolveDataFolder, type DataSet, type Summary } from './dataFolder';
+import { peekRecordCounts } from '../infra/peekRecordCounts';
+import { previousRunCrashedMessage, startupFailureMessage, twoDataSetsQuestion } from './startupMessage';
 import { IpcRegistrar } from './IpcRegistrar';
 import { SenderGuard } from './SenderGuard';
 import { AppDirs, FileActions } from './FileActions';
@@ -28,13 +32,14 @@ class Application {
   private files!: FileActions;
   private marker!: RunMarker;
   private readonly previews = new PreviewFolder();   // preview PDFs hold customer data: cleared at start and quit (#149)
+  private dataChoice: { use: DataSet; reason: string } | null = null;   // which data folder was opened and why, written to the log once it is open (#183)
 
   /**
    * Starts the application: single-instance lock, data folder pin, then the window when Electron is ready.
    */
   start(): void {
     const dataHome = userDataOverride(app.getPath('appData'), app.commandLine.hasSwitch('user-data-dir'));
-    if (dataHome) app.setPath('userData', dataHome);   // keep existing data where it is after the rename (#111)
+    if (dataHome) app.setPath('userData', dataHome);   // pinned so a product rename cannot move it (#111); which data folder to open is decided in boot() (#183)
     if (!app.requestSingleInstanceLock()) { app.quit(); return; }
     app.on('second-instance', () => { if (this.win) { if (this.win.isMinimized()) this.win.restore(); this.win.focus(); } });
     app.whenReady().then(() => this.boot()).catch(e => this.fatal(e));
@@ -45,32 +50,38 @@ class Application {
    * Wires everything together once Electron is ready: logger, crash marker, database, services, IPC and the window.
    */
   private boot(): void {
-    const data = join(app.getPath('userData'), 'data');
-    const dirs: AppDirs = { data, logos: join(data, 'logos'), exports: join(app.getPath('documents'), 'Leather Quoting', 'Exports'), backups: join(app.getPath('documents'), 'Leather Quoting', 'Backups') };
+    const data = this.dataFolder();
+    if (data === null) { app.quit(); return; }                  // the user closed the "which data?" question: open nothing (#183)
+    const home = moveLegacyDocumentsFolder(app.getPath('documents'));   // Documents\Leather Quoting becomes Documents\QuoteED (#244)
+    const dirs: AppDirs = { data, logos: logosFolderOf(join(data, DATABASE_FILE)), exports: join(home.folder, 'Exports'), backups: join(home.folder, 'Backups') };
     mkdirSync(data, { recursive: true });
     this.logger = new Logger(join(data, 'logs', 'app.log'), { version: app.getVersion() });
+    if (home.outcome === 'moved' || home.outcome === 'both-exist' || home.outcome === 'failed') this.logger.info('documents folder', { outcome: home.outcome });
     this.marker = new RunMarker(join(data, 'logs', 'running.marker'));
     const crashed = this.marker.begin();
     if (crashed) this.logger.warn('previous run did not exit cleanly (crash, power cut or forced close)');
-    this.logger.info('app started', { packaged: app.isPackaged, electron: process.versions.electron, node: process.versions.node, platform: process.platform });
+    this.logger.info('app started', { packaged: app.isPackaged, electron: process.versions.electron, node: process.versions.node, platform: process.platform,
+      dataFolder: basename(dirname(data)), ...(this.dataChoice ? { dataSet: this.dataChoice.use, dataReason: this.dataChoice.reason } : {}) });
     this.previews.clear();
     app.on('before-quit', () => { this.logger.info('app quit'); this.logger.flush(); this.marker.end(); this.previews.clear(); });
     process.on('uncaughtException', e => this.logger.error('uncaught exception', e));
     process.on('unhandledRejection', e => this.logger.error('unhandled rejection', e));
 
-    const dbPath = join(data, 'leather-quoting.sqlite');
+    const dbPath = join(data, DATABASE_FILE);
     const existingInstall = existsSync(dbPath);                  // decided BEFORE the database is created, so a first run is not mistaken for an upgrade
     const db = new Database(dbPath, this.logger);
     db.open();
+    const preferences = new AppPreferences(join(data, 'preferences.json'), reason => this.logger.warn('preferences file could not be read, using defaults (updates stay on)', { reason }));
     this.container = new AppContainer(db, this.logger, undefined, {
       updater: this.updater(),
-      preferences: new AppPreferences(join(data, 'preferences.json'), reason => this.logger.warn('preferences file could not be read, using defaults (updates stay on)', { reason })),
+      preferences,
       appVersion: app.getVersion(),
       isPackaged: app.isPackaged,
       readChangelog: () => { try { return readFileSync(join(app.getAppPath(), 'CHANGELOG.md'), 'utf8'); } catch { return null; } },
       isExistingInstall: existingInstall,
       backupsDir: dirs.backups,
     });
+    sweepAtStart(this.container.backupService, preferences);   // backup check copies hold customer data: removed at start (#263); old temp folders only until gone once (#303)
     this.router = new IpcRouter(this.container.ipcServices, IPC_ALLOWLIST, this.logger);
     this.files = new FileActions(dirs, this.container.settingsService, this.container.backupService, this.container.diagnosticsService, this.previews,
       new GuideFiles(app.isPackaged ? join(process.resourcesPath, 'user-guide') : join(app.getAppPath(), 'docs', 'user-guide')));
@@ -79,6 +90,33 @@ class Application {
     this.createWindow();
     if (crashed) { const m = previousRunCrashedMessage(); void dialog.showMessageBox({ type: 'info', buttons: ['OK'], title: m.title, message: m.message, detail: m.detail }).catch(() => undefined); }   // #99: never blocks start-up
     this.container.updateService?.start();                       // checks once if enabled; never blocks startup and never throws
+  }
+
+  /**
+   * Finds the data folder that already holds the user's data (#183): v0.4.0 and earlier used %APPDATA%\leather-quoting-system, v0.5.0 and
+   * later %APPDATA%\Leather Quoting System. Reads only; when both hold records the user is asked once. A --user-data-dir switch (the tests) decides alone.
+   * @returns the data folder to open, or null when the user closed the question without choosing
+   */
+  private dataFolder(): string | null {
+    if (app.commandLine.hasSwitch('user-data-dir')) return join(app.getPath('userData'), 'data');
+    const userData = app.getPath('userData');
+    const picked = resolveDataFolder(
+      { current: join(userData, 'data'), older: join(app.getPath('appData'), PRE_V05_DATA_FOLDER, 'data'), choiceFile: join(userData, 'data-folder.json') },
+      { count: peekRecordCounts, lastChanged: lastChangedDay, ask: sets => this.askDataSet(sets) },
+    );
+    if (picked) this.dataChoice = { use: picked.use, reason: picked.reason };
+    return picked ? picked.folder : null;
+  }
+
+  /**
+   * Asks which of two sets of data to open (#183). Runs before the window exists, so the question stands on its own.
+   * @param sets what each set holds (counts and dates only)
+   * @returns the chosen set, or null when the user chose to close the app
+   */
+  private askDataSet(sets: { current: Summary; older: Summary }): DataSet | null {
+    const q = twoDataSetsQuestion(sets);
+    const pressed = dialog.showMessageBoxSync({ type: 'question', title: q.title, message: q.message, detail: q.detail, buttons: q.buttons, defaultId: 0, cancelId: q.buttons.length - 1, noLink: true });
+    return q.answers[pressed] ?? null;
   }
 
   /**

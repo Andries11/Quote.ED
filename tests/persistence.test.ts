@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Database } from '../src/infra/Database';
-import { MIGRATIONS } from '../src/infra/migrations';
+import { MIGRATIONS, LATEST_SCHEMA_VERSION } from '../src/infra/migrations';
 import { acceptedQuote, customerInput, fileApp, memoryApp, seedQuote, tempDir } from './helpers';
 
 describe('numbering (spec §7)', () => {
@@ -53,22 +53,22 @@ describe('persistence', () => {
     v1.raw.prepare("INSERT INTO customer (name, createdDate, updatedDate) VALUES ('Old Customer', 'x', 'x')").run();
     v1.close();
 
-    const v2 = new Database(file, undefined, [...MIGRATIONS, { version: 2, name: 'add nickname', sql: "ALTER TABLE customer ADD COLUMN nickname TEXT NOT NULL DEFAULT '';" }]);
+    const v2 = new Database(file, undefined, [...MIGRATIONS, { version: LATEST_SCHEMA_VERSION + 1, name: 'add nickname', sql: "ALTER TABLE customer ADD COLUMN nickname TEXT NOT NULL DEFAULT '';" }]);
     v2.open();
-    expect(v2.schemaVersion).toBe(2);
+    expect(v2.schemaVersion).toBe(LATEST_SCHEMA_VERSION + 1);
     expect(v2.raw.prepare('SELECT name, nickname FROM customer').get()).toEqual({ name: 'Old Customer', nickname: '' });
-    expect(readdirSync(dir).some(f => f.includes('pre-migration-v1'))).toBe(true);
+    expect(readdirSync(dir).some(f => f.includes(`pre-migration-v${LATEST_SCHEMA_VERSION}`))).toBe(true);
     v2.close();
   });
 
   it('a failing migration rolls back and leaves the schema version unchanged', () => {
     const file = join(tempDir(), 'db.sqlite');
     const ok = new Database(file); ok.open(); ok.close();
-    const bad = new Database(file, undefined, [...MIGRATIONS, { version: 2, name: 'broken', sql: 'CREATE TABLE half_done (id INTEGER); THIS IS NOT SQL;' }]);
+    const bad = new Database(file, undefined, [...MIGRATIONS, { version: LATEST_SCHEMA_VERSION + 1, name: 'broken', sql: 'CREATE TABLE half_done (id INTEGER); THIS IS NOT SQL;' }]);
     expect(() => bad.open()).toThrow();
     bad.close();
     const check = new Database(file); check.open();
-    expect(check.schemaVersion).toBe(1);
+    expect(check.schemaVersion).toBe(LATEST_SCHEMA_VERSION);
     expect(check.raw.prepare("SELECT name FROM sqlite_master WHERE name='half_done'").get()).toBeUndefined();
     check.close();
   });

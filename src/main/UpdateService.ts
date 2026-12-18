@@ -53,6 +53,7 @@ export class UpdateService {
   private downloaded: string | null = null;       // the version whose installer is ready; it installs on quit whatever later checks say
   private progress: number | null = null;
   private inFlight: Promise<void> | null = null;
+  private shown: Promise<void> = Promise.resolve();   // what callers wait for: the real check or the display timeout, whichever comes first
   private started = false;
   private checkedOnce = false;
   private manualCheck = false;                    // the user pressed "Check now" while automatic updates are off
@@ -202,31 +203,47 @@ export class UpdateService {
     this.updater.on('error', (e: unknown) => this.fail(e));
   }
 
-  /** One check at a time; failures never escape. */
+  /**
+   * One check at a time; failures never escape. The timeout only changes what the screen shows (and releases the caller): the real check keeps its
+   * place in `inFlight` until it settles, so a slow check can never overlap with a second one (#266).
+   * @returns a promise that settles when the check finishes or the display timeout passes
+   */
   private check(): Promise<void> {
     this.checkedOnce = true;
-    if (this.inFlight) return this.inFlight;
+    if (this.inFlight) return this.shown;
     this.base = 'checking';
-    this.inFlight = (async () => {
-      let timer: ReturnType<typeof setTimeout> | undefined;
+    let settled = false;
+    const real = (async () => {
       try {
-        await Promise.race([
-          this.updater.checkForUpdates(),
-          new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('update check timed out')), UPDATE_CHECK_TIMEOUT_MS); }),
-        ]);
+        await this.updater.checkForUpdates();
         if (this.base === 'checking') this.base = 'up-to-date';
       } catch (e) {
         this.fail(e);
       } finally {
-        clearTimeout(timer);
+        settled = true;
         this.inFlight = null;
+        this.endManualCheck();
       }
     })();
-    return this.inFlight;
+    if (!settled) this.inFlight = real;   // an updater that throws at once has already finished here; holding it would block every later check (#285)
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timedOut = new Promise<void>(resolve => {
+      timer = setTimeout(() => { if (this.inFlight === real) this.fail(new Error('update check timed out')); resolve(); }, UPDATE_CHECK_TIMEOUT_MS);
+    });
+    this.shown = Promise.race([real, timedOut]).finally(() => clearTimeout(timer));
+    return this.shown;
+  }
+
+  /** After a manual check made while updates are off: when it found nothing to download, go back to "off" (nothing installs on quit, later events are ignored). */
+  private endManualCheck(): void {
+    if (!this.manualCheck || this.enabled() || this.downloading || this.downloaded !== null) return;
+    this.manualCheck = false;
+    this.updater.autoInstallOnAppQuit = false;
   }
 
   /**
-   * Logs a failed check and, unless updates are switched off, shows the friendly "offline" state.
+   * Logs a failed check or download and, unless updates are switched off, shows the friendly "offline" state. A download that fails after a
+   * "Check now" made while updates are off also ends that manual check, so nothing installs on quit.
    * @param e what went wrong
    */
   private fail(e: unknown): void {
@@ -234,6 +251,7 @@ export class UpdateService {
     if (!this.listening()) return;               // switched off: a late failure must not change what the screen says (#118)
     this.downloading = false;                    // an interrupted download falls back to any finished one
     this.base = 'offline';
+    if (!this.inFlight) this.endManualCheck();   // a download that fails after a manual check has ended: back to "off" (#285); a running check does this when it ends
   }
 
   /**
