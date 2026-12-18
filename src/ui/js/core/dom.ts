@@ -20,7 +20,7 @@ export const clear = (el: HTMLElement): void => el.replaceChildren();
 export { money } from './MoneyFormat.js';
 export const statusLabel = (s: string): string => s.replace(/_/g, ' ').toLowerCase().replace(/^\w/, c => c.toUpperCase());
 export const statusBadge = (s: string): HTMLElement => h('span', { class: `badge badge-${s.toLowerCase()}` }, statusLabel(s));
-export const todayIso = (): string => { const d = new Date(); const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+export const todayIso = (d: Date = new Date()): string => { const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 export const debounce = <A extends unknown[]>(fn: (...a: A) => void, ms: number) => { let t: number | undefined; return (...a: A) => { clearTimeout(t); t = window.setTimeout(() => fn(...a), ms); }; };
 
 /**

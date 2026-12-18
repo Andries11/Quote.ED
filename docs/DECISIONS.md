@@ -100,3 +100,9 @@ A button in a top bar at the top right cycles System, Light, Dark. System follow
 - v0.4.0 and earlier kept their data in `%APPDATA%\leather-quoting-system\data`; v0.5.0 and later use `%APPDATA%\Leather Quoting System\data`. At every start the app opens the folder that holds the data: the older one when the current one has no database or only an empty one (no customers, products, materials, quotes or invoices), otherwise the current one.
 - When **both** hold records the app never guesses and never merges: it asks once ("Which one should it open?", with counts and the last-changed day of each) and remembers the answer in `%APPDATA%\Leather Quoting System\data-folder.json`. Deleting that file makes it ask again. Closing the question closes the app without opening either set.
 - Nothing is ever moved, copied, merged or deleted between the two folders; the set not opened stays untouched. Started with `--user-data-dir` (the tests), the app uses that folder alone.
+
+## Drafts are saved on leaving and silently while typing (ticket #393)
+- A new quote with a **client and a subject** is always saved as a draft when the user leaves the screen, even with no item yet. Before, only a quote with a priced item was saved, so the rest was lost.
+- A draft may have **no items**; **issuing** a quote still needs at least one item, a customer and a production time.
+- While the user types, the quote builder saves quietly 1.5 s after the last change (no message, errors ignored). It pauses while the "carry on with a draft?" question is open and does not run in amend mode (#378).
+- Only the quote builder does this. Dialog forms (customers, products, materials) keep their Save button.
