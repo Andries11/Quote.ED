@@ -1,5 +1,158 @@
 # Changelog
 
+## v0.6.0 - 2026-12-18
+
+**What's new for you**
+
+- **Quotes now promise 14 days.** How long each item takes to make is private to you and is not shown to the customer.
+- **Drafts.** A quote you started can be saved as a Draft. If the customer already has a draft, the app asks before making a second one.
+- **Job cards tab.** A board of accepted quotes where you set start and finish dates. You can also set a promised completion date, and the app warns you when a job is getting close to it.
+- **Sales & profit tab.** Record what each product costs you, and see price, cost and profit side by side.
+- **Collection or courier.** Each quote and invoice can say whether the customer collects or you deliver. The collection address starts empty; type your own in Business settings.
+- **Business details and bank details** are now entered in separate fields, and customer addresses too.
+- **Production time** is a number, and its units (days, weeks and so on) come from one list in Settings.
+- **Dark mode.** A button at the top right switches between System, Light and Dark.
+- **Downloads are tidier.** Quotes, invoices and diagnostics files are saved in the Quote.ED folder under Exports, in a folder for each customer.
+- **A cancelled invoice owes nothing.** Its balance is now 0.00, including invoices you cancelled before.
+- **Your data after an update.** Data from version 0.4.0 and earlier is found again after an update, and the app asks you if it finds two sets.
+- **Lists stay fast** as your data grows.
+- **More careful with your privacy.** Customer names are kept out of the log files, and the app only uses a logo from its own logos folder.
+- **Updates now come from the Quote.ED page on GitHub.**
+- The user guides (English and Afrikaans) are brought up to date.
+- After an update, wait a few seconds before opening the app again.
+
+**Technical changes**
+
+- Replace Leatherops references with Quote.ED (#353) (#354)
+- Collection address starts blank (#268) (#352)
+- Update source names the repo Quote.ED (#349)
+- Database-file tests in their own pool with 30 s per test, as the owner approved (#311) (#334)
+- Clicking a job in the start-up promise window closes the window (#343) (#345)
+- Leaving a new quote that gets saved keeps the address of the next page (#341) (#344)
+- Guides: private line time, the draft question and the promise warnings (#337) (#342)
+- Save a draft that has an empty extra line, leaving that line out (#336) (#340)
+- Add the seven shared agent skills to the repo (#188) (#339)
+- User guides catch up with this release; one diagnostics wording in all five places (#296 #325 #187 #237 #240 #247) (#338)
+- Bloat watch: drop unused job-card fields, merge duplicate CSS, print sizes in CI (#209) (#335)
+- Code standards cleanup: product error field, onclick, column helper, parallel loads, one attempt helper (#208) (#333)
+- Doc comments for this release; search() comments say the lists stop at 500; "No customer" (#321) (#331)
+- Only use a logo from the app's own logos folder; never read a network path (#320) (#330)
+- Folder names: also catch COM¹-³, LPT¹-³, CONIN$, CONOUT$ and "Con .Smith" (#322) (#329)
+- A draft keeps a customer past the first 500; lists show its name (#316) (#328)
+- Mask every customer in the log, not only the first 500 (#315) (#327)
+- Find the data of v0.4.0 and earlier after an update; ask when two sets exist (#183) (#326)
+- Start-up sweep: search the temp folder for old copies only until it has worked once (#314)
+- Diagnostics bundle: list each warning and error once (#313)
+- Doc comments for every class and method in src/services, now checked by the doc-comment test (#312)
+- Quote lists read all items in one query (#309)
+- IPC size cap: every value counts against the call total (#307)
+- Move the doc-comment checker out of a test file so its suite runs once (#310)
+- Log masking: rebuild the pattern only when the customer list changed (#308)
+- Test the log-masking wiring through the real container (#306)
+- Cancelled invoices owe nothing: balance 0.00, plus a database update for ones already cancelled (#305)
+- Update check: survive a synchronous throw, end a manual check after a failed download (#295)
+- Read finance sale lines in one query (#294)
+- Compute sale total and profit once per row (#293)
+- Fast name masking at the term cap (trie pattern) (#292)
+- Mask diagnostics SYSTEM section, soften privacy wording (#291)
+- QuoteService: doc comment back on prepare() (#281) (#290)
+- Diagnostics: read logs once, survive a rotated file (#271) (#289)
+- IPC arg rules: object keys count against the size cap (#288)
+- Backup sweep: also remove old lq-check-/lq-restore- temp folders (#287)
+- Log masking: count distinct customers when deciding a word is common (#286)
+- IPC arg rules: search limit in the rule, drop ID_ARGS, overall size cap (#277)
+- Keep a timed-out update check in flight until it settles (#276)
+- Backup check copies go in a scratch folder swept at start-up (#263) (#275)
+- Log masking: keep newest customers, skip common words (#264) (#274)
+- PDF channel: shared id rule and validation error (#265) (#273)
+- Windows device names as customer folder names (#261) (#272)
+- Show the promised completion date and warn when a job nears it (#249)
+- Save downloads in QuoteED/Exports/Quotes|Invoices/<customer> with dash-delimited names (#246)
+- CLAUDE.md: what bloat means (#260)
+- Finance tracker: product cost + profit = price, Sales & profit tab (#256)
+- Size check counts CRLF as LF (#258)
+- Save a started quote as a Draft; ask before a second draft for the same customer (#243)
+- Quote promises 14 days; production time per item is private to the merchant (#245)
+- Save diagnostics in Exports\Diagnostics and name the file QuoteED-diagnostics (#251)
+- Fix the semver audit advisory so CI can pass (#252)
+- Bump electron from 45.6.0 to 45.6.2 (#233)
+- Production unit usage and rename ignore capitals and spaces (#210)
+- Theme: a blocked localStorage no longer stops the app starting (#211)
+- Bump electron from 45.5.0 to 45.6.0 (#196)
+- Bump playwright-core from 1.65.1 to 1.65.2 (#195)
+- Bump softprops/action-gh-release from 3.0.4 to 3.0.5 (#194)
+- Bump actions/setup-node from 7.1.0 to 7.2.0 (#193)
+- Dark mode: a top-right button to switch between System, Light and Dark (#198)
+- Job cards tab: a Kanban board of accepted quotes with start and finish dates (#200)
+- Production time is a number and the unit comes from one master list in Settings (#186)
+- Add indexes so lists stay fast as data grows (#185)
+- Database refuses unknown status and discount type values (#184)
+- Fix npm audit: glob and minimatch advisories in build tooling (#204)
+- Fix npm audit failures: cross-spawn 7.1.2 and tar 8.1.0 (build tooling) (#191)
+
+## v0.5.0 - 2026-11-29
+
+**What's new for you**
+
+- The app is now called **Quote.ED**, with the new ED Leather Art icon.
+- **Backup and restore now ask you inside the app first.** Restoring says plainly that ALL your current data will be replaced, and Windows still asks once more. Cancel is always the safe answer.
+- **Restoring a backup is safer.** The app checks the backup, keeps and checks a safety copy of your current data, always tries to reopen your data if anything goes wrong, and refuses files that are not Quote.ED data.
+- There is a new **Help** entry in the sidebar. It opens the user guides (English and Afrikaans) and shows which version you are using.
+- **Settings > Diagnostics** keeps a small activity and error log on your computer (it holds no customer details), lets you save one file to send to your developer, and shows how much disk your data, logs and backups use, with a warning if something gets very large. If the app did not close properly last time, it tells you.
+- The "Updated to version..." window now lists every version you missed, and it scrolls when the list is long.
+- Switching automatic updates off now also discards an update that was being downloaded.
+- Preview PDFs no longer pile up in the temporary folder, and customer names are kept out of the log files.
+- The user guide has new pages for Help and Diagnostics, and a clearer Backup and restore page.
+- After an update, wait a few seconds before opening the app again.
+
+**Technical changes**
+
+- Help screen in the sidebar with both user guides, shipped in the installer (#172)
+- Bloat watch: size budgets in CI, disk use on the Diagnostics screen, log growth test (#169)
+- Backup and restore: ask in the app first, keep the Windows dialogs as the second safeguard (#168)
+- Add checkAuthors to the heavy test list so dev CI is green again (#167)
+- Mask known customer names in all log text (#159)
+- Run the heavy script tests in their own pool so they stop starving the fast tests (#164)
+- Add scripts/dev/check-authors.sh: who created every issue, PR and comment (#163)
+- Doc comments for src/main and src/infra, enforced by the test; tidy ipcArgs (#153)
+- Docs: reviews are one-way; remove the reply round counter (#157)
+- Clear preview PDFs from the temp folder at start and quit (#152)
+- Release scripts: commit subjects are data, not a printf format (#151)
+- Diagnostics log privacy audit: mask paths and banking values, base names only (#132)
+- Reviewer guide for a new reviewer, and how the assistant answers (#144)
+- Reviewer/assistant loop guard: round counter script and written rules (#146)
+- Updates: fix progress without an accepted update, add state-transition tests (#133)
+- What's new: tests for missed releases, and the list scrolls inside the window (#142)
+- Restore: check the safety copy first, stage the put-back, always try to reopen (#131)
+- Release gate: the latest tag must point at a commit on master (#134)
+- IPC: refuse every non-allowlisted name on every service, tested generically (#135)
+- IPC: an argument rule for every allowlisted method (#136)
+- Tests for legacy database variants and the written rule for application_id (#137)
+- Crash marker: hard-kill test with a real second process, false-positive window documented (#138)
+- Document why the rollback script keeps master's bookkeeping files (#139)
+- Updates: events after switch-off cannot change the status; event-level tests (#140)
+- Stop tracking generated smoke-test results (#129)
+- Correct the sync script's claims: squash-only merges cannot carry master's history into dev (#130)
+- Sync dev with master so PR #113 stops conflicting (#115)
+- Central argument checks before any service method runs (#104)
+- Record the owner decisions on quote-to-invoice and the update shortcut (#109)
+- Database identity mark (application_id) so foreign files are recognised (#108)
+- Updates: warn on a damaged preferences file; switching off discards a pending download (#107)
+- Release scripts: stop on a non-conflict revert failure, clean up on Ctrl-C (#106)
+- Use the supplied ED Leather Art icon for the app and installer (#105)
+- Rename the app to Quote.ED, keeping existing data where it is (#112)
+- Manual workflow: smoke-test a published installer on a fresh Windows runner (#110)
+- User guide: page on sending the diagnostics file (EN + AF) (#103)
+- Split the release-script and PDF-layout tests by requirement (#102)
+- Tell the user when the last run did not close properly (#101)
+- Add npm run logs:summary to digest a diagnostics file (#100)
+- Add script to sync dev with master after a release (#96)
+- Local diagnostics log: redaction, rotation, breadcrumbs, viewer and export (#98)
+- Sync dev with master after v0.4.0 (#94)
+- Split the quote builder into small documented classes (#92)
+- Dashboard: separate Accepted (not started) and In production tiles (#91)
+- User guide in English and Afrikaans with numbered callouts on every page (#90)
+
 ## v0.4.0 - 2026-11-28
 
 **What's new for you**
