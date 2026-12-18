@@ -48,6 +48,7 @@ export class Services {
     calculate: (i: Pick<QuoteInputDto, 'items' | 'discountType' | 'discountValue'>) => this.c<Totals>('QuoteService', 'calculate', i),
     create: (i: QuoteInputDto) => this.c<Quote>('QuoteService', 'createDraft', i),
     update: (id: number, i: QuoteInputDto) => this.c<Quote>('QuoteService', 'updateDraft', id, i),
+    amend: (id: number, i: QuoteInputDto) => this.c<Quote>('QuoteService', 'amendInProduction', id, i),
     issue: (id: number) => this.c<Quote>('QuoteService', 'issue', id),
     setStatus: (id: number, s: string) => this.c<Quote>('QuoteService', 'changeStatus', id, s),
     get: (id: number) => this.c<Quote>('QuoteService', 'get', id),
