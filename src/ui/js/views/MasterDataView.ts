@@ -2,6 +2,7 @@ import { View } from '../core/View.js';
 import { h, clear, debounce } from '../core/dom.js';
 import { FieldDef, FormBuilder } from '../core/FormBuilder.js';
 import { Modal } from '../core/Modal.js';
+import { AutoSave } from './quote-builder/AutoSave.js';
 
 export interface Column<T> { header: string; cell: (item: T) => string | Node; align?: 'right' }
 interface Entity { id: number; active: boolean }
@@ -60,7 +61,8 @@ export abstract class MasterDataView<T extends Entity> extends View {
     const form = new FormBuilder(this.fields, (item as unknown as Record<string, unknown>) ?? this.blank());
     const body = h('div', {}, form.element);
     if (item) { const extra = await this.extras(item); if (extra) body.append(extra); }
-    Modal.open(item ? `Edit ${this.noun}` : `New ${this.noun}`, body, [
+    const auto = item ? this.autoSaveEdits(form, item.id) : null;
+    const modal = Modal.open(item ? `Edit ${this.noun}` : `New ${this.noun}`, body, [
       { label: 'Cancel', onClick: () => undefined },
       { label: 'Save', primary: true, onClick: async () => {
         const values = form.read();
@@ -70,5 +72,22 @@ export abstract class MasterDataView<T extends Entity> extends View {
         await this.reload();
       } },
     ], true);
+    if (auto) modal.onClose = () => auto.stop();
+  }
+
+  /**
+   * Quietly saves edits to an EXISTING record a moment after the user stops typing (#395). New records are never auto-saved,
+   * because a half-typed one would create a junk record. A form that is not valid yet (a required box emptied) is simply not saved.
+   * @param form the open edit form
+   * @param id the record being edited
+   * @returns the autosaver; call stop() when the dialog closes
+   */
+  private autoSaveEdits(form: FormBuilder, id: number): AutoSave {
+    const auto = new AutoSave(() => true, async () => {
+      try { await this.update(id, form.read()); await this.reload(); } catch { /* not valid yet: the Save button still tells the user why */ }
+    });
+    form.element.addEventListener('input', auto.touch);
+    form.element.addEventListener('change', auto.touch);
+    return auto;
   }
 }

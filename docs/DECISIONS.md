@@ -106,3 +106,6 @@ A button in a top bar at the top right cycles System, Light, Dark. System follow
 - A draft may have **no items**; **issuing** a quote still needs at least one item, a customer and a production time.
 - While the user types, the quote builder saves quietly 1.5 s after the last change (no message, errors ignored). It pauses while the "carry on with a draft?" question is open and does not run in amend mode (#378).
 - Only the quote builder does this. Dialog forms (customers, products, materials) keep their Save button.
+
+## Edit dialogs save silently for existing records only (ticket #395)
+Customer, product and material edit dialogs autosave 1.5 s after typing stops (same `AutoSave` as the quote builder). New-record dialogs never autosave, because a half-typed record would be a junk record. An invalid form (a required box emptied) is skipped silently; the Save button still explains. Cancel no longer undoes edits already autosaved.
