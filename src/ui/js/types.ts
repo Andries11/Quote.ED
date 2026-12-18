@@ -3,16 +3,21 @@ export type DiscountType = 'NONE' | 'FIXED' | 'PERCENT';
 export interface Settings {
   businessName: string; contactName: string; phone: string; email: string; address: string; logoPath: string; salesPerson: string;
   bankingDetails: string; defaultTerms: string; defaultNotes: string; currencyCode: string; defaultExpiryDays: number;
-  defaultPaymentTerms: string; defaultDepositText: string;
+  defaultPaymentTerms: string; defaultDepositText: string; collectionAddress: string;
+  addressStreet: string; addressSuburb: string; addressCity: string; addressProvince: string; addressPostalCode: string;
+  bankName: string; bankAccountOwner: string; bankAccountNumber: string; bankAccountType: string; bankBranchCode: string;
 }
-export interface Customer { id: number; name: string; companyName: string; phone: string; email: string; billingAddress: string; shippingAddress: string; active: boolean }
-export interface Product { id: number; name: string; description: string; defaultUnitPrice: string; unitLabel: string; defaultProductionValue: string; defaultProductionUnit: string; active: boolean }
+export interface Customer extends Record<`${'billing' | 'shipping'}${'Street' | 'Suburb' | 'City' | 'Province' | 'PostalCode'}`, string> { id: number; name: string; companyName: string; phone: string; email: string; billingAddress: string; shippingAddress: string; deliveryMethod: 'COLLECTION' | 'COURIER'; active: boolean }
+export interface Product { id: number; name: string; description: string; defaultUnitPrice: string; defaultUnitCost: string; profit?: string; unitLabel: string; defaultProductionValue: string; defaultProductionUnit: string; active: boolean }
+/** One line of the sales history (ticket #255). cost and profit are '' when a line of the sale has no recorded cost. */
+export interface SaleItem { invoiceId: number; invoiceNumber: string; date: string; customer: string; status: string; sales: string; cost: string; profit: string; complete: boolean }
+export interface SalesReport { rows: SaleItem[]; totals: { sales: string; cost: string; profit: string; count: number; missingCost: number } }
 export interface Material { id: number; name: string; description: string; unitOfMeasure: string; currentUnitCost: string; active: boolean }
 export interface ProductMaterial { materialId: number; quantityRequired: string; materialName?: string; unitOfMeasure?: string }
-export interface DocItem { productId: number | null; productNameSnapshot: string; descriptionSnapshot: string; unitLabelSnapshot: string; quantity: string; unitPrice: string; lineTotal: string }
+export interface DocItem { productId: number | null; productNameSnapshot: string; descriptionSnapshot: string; unitLabelSnapshot: string; quantity: string; unitPrice: string; lineTotal: string; productionValue?: string; productionUnit?: string }
 export interface Quote {
   id: number; quoteNumber: string; customerId: number | null; quoteDate: string; expiryDate: string | null; status: string; subject: string;
-  productionValue: string; productionUnit: string; discountType: DiscountType; discountValue: string; discountAmount: string;
+  productionValue: string; productionUnit: string; deliveryMethod: 'COLLECTION' | 'COURIER'; startedAt: string | null; promisedDate: string | null; discountType: DiscountType; discountValue: string; discountAmount: string;
   subtotal: string; finalTotal: string; currencyCode: string; notes: string; terms: string; customerSnapshot: { name: string; companyName: string } | null; items: DocItem[];
 }
 export interface Invoice {
@@ -31,3 +36,6 @@ export interface LogRow { t: string; level: string; message: string; detail: str
 /** Disk use shown on the Diagnostics screen (sizes and plain warnings only). */
 export interface StorageSummary { databaseBytes: number; logsBytes: number; backupsBytes: number | null; warnings: string[] }
 export interface LogSummary { files: number; bytes: number; errors: number; lastErrorAt: string | null }
+
+/** One entry of the master list of production units, managed in Settings. */
+export interface ProductionUnit { id: number; name: string }

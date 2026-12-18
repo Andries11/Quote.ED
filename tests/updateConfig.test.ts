@@ -18,8 +18,8 @@ const pkg = JSON.parse(text('package.json')) as { build: Record<string, any>; de
 const walk = (dir: string, out: string[] = []): string[] => { for (const f of readdirSync(dir)) { const p = join(dir, f); statSync(p).isDirectory() ? walk(p, out) : out.push(p); } return out; };
 
 describe('C1 update source is the public GitHub repo, with no token', () => {
-  it('build.publish is the github provider for Andries11/Leatherops', () => {
-    expect(pkg.build.publish).toEqual({ provider: 'github', owner: 'Andries11', repo: 'Leatherops' });
+  it('build.publish is the github provider for Andries11/Quote.ED, the real repo name (issue #348)', () => {
+    expect(pkg.build.publish).toEqual({ provider: 'github', owner: 'Andries11', repo: 'Quote.ED' });
   });
   it('no token, secret or private-repo flag anywhere in package.json or the workflows', () => {
     const all = [text('package.json'), ...readdirSync('.github/workflows').map(f => text(join('.github/workflows', f)))].join('\n');

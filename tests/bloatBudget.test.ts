@@ -9,7 +9,7 @@ import { describe, it, expect } from 'vitest';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkDependencies, checkInstaller, checkSourceSize } from '../scripts/check-sizes.mjs';
+import { checkDependencies, checkInstaller, checkSourceSize, lfBytes } from '../scripts/check-sizes.mjs';
 
 const read = (p: string) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
 const budgets = JSON.parse(read('docs/bloat-budgets.json'));
@@ -22,6 +22,12 @@ describe('size budgets (#165)', () => {
   });
   it('B2 src/ is within its budget', () => {
     expect(checkSourceSize('src', budgets.srcKB)).toEqual([]);
+  });
+  it('B6 a file counts the same with CRLF or LF line endings', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lf-'));
+    writeFileSync(join(dir, 'a.txt'), 'one\ntwo\nthree\n'); writeFileSync(join(dir, 'b.txt'), 'one\r\ntwo\r\nthree\r\n');
+    expect(lfBytes(join(dir, 'a.txt'))).toBe(14);                                    // 3+1 + 3+1 + 5+1, worked out by hand
+    expect(lfBytes(join(dir, 'b.txt'))).toBe(14);
   });
   it('B3 the checks fail when they should', () => {
     expect(checkDependencies({ dependencies: { ...pkg.dependencies, 'left-pad': '1.0.0' } }, budgets).join('\n')).toMatch(/left-pad.*not approved/);

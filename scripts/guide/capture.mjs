@@ -33,12 +33,31 @@ const resize = (app, [w, h]) => app.evaluate(({ BrowserWindow }, [w, h]) => { co
 const setups = {
   async newQuote(win) {
     await win.selectOption('#qb-customer', { label: 'Thandi Nkosi — Nkosi Saddlery' });
+    // The demo customer has a draft, so the app asks whether to carry on with it: this picture is of a NEW quote.
+    const draft = win.locator('.modal button:has-text("Start a new quote")');
+    if (await draft.waitFor({ timeout: 2000 }).then(() => true, () => false)) { await draft.click(); await win.waitForSelector('.modal', { state: 'detached' }); }
     await win.fill('#qb-subject', 'Belts for the spring range');
     await win.fill('.item-row input[aria-label=Item]', 'Leather Belt');
     await win.fill('.item-row input[aria-label=Quantity]', '10');
     await win.click('button:has-text("+ Add item")');                        // a second line, so the dustbin button is visible
     await win.selectOption('#qb-discountType', 'PERCENT'); await win.fill('#qb-discountValue', '10');
     await win.waitForSelector('.totals-host:has-text("R4,050.00")');
+  },
+  // The business address and banking as the structured fields hold them (made-up details); the old free-text boxes are only for older data.
+  async settingsFilled(win) {
+    const fill = { addressStreet: '1 Workshop Lane', addressSuburb: 'Woodstock', addressCity: 'Cape Town', addressPostalCode: '7925',
+      bankAccountOwner: 'Demo Leatherworks', bankName: 'Demo Bank', bankAccountNumber: '0000000000', bankBranchCode: '000000', address: '', bankingDetails: '' };
+    for (const [name, value] of Object.entries(fill)) await win.fill(`[name=${name}]`, value);
+    await win.selectOption('[name=addressProvince]', 'Western Cape'); await win.selectOption('[name=bankAccountType]', 'Cheque / Current');
+    await win.evaluate(() => document.activeElement?.blur());                 // no focus ring on the last box filled
+  },
+  // A fresh new quote for the demo customer with exactly ONE draft (Johan Botha), so the app asks whether to carry on with it.
+  // The Quotes list first: the screen before may already be a new quote, and the same address would not open a fresh one.
+  async draftQuestion(win) {
+    await win.evaluate(() => { location.hash = '#/quotes'; }); await win.waitForSelector('h1:has-text("Quotes")');
+    await win.evaluate(() => { location.hash = '#/quotes/new'; }); await win.waitForSelector('#qb-customer');
+    await win.selectOption('#qb-customer', { label: 'Johan Botha' });
+    await win.waitForSelector('.modal button:has-text("Carry on with")');
   },
   async paymentDialog(win) { await win.click('button:has-text("Record payment")'); await win.waitForSelector('.modal input[type=number]'); },
   async customerDialog(win) { await win.click('button:has-text("New customer")'); await win.waitForSelector('.modal input[name=name]'); },
@@ -72,6 +91,7 @@ async function capture(app, win, fig) {
   await win.waitForTimeout(500);
   if (fig.setup && fig.setup !== 'whatsNew') await setups[fig.setup](win);
   await win.waitForTimeout(300);
+  await win.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));   // a notice left over from the screen before is not part of this picture
   const boxes = await mark(win, fig.marks);
   let [top, bottom] = [0, fig.size[1]];
   if (fig.region === 'auto') {                                    // just the marked elements, with room for the badges and some context
@@ -82,6 +102,7 @@ async function capture(app, win, fig) {
   await win.screenshot({ path: join(out, `${fig.id}.png`), clip: { x: 0, y: top, width: fig.size[0], height: bottom - top } });
   await win.evaluate(() => document.querySelectorAll('.guide-mark').forEach(e => e.remove()));
   if (fig.setup === 'paymentDialog' || fig.setup === 'customerDialog') await win.click('.modal button:has-text("Cancel")');
+  if (fig.setup === 'draftQuestion') await win.click('.modal button:has-text("Start a new quote")');
   console.log('  picture:', fig.id, `(${fig.marks.length} marks)`);
 }
 

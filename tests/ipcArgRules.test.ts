@@ -59,12 +59,14 @@ describe('R2 the rule kinds', () => {
 describe('R3 the calls the screens really make', () => {
   const ok: [string, string, unknown[]][] = [
     ['CustomerService', 'search', ['', false]], ['ProductService', 'search', ['strap', true]], ['MaterialService', 'search', []], ['MaterialService', 'create', [{}]], ['MaterialService', 'deactivate', [1]], ['MaterialService', 'reactivate', [1]], ['ProductService', 'create', [{}]], ['ProductService', 'update', [2, {}]], ['ProductService', 'deactivate', [2]], ['ProductService', 'reactivate', [2]], ['CustomerService', 'reactivate', [3]],
+    ['CustomerService', 'get', [3]],   // added for #316: the quote screens read a draft's customer by id
     ['CustomerService', 'create', [{ name: 'A' }]], ['CustomerService', 'update', [3, { name: 'B' }]], ['CustomerService', 'deactivate', [3]], ['CustomerService', 'history', [3]],
     ['ProductService', 'getMaterials', [2]], ['ProductService', 'setMaterials', [2, [{ materialId: 1, quantityRequired: '2' }]]], ['MaterialService', 'update', [1, {}]],
     ['QuoteService', 'calculate', [{ items: [], discountType: 'NONE', discountValue: '0' }]], ['QuoteService', 'createDraft', [{ customerId: null, items: [] }]],
     ['QuoteService', 'updateDraft', [4, {}]], ['QuoteService', 'issue', [4]], ['QuoteService', 'changeStatus', [4, 'ACCEPTED']], ['QuoteService', 'get', [4]], ['QuoteService', 'search', ['', undefined]], ['QuoteService', 'search', ['x', 'DRAFT']],
     ['InvoiceService', 'convertFromQuote', [4]], ['InvoiceService', 'get', [1]], ['InvoiceService', 'search', ['', 'PAID']], ['InvoiceService', 'changeStatus', [1, 'ISSUED']], ['InvoiceService', 'recordPayment', [1, '100.50']],
-    ['SettingsService', 'load', []], ['SettingsService', 'update', [{ businessName: 'X' }]], ['DashboardService', 'load', []],
+    ['ProductionUnitService', 'list', []], ['ProductionUnitService', 'add', ['weeks']], ['ProductionUnitService', 'rename', [1, 'working days']], ['ProductionUnitService', 'remove', [1]],
+    ['SettingsService', 'load', []], ['SettingsService', 'update', [{ businessName: 'X' }]], ['DashboardService', 'load', []], ['FinanceService', 'sales', ['2026-03-01', '2026-03-31']],
     ['UpdateService', 'status', []], ['UpdateService', 'checkNow', []], ['UpdateService', 'setEnabled', [true]],
     ['WhatsNewService', 'pending', []], ['WhatsNewService', 'acknowledge', []],
     ['DiagnosticsService', 'recent', [{ level: 'ERROR', search: 'x', limit: 200 }]], ['DiagnosticsService', 'recent', []], ['DiagnosticsService', 'summary', []], ['DiagnosticsService', 'storage', []], ['DiagnosticsService', 'clear', []],

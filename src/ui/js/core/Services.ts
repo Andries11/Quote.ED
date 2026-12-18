@@ -1,10 +1,10 @@
 import { ApiClient } from './ApiClient.js';
-import type { LogRow, LogSummary, StorageSummary, Customer, Dashboard, Invoice, Material, Product, ProductMaterial, Quote, Settings, Totals, UpdateStatus, WhatsNew } from '../types.js';
+import type { ProductionUnit, LogRow, LogSummary, StorageSummary, Customer, Dashboard, Invoice, Material, Product, ProductMaterial, SalesReport, Quote, Settings, Totals, UpdateStatus, WhatsNew } from '../types.js';
 
 export type QuoteInputDto = {
-  customerId: number | null; quoteDate: string; expiryDate: string | null; subject: string; productionValue: string; productionUnit: string;
+  customerId: number | null; quoteDate: string; expiryDate: string | null; subject: string; productionValue: string; productionUnit: string; deliveryMethod?: string;
   discountType: string; discountValue: string; notes: string; terms: string;
-  items: { productId: number | null; name: string; description: string; unitLabel: string; quantity: string; unitPrice: string }[];
+  items: { productId: number | null; name: string; description: string; unitLabel: string; quantity: string; unitPrice: string; productionValue?: string; productionUnit?: string }[];
 };
 
 /** Typed facade over the service names/methods exposed by the main process (spec §10). */
@@ -18,6 +18,7 @@ export class Services {
   };
   customers = {
     search: (q = '', all = false) => this.c<Customer[]>('CustomerService', 'search', q, all),
+    get: (id: number) => this.c<Customer>('CustomerService', 'get', id),
     create: (c: Partial<Customer>) => this.c<Customer>('CustomerService', 'create', c),
     update: (id: number, c: Partial<Customer>) => this.c<Customer>('CustomerService', 'update', id, c),
     setActive: (id: number, active: boolean) => this.c<void>('CustomerService', active ? 'reactivate' : 'deactivate', id),
@@ -37,6 +38,12 @@ export class Services {
     update: (id: number, m: Partial<Material>) => this.c<Material>('MaterialService', 'update', id, m),
     setActive: (id: number, active: boolean) => this.c<void>('MaterialService', active ? 'reactivate' : 'deactivate', id),
   };
+  productionUnits = {
+    list: () => this.c<ProductionUnit[]>('ProductionUnitService', 'list'),
+    add: (name: string) => this.c<ProductionUnit>('ProductionUnitService', 'add', name),
+    rename: (id: number, name: string) => this.c<ProductionUnit>('ProductionUnitService', 'rename', id, name),
+    remove: (id: number) => this.c<void>('ProductionUnitService', 'remove', id),
+  };
   quotes = {
     calculate: (i: Pick<QuoteInputDto, 'items' | 'discountType' | 'discountValue'>) => this.c<Totals>('QuoteService', 'calculate', i),
     create: (i: QuoteInputDto) => this.c<Quote>('QuoteService', 'createDraft', i),
@@ -53,6 +60,7 @@ export class Services {
     setStatus: (id: number, s: string) => this.c<Invoice>('InvoiceService', 'changeStatus', id, s),
     recordPayment: (id: number, amount: string) => this.c<Invoice>('InvoiceService', 'recordPayment', id, amount),
   };
+  finance = { sales: (from = '', to = '') => this.c<SalesReport>('FinanceService', 'sales', from, to) };
   dashboard = { load: () => this.c<Dashboard>('DashboardService', 'load') };
   updates = {
     status: () => this.c<UpdateStatus>('UpdateService', 'status'),

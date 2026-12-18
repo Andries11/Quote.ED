@@ -274,13 +274,18 @@ describe('A7 a check that never finishes times out and can be retried (#75)', ()
     vi.useFakeTimers();
     try {
       const { service, updater, warn } = make();
-      updater.gate = new Promise<void>(() => { /* never resolves: a hung network */ });
+      let release!: () => void;
+      updater.gate = new Promise<void>(r => { release = r; });   // stays pending until release(): a hung network
       service.start(); await vi.advanceTimersByTimeAsync(0);
       expect(service.status().state).toBe('checking');
       await vi.advanceTimersByTimeAsync(UPDATE_CHECK_TIMEOUT_MS + 1);
       expect(service.status().state).toBe('offline');
       expect(warn).toHaveBeenCalled();
-      updater.gate = null;                                  // the network is back
+      await service.checkNow();
+      expect(updater.checks).toBe(1);                       // #266: the hung check still holds its place, no second check overlaps it
+      release();                                            // the hung check finally ends (the network is back)
+      await vi.advanceTimersByTimeAsync(0);
+      updater.gate = null;
       await service.checkNow();
       expect(updater.checks).toBe(2);                       // a second check really started
       expect(service.status().state).toBe('up-to-date');

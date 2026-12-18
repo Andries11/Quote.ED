@@ -1,17 +1,20 @@
 import { BaseRepository } from './BaseRepository';
+import { finishBy } from '../domain/FinishDate';
 import { parseJson, toJson } from './DocumentRows';
 import type { CustomerSnapshot, DocumentItem, Quote, QuoteStatus, SellerSettings } from '../domain/types';
 
-type Row = Omit<Quote, 'items' | 'customerSnapshot' | 'sellerSnapshot'> & { customerSnapshot: string | null; sellerSnapshot: string | null };
+type Row = Omit<Quote, 'items' | 'customerSnapshot' | 'sellerSnapshot' | 'promisedDate'> & { customerSnapshot: string | null; sellerSnapshot: string | null };
 export type NewQuoteItem = Omit<DocumentItem, 'id'>;
-export type QuoteHeader = Omit<Quote, 'id' | 'items' | 'createdAt' | 'updatedAt' | 'customerSnapshot' | 'sellerSnapshot'>;
+/** The item columns every quote read returns, in this order. */
+const ITEM_COLUMNS = 'id, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal, productionValue, productionUnit, unitCost';
+export type QuoteHeader = Omit<Quote, 'id' | 'startedAt' | 'promisedDate' | 'items' | 'createdAt' | 'updatedAt' | 'customerSnapshot' | 'sellerSnapshot'>;
 
 export class QuoteRepository extends BaseRepository {
   insert(header: QuoteHeader, items: NewQuoteItem[]): number {
     const now = this.now();
-    const info = this.db.prepare(`INSERT INTO quote (quoteNumber, customerId, quoteDate, expiryDate, status, subject, productionValue, productionUnit,
+    const info = this.db.prepare(`INSERT INTO quote (quoteNumber, customerId, quoteDate, expiryDate, status, subject, productionValue, productionUnit, deliveryMethod,
       discountType, discountValue, discountAmount, subtotal, finalTotal, currencyCode, notes, terms, createdAt, updatedAt)
-      VALUES (@quoteNumber, @customerId, @quoteDate, @expiryDate, @status, @subject, @productionValue, @productionUnit,
+      VALUES (@quoteNumber, @customerId, @quoteDate, @expiryDate, @status, @subject, @productionValue, @productionUnit, @deliveryMethod,
       @discountType, @discountValue, @discountAmount, @subtotal, @finalTotal, @currencyCode, @notes, @terms, @now, @now)`).run({ ...header, now });
     const id = Number(info.lastInsertRowid);
     this.replaceItems(id, items);
@@ -21,7 +24,7 @@ export class QuoteRepository extends BaseRepository {
   /** Rewrites a draft's editable fields. The service guarantees status is DRAFT. */
   updateDraft(id: number, h: Omit<QuoteHeader, 'quoteNumber' | 'status'>, items: NewQuoteItem[]): void {
     this.db.prepare(`UPDATE quote SET customerId=@customerId, quoteDate=@quoteDate, expiryDate=@expiryDate, subject=@subject,
-      productionValue=@productionValue, productionUnit=@productionUnit, discountType=@discountType, discountValue=@discountValue,
+      productionValue=@productionValue, productionUnit=@productionUnit, deliveryMethod=@deliveryMethod, discountType=@discountType, discountValue=@discountValue,
       discountAmount=@discountAmount, subtotal=@subtotal, finalTotal=@finalTotal, currencyCode=@currencyCode, notes=@notes, terms=@terms,
       updatedAt=@now WHERE id=@id`).run({ ...h, id, now: this.now() });
     this.replaceItems(id, items);
@@ -29,13 +32,19 @@ export class QuoteRepository extends BaseRepository {
 
   private replaceItems(quoteId: number, items: NewQuoteItem[]): void {
     this.db.prepare('DELETE FROM quote_item WHERE quoteId = ?').run(quoteId);
-    const ins = this.db.prepare(`INSERT INTO quote_item (quoteId, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal)
-      VALUES (@quoteId, @position, @productId, @productNameSnapshot, @descriptionSnapshot, @unitLabelSnapshot, @quantity, @unitPrice, @lineTotal)`);
+    const ins = this.db.prepare(`INSERT INTO quote_item (quoteId, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal, productionValue, productionUnit, unitCost)
+      VALUES (@quoteId, @position, @productId, @productNameSnapshot, @descriptionSnapshot, @unitLabelSnapshot, @quantity, @unitPrice, @lineTotal, @productionValue, @productionUnit, @unitCost)`);
     for (const it of items) ins.run({ ...it, quoteId });
   }
 
-  setStatus(id: number, status: QuoteStatus): void {
-    this.db.prepare('UPDATE quote SET status = ?, updatedAt = ? WHERE id = ?').run(status, this.now(), id);
+  /**
+   * Changes the status of a quote.
+   * @param id the quote
+   * @param status the new status
+   * @param startedAt the day the job was started, given only when the quote moves to In production; otherwise the stored start day is left alone
+   */
+  setStatus(id: number, status: QuoteStatus, startedAt?: string): void {
+    this.db.prepare('UPDATE quote SET status = ?, startedAt = COALESCE(?, startedAt), updatedAt = ? WHERE id = ?').run(status, startedAt ?? null, this.now(), id);
   }
 
   setSnapshots(id: number, customer: CustomerSnapshot, seller: SellerSettings): void {
@@ -47,17 +56,27 @@ export class QuoteRepository extends BaseRepository {
     return r ? this.hydrate(r) : null;
   }
 
-  /** Search by number, customer name/company and status (spec §7). */
+  /**
+   * Finds quotes by number, subject, customer name or company (live or frozen on the quote), and optionally by status (spec §7).
+   * @param text what to look for ('' matches every quote)
+   * @param status only quotes with this status, or all when left out
+   * @returns the matching quotes with their items, newest first, at most 500
+   */
   search(text = '', status?: QuoteStatus): Quote[] {
     const rows = this.db.prepare(`SELECT q.* FROM quote q LEFT JOIN customer c ON c.id = q.customerId
       WHERE (q.quoteNumber LIKE @q ESCAPE '\\' OR c.name LIKE @q ESCAPE '\\' OR c.companyName LIKE @q ESCAPE '\\' OR q.subject LIKE @q ESCAPE '\\'
         OR q.customerSnapshot LIKE @q ESCAPE '\\')
       AND (@status IS NULL OR q.status = @status) ORDER BY q.id DESC LIMIT 500`).all({ q: this.like(text), status: status ?? null }) as Row[];
-    return rows.map(r => this.hydrate(r));
+    return this.hydrateAll(rows);
   }
 
+  /**
+   * Every quote of one customer, for the customer's history (no list limit).
+   * @param customerId the customer
+   * @returns the customer's quotes with their items, newest first
+   */
   forCustomer(customerId: number): Quote[] {
-    return (this.db.prepare('SELECT * FROM quote WHERE customerId = ? ORDER BY id DESC').all(customerId) as Row[]).map(r => this.hydrate(r));
+    return this.hydrateAll(this.db.prepare('SELECT * FROM quote WHERE customerId = ? ORDER BY id DESC').all(customerId) as Row[]);
   }
 
   countByStatus(): Record<string, number> {
@@ -65,8 +84,41 @@ export class QuoteRepository extends BaseRepository {
     return Object.fromEntries(rows.map(r => [r.status, r.n]));
   }
 
+  /**
+   * Turns one stored quote row into a quote with its items (one query for the items).
+   * @param r the stored row
+   * @returns the quote
+   */
   private hydrate(r: Row): Quote {
-    const items = this.db.prepare('SELECT id, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal FROM quote_item WHERE quoteId = ? ORDER BY position').all(r.id) as DocumentItem[];
-    return { ...r, customerSnapshot: parseJson<CustomerSnapshot>(r.customerSnapshot), sellerSnapshot: parseJson<SellerSettings>(r.sellerSnapshot), items };
+    const items = this.db.prepare(`SELECT ${ITEM_COLUMNS} FROM quote_item WHERE quoteId = ? ORDER BY position`).all(r.id) as DocumentItem[];
+    return this.toQuote(r, items);
+  }
+
+  /**
+   * Turns a list of stored quote rows into quotes, reading the items of all of them in ONE query instead of one per quote (#299).
+   * @param rows the stored rows, in the order the list wants
+   * @returns the quotes, in the same order, each exactly as `hydrate` would give it
+   */
+  private hydrateAll(rows: Row[]): Quote[] {
+    if (!rows.length) return [];
+    const all = this.db.prepare(`SELECT quoteId, ${ITEM_COLUMNS} FROM quote_item WHERE quoteId IN (SELECT value FROM json_each(?)) ORDER BY quoteId, position`)
+      .all(JSON.stringify(rows.map(r => r.id))) as (DocumentItem & { quoteId: number })[];
+    const byQuote = new Map<number, DocumentItem[]>();
+    for (const { quoteId, ...item } of all) {
+      const list = byQuote.get(quoteId) ?? [];
+      list.push(item);
+      byQuote.set(quoteId, list);
+    }
+    return rows.map(r => this.toQuote(r, byQuote.get(r.id) ?? []));
+  }
+
+  /**
+   * Builds the quote the rest of the app sees from a stored row and its items.
+   * @param r the stored row
+   * @param items its items, in position order
+   * @returns the quote, with its promised date worked out and its snapshots read
+   */
+  private toQuote(r: Row, items: DocumentItem[]): Quote {
+    return { ...r, promisedDate: r.startedAt ? finishBy(r.startedAt, r.productionValue, r.productionUnit) : null, customerSnapshot: parseJson<CustomerSnapshot>(r.customerSnapshot), sellerSnapshot: parseJson<SellerSettings>(r.sellerSnapshot), items };
   }
 }

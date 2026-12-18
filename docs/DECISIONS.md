@@ -19,7 +19,10 @@
 4. **Default expiry**: new quotes get `quoteDate + defaultExpiryDays` (setting, default 30). Clearing the field means no expiry.
 5. **Invoice due date** is parsed from payment terms: "Net 30" / "30 days" gives +30 days, anything else is due on the invoice date.
 6. **Payments** set the status automatically (partial or paid). Overpayment is rejected.
-7. Materials and costs are internal only; PDFs never include them (tested).
+7. Materials and costs are internal only; PDFs never include them (tested). The product cost, the cost frozen on each quote and invoice line, and the profit (ticket #255) are private too: they appear only on Products and on the Sales & profit tab.
+   Price = cost + profit, typed as amounts, never percentages. A sale = an issued or paid invoice; profit = invoice total minus the frozen line costs; a sale with an unrecorded cost is in total sales but not in profit.
+8. **A cancelled invoice owes nothing** (owner decision on #180): its balance is 0.00, an exception to spec §5 (balance = total minus payment).
+   The total and any payment already made are kept, and the quote still shows the price. Migration 11 sets invoices cancelled by older versions to 0.00.
 
 ## Known gaps and not yet verified
 - **Not yet run on Windows.** All tests and the Electron e2e ran on Linux. CI runs the same suite on `windows-latest`;
@@ -33,7 +36,7 @@
 
 ## Data at rest: decided, no encryption in the app (ticket #19, owner decision)
 - The database, backups and exported PDFs are **plain files on purpose**. Staff must be able to find and use backups on the machine with no
-  technical steps (default folder: `Documents\Leather Quoting\Backups`, chosen in the Backup & restore screen).
+  technical steps (default folder: `Documents\QuoteED\Backups` (was `Leather Quoting`, moved by #244), chosen in the Backup & restore screen).
 - Protection of backups comes from the business's own **secured backup server**, where the backup files are copied, not from the app.
 - Consequence to be aware of: anyone who can use the Windows account or copy these files can read customer and banking details. The spec has no login by design.
 - Optional, not required and not part of the app: turning on Windows disk encryption (BitLocker / Device Encryption) on the workshop PC is free and does not change how backups work.
@@ -56,4 +59,44 @@ electron-updater can only cancel a download that was started with its own `Cance
 "Preview PDF" writes the quote or invoice to `<temp>/leather-quoting-preview` and opens it in the system PDF viewer. These files name customers and show addresses, so that folder is **cleared when the app starts and when it quits** (`src/main/PreviewFolder.ts`); only files inside the folder are ever deleted, and the class refuses any folder not named exactly `leather-quoting-preview`. **Files can remain until a later start:** if a deletion fails (a PDF viewer still has the file open on Windows) the other files are still deleted and the failed one is retried at the next start; and if the app does not quit normally (it is killed, the PC loses power, or a Windows shutdown skips the quit event) nothing is cleared at quit, only at the next start. If the folder itself is a link (symbolic link or junction) it is not cleared and no preview is written into it, so a link can never lead to deleting files elsewhere. Tests: `tests/previewFolder.test.ts`.
 
 ## Size budgets (ticket #165, owner request: no bloat after release)
-`docs/bloat-budgets.json` holds the budgets: the installer (v0.4.0 was 125.6 MB; budget 140 MB), `src/` (baseline 278 KB; budget 350 KB), and the list of production dependencies, each with a reason (4 today). `scripts/check-sizes.mjs` checks them: `tests/bloatBudget.test.ts` on every test run, and the CI `package` job checks the real installer on every pull request. **Adding a production dependency, or raising a budget, is an owner decision** and must be made in a PR that changes that file and says why. Runtime limits (log files at most 5 files of 1 MB, warnings for a large database, log folder or Backups folder) are in the same file and shown on Settings > Diagnostics.
+`docs/bloat-budgets.json` holds the budgets: the installer (v0.4.0 was 125.6 MB; budget 140 MB), `src/` (baseline 278 KB; budget 500 KB, raised from 350 KB to 360 KB for ticket #241 and to 500 KB for ticket #255, both by the owner), and the list of production dependencies, each with a reason (4 today). `scripts/check-sizes.mjs` checks them: `tests/bloatBudget.test.ts` on every test run, and the CI `package` job checks the real installer on every pull request. **Adding a production dependency, or raising a budget, is an owner decision** and must be made in a PR that changes that file and says why. Runtime limits (log files at most 5 files of 1 MB, warnings for a large database, log folder or Backups folder) are in the same file and shown on Settings > Diagnostics.
+
+## Dark mode (ticket #197, owner request)
+A button in a top bar at the top right cycles System, Light, Dark. System follows the Windows setting; Light and Dark are fixed. The choice is kept in the window's own `localStorage` (`quoted-theme`), so there is no IPC channel, database change or network use; if storage is blocked the app starts on System. Every colour in `src/ui/css/app.css` is a variable with a light and a dark set; `tests/themeCss.test.ts` fails on any hard-coded colour or any text pair below 4.5:1 contrast. Quote and invoice PDFs stay light: they are documents for customers. Choice is per PC, not per business, so a restored backup does not change it.
+
+## Production units are one master list (ticket #174, owner decision)
+- Production time is a whole number from 1 to 999. The production unit is NEVER typed: quotes and products pick from one master list of units, managed in Settings > Production units (add, rename, remove). It starts with days, weeks and months, plus any unit already used by existing data (the migration copies them in so nothing is orphaned).
+- Renaming a unit updates products and draft quotes. Quotes already issued keep the text they were issued with (like their customer details).
+- A unit cannot be removed while a product or a draft quote uses it; the message says what uses it. Issued quotes do not block a removal.
+- The unit on the quote ITEM lines (each, pair, hour...) is a separate thing and keeps its own "Add unit..." drop-down; it is not part of this list.
+
+## Collection or courier (ticket #234, owner request)
+- Every quote and invoice is either **Collection** or **Deliver by courier**. The choice is made **per quote** and starts from a default saved on the **customer** (new customers start on Collection). The invoice copies it from the quote.
+- The **collection address** is a setting in Business settings, starting as `207 Marshall, Polokwane, Limpopo`.
+- The PDF prints a **Collection** block with that address, or a **Ship To** block with the customer's shipping address. Both are frozen when the quote is issued (customer and seller snapshots), so later edits never change an issued document.
+- **Courier needs a shipping address to issue** (a draft may stay incomplete). This and "print on the PDFs" were my defaults for two questions the owner had not answered; the owner can overturn them.
+- Documents issued before this feature have no method in their snapshot and print exactly as they did (Ship To when there is an address). Migration 6 starts customers who already have a shipping address on Courier.
+
+## Structured business address and banking details (ticket #238, owner request)
+- Business settings have separate fields: **street, suburb, city, province, postal code**, and **account owner, bank name, account number, account type, branch code**. Province is a drop-down of the nine South African provinces, postal code is 4 digits, branch code 6 digits, account number digits only, account type Savings / Cheque / Current / Transmission.
+- Quotes and invoices print the address as street, suburb, city, then "Province Postal code"; the invoice prints one labelled banking line per filled field (Bank, Account owner, Account number, Account type, Branch code).
+- The old free-text address and banking text are **kept** (migration 7 is additive) and still print **only while the new fields are all empty**. Nothing is split or guessed. Documents issued before this feature hold only the old text in their frozen copy and print exactly as before.
+
+## Promise to the customer vs private production time (ticket #241, owner request)
+- A new quote promises the customer **14 days (2 weeks)**; the owner can change it per quote. Picking a product never changes it.
+- Each quote line has its own **private production time** (copied from the product, editable). It is for the merchant's tracking only: shown in the quote builder, on the quote screen and the Job card, and **never on any PDF** (quote or invoice). Reason: if the customer sees "4 days" and it takes longer, the merchant is flooded with queries.
+- Job card "Finish by" = the longest line time; with none, the promised time. Migration 8 is additive; old lines start empty and issued documents are unchanged.
+
+## Promised completion date and the "nearing" warning (ticket #248, merchant request via the owner)
+- **Promised date** = the day production started + the time promised to the customer on the quote (never the private per-line time). It shows on the quote screen ("Promised completion", or "Set when production starts"), on the Job card, and on the quote PDF under the "Expected production time" banner ("Promised completion date: ...") once the job has started. A quote sent before production starts has no date to print.
+- **Warnings** (owner: "half the time and then 3 days"): HALF once half of the promised time has passed, SOON from 3 days before (including the day itself), OVERDUE after the date. Shown as a coloured line on the quote screen and the Job card, a panel on the Dashboard, and a window when the app opens (not on top of the "what's new" window). Only jobs In production are warned about.
+- The finish-date rule exists twice (`src/ui/js/core/FinishDate.ts` and `src/domain/FinishDate.ts`) because the UI and the main program are built separately; `tests/promisedDate.test.ts` W2 proves they agree.
+
+## Where downloads go and what they are called (ticket #244, owner request)
+- `Documents\QuoteED\Exports\Quotes\<Customer name>\<Customer-name>-QT-000001.pdf`, and `...\Invoices\<Customer name>\<Customer-name>-INV-000001.pdf`. Windows-forbidden characters are removed, names are cut at 60 characters, no customer = folder `No customer` and file `Quote-<number>.pdf`. An issued document uses the customer name frozen on it.
+- The old `Documents\Leather Quoting` folder (exports and backups) is moved to `Documents\QuoteED` when the app starts (owner: "move everything"). One folder rename, never a merge or delete; if both folders exist nothing is touched and QuoteED is used; if the rename is refused the old folder keeps being used. Old PDFs are not re-sorted into customer folders. The data folder under AppData is unchanged.
+
+## Two data folders after the rename (ticket #183)
+- v0.4.0 and earlier kept their data in `%APPDATA%\leather-quoting-system\data`; v0.5.0 and later use `%APPDATA%\Leather Quoting System\data`. At every start the app opens the folder that holds the data: the older one when the current one has no database or only an empty one (no customers, products, materials, quotes or invoices), otherwise the current one.
+- When **both** hold records the app never guesses and never merges: it asks once ("Which one should it open?", with counts and the last-changed day of each) and remembers the answer in `%APPDATA%\Leather Quoting System\data-folder.json`. Deleting that file makes it ask again. Closing the question closes the app without opening either set.
+- Nothing is ever moved, copied, merged or deleted between the two folders; the set not opened stays untouched. Started with `--user-data-dir` (the tests), the app uses that folder alone.
