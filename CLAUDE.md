@@ -34,8 +34,8 @@
 - Before pushing to `dev`: `npm run typecheck && npm test`. CI re-runs everything on Windows, including `npm audit`.
 - **Security matters**: this app holds customer and banking data. Keep dependencies current with zero `npm audit` findings,
   use the latest Node LTS, and never add telemetry or secrets.
-  **No network calls, with ONE owner-approved exception (issue #31): the optional update check against this project's public GitHub Releases**,
-  made only from `src/main/main.ts` through electron-updater; on by default with a Settings switch, silent when offline. Never add any other
+  **No network calls, with TWO owner-approved exceptions. First (issue #31): the optional update check against this project's public GitHub Releases**,
+  made only from `src/main/main.ts` through electron-updater; on by default with a Settings switch, silent when offline. One more exception: sync talks only to other Quote.ED PCs on the same local network (never the internet), only when the owner turns sync on and pairs the PCs. Never add any other
   outbound request, and never put an access token in the app (private-repo updates are a separate, later ticket).
 - Architecture rules are in `README.md` and `docs/DECISIONS.md`: no VAT/tax anywhere, no login, money is decimal strings, SQL only in `src/repositories`.
 
