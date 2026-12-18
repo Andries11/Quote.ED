@@ -31,7 +31,7 @@ export default async function (t) {
     await win.waitForSelector('td:has-text("Leather Belt")');
     await win.click('tr:has-text("Leather Belt") button:has-text("Materials")');
     await win.click('.modal button:has-text("Add material")');
-    await win.selectOption('.modal .recipe-row select', { label: 'Veg-tan hide (unit)' });
+    await win.selectOption('.modal .recipe-row select', { label: 'Veg-tan hide (each)' });
     await win.click('.modal button:has-text("Save")');
     await win.waitForSelector('.toast-ok:has-text("Materials saved")');
     await shot(win, '02-products');
