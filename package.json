@@ -1,6 +1,6 @@
 {
   "name": "leather-quoting-system",
-  "version": "0.4.0",
+  "version": "0.6.0",
   "description": "Standalone VAT-free quoting and invoicing for a leather business",
   "main": "dist/main/main.js",
   "private": true,
@@ -27,7 +27,13 @@
     "appId": "com.leatherquoting.app",
     "productName": "Quote.ED",
     "extraResources": [
-      { "from": "docs/user-guide", "to": "user-guide", "filter": ["*.pdf"] }
+      {
+        "from": "docs/user-guide",
+        "to": "user-guide",
+        "filter": [
+          "*.pdf"
+        ]
+      }
     ],
     "directories": {
       "output": "release"
