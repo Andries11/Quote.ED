@@ -56,7 +56,7 @@
     "publish": {
       "provider": "github",
       "owner": "Andries11",
-      "repo": "Leatherops"
+      "repo": "Quote.ED"
     }
   },
   "dependencies": {
