@@ -10,7 +10,11 @@ export default async function (t) {
     const q = await call('QuoteService', 'createDraft', { customerId: c.id, quoteDate: '2026-12-01', expiryDate: null, subject: 'To do test', productionValue: '3', productionUnit: 'days', discountType: 'NONE', discountValue: '0', notes: '', terms: '',
       items: [{ productId: null, name: 'Todo belt', description: '', unitLabel: 'each', quantity: '3', unitPrice: '450.00' }] });
     await call('QuoteService', 'issue', q.id); await call('QuoteService', 'changeStatus', q.id, 'ACCEPTED');
+    // Step 36 leaves the app on #/customers, so setting the same hash again would not reload the list: go elsewhere first.
+    await win.evaluate(() => { location.hash = '#/products'; });
+    await win.waitForTimeout(300);
     await win.evaluate(() => { location.hash = '#/customers'; });
+    await win.waitForSelector('tr:has-text("Todo Client")');
     await win.click('tr:has-text("Todo Client") a.name-link');
     await win.waitForSelector(`.modal li[data-quote="${q.quoteNumber}"] a:has-text("Edit")`);
     await win.click(`.modal li[data-quote="${q.quoteNumber}"] a:has-text("Edit")`);
