@@ -6,6 +6,8 @@ import { draftsFor, draftQuestion, type DraftInfo } from '../../core/DraftCheck.
 export class DraftPrompt {
   /** Customers already asked about, so the question is shown once per customer on one form. */
   private readonly asked = new Set<number>();
+  /** True while drafts are being looked up or the question is on screen, so no automatic save creates another draft meanwhile (#393). */
+  pending = false;
 
   /**
    * @param loadDrafts returns every draft quote (the user was already told if loading failed, and nothing is returned then)
@@ -21,11 +23,12 @@ export class DraftPrompt {
   async check(customerId: number | null, name: string): Promise<void> {
     if (customerId === null || this.asked.has(customerId)) return;
     this.asked.add(customerId);
+    this.pending = true;
     const drafts = draftsFor((await this.loadDrafts()) ?? [], customerId);
-    if (!drafts.length) return;
+    if (!drafts.length) { this.pending = false; return; }
     Modal.open('Draft quote already exists', h('p', {}, draftQuestion(name, drafts)), [
-      { label: 'Start a new quote', onClick: () => undefined },
-      { label: `Carry on with ${drafts[0].quoteNumber}`, primary: true, onClick: () => this.carryOn(drafts[0].id) },
+      { label: 'Start a new quote', onClick: () => { this.pending = false; } },
+      { label: `Carry on with ${drafts[0].quoteNumber}`, primary: true, onClick: () => { this.pending = false; this.carryOn(drafts[0].id); } },
     ]);
   }
 }

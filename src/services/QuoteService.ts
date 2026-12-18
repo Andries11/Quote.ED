@@ -62,7 +62,7 @@ export class QuoteService {
    */
   createDraft(input: QuoteInput): Quote {
     const s = this.settings.get();
-    const body = this.prepare(input, s.currencyCode, s.defaultNotes, s.defaultTerms, input.expiryDate === undefined ? this.defaultExpiry(input.quoteDate, s.defaultExpiryDays) : undefined);
+    const body = this.prepare(input, s.currencyCode, s.defaultNotes, s.defaultTerms, input.expiryDate === undefined ? this.defaultExpiry(input.quoteDate, s.defaultExpiryDays) : undefined, true);
     const id = this.database.transaction(() => {
       const number = `QT-${String(this.sequences.next('quote')).padStart(6, '0')}`;
       return this.quotes.insert({ ...body.header, quoteNumber: number, status: 'DRAFT' }, body.items);
@@ -79,7 +79,7 @@ export class QuoteService {
   updateDraft(id: number, input: QuoteInput): Quote {
     const existing = this.get(id);
     if (existing.status !== 'DRAFT') throw new ValidationError('Only draft quotes can be edited. Issued quotes are locked.');
-    const body = this.prepare(input, existing.currencyCode, '', '', undefined);
+    const body = this.prepare(input, existing.currencyCode, '', '', undefined, true);
     this.database.transaction(() => this.quotes.updateDraft(id, body.header, body.items));
     return this.get(id);
   }
@@ -197,14 +197,15 @@ export class QuoteService {
    * @param defaultNotes notes used when the input has none
    * @param defaultTerms terms used when the input has none
    * @param defaultExpiry expiry date to use when the input has none; undefined means validate the input's own date
+   * @param allowNoItems true for a draft: a started quote with no items yet is kept (#393); issuing still needs an item
    * @returns the checked quote body with every money amount recomputed
    */
-  private prepare(input: QuoteInput, currency: string, defaultNotes: string, defaultTerms: string, defaultExpiry: string | null | undefined): { items: NewQuoteItem[]; header: Omit<QuoteHeader, 'quoteNumber' | 'status'> } {
+  private prepare(input: QuoteInput, currency: string, defaultNotes: string, defaultTerms: string, defaultExpiry: string | null | undefined, allowNoItems = false): { items: NewQuoteItem[]; header: Omit<QuoteHeader, 'quoteNumber' | 'status'> } {
     const quoteDate = Validators.date(input.quoteDate, 'Quote date');
     const expiry = defaultExpiry !== undefined ? defaultExpiry : (input.expiryDate ? Validators.date(input.expiryDate, 'Expiry date') : null);
     if (expiry && expiry < quoteDate) throw new ValidationError('Expiry date cannot be before the quote date.', 'expiryDate');
     if (input.customerId != null && !this.customers.get(input.customerId)) throw new NotFoundError('Customer', input.customerId);
-    if (input.items.length === 0) throw new ValidationError('Add at least one item.');
+    if (input.items.length === 0 && !allowNoItems) throw new ValidationError('Add at least one item.');
 
     const resolved = this.resolveItems(input.items);
     const totals = this.calculator.calculate(resolved, { type: input.discountType, value: input.discountValue ?? '0' });
