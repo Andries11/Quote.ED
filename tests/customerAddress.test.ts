@@ -40,11 +40,11 @@ describe('what prints (#253)', () => {
     const app = memoryApp(); const { quote, customer } = seedQuote(app);
     expect(builder.forQuote(app.quoteService.get(quote.id), app.settingsService.load(), customer).billTo).toEqual(expect.arrayContaining(['12 Tannery Rd', 'Cape Town']));
   });
-  it('A4: an issued quote freezes the fields and an old frozen copy prints as before', () => {
+  it('A4: an issued quote follows later customer edits (owner decision #376) and an old copy without the new fields prints as before', () => {
     const app = memoryApp(); const { quote, customer } = acceptedQuote(app, {}, { ...BILL });
     app.customerService.update(customer.id, { ...customer, billingCity: 'Changed Later' });
     const q = app.quoteService.get(quote.id);
-    expect(builder.forQuote(q, app.settingsService.load(), null).billTo).toContain('Polokwane');
+    expect(builder.forQuote(q, app.settingsService.load(), null).billTo).toContain('Changed Later');
     const { billingStreet: _a, billingSuburb: _b, billingCity: _c, billingProvince: _d, billingPostalCode: _e, ...frozen } = q.customerSnapshot as unknown as Record<string, string>;
     const old = { ...q, customerSnapshot: frozen as unknown as typeof q.customerSnapshot };
     expect(builder.forQuote(old, app.settingsService.load(), null).billTo).toEqual(expect.arrayContaining(['12 Tannery Rd', 'Cape Town']));

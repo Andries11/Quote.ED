@@ -28,9 +28,8 @@ describe('quote workflow', () => {
     const q = app.quoteService.createDraft({ customerId: null, quoteDate: '2026-03-01', discountType: 'NONE', items: [{ name: 'Thing', unitPrice: '10', quantity: '1' }] });
     expect(() => app.quoteService.issue(q.id)).toThrow(/customer/i);
   });
-  it('rejects empty quotes and bad dates', () => {
+  it('rejects bad dates (an item-less draft is allowed since #393; issuing one is refused, see draftAutosave.test.ts)', () => {
     const app = memoryApp();
-    expect(() => app.quoteService.createDraft({ customerId: null, quoteDate: '2026-03-01', discountType: 'NONE', items: [] })).toThrow(/item/i);
     expect(() => app.quoteService.createDraft({ customerId: null, quoteDate: 'nope', discountType: 'NONE', items: [{ name: 'a', unitPrice: '1', quantity: '1' }] })).toThrow(/date/i);
     expect(() => app.quoteService.createDraft({ customerId: null, quoteDate: '2026-03-10', expiryDate: '2026-03-01', discountType: 'NONE', items: [{ name: 'a', unitPrice: '1', quantity: '1' }] })).toThrow(/expiry/i);
   });

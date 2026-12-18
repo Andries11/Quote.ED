@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.6.2 - 2026-12-18
+
+- feat: customer history dialog; To do quotes editable (#400, #402) (#401)
+- Drafts show the current default notes and terms (#396) (#398)
+- Sync dev with master after v0.6.1 (#399)
+- Autosave edits in customer, product and material dialogs (#397)
+- Save new quotes as drafts on leaving and silently while typing (#394)
+- Auto-capitalise names of materials, products and clients (#392)
+- Editing a customer updates their details on all quotes and invoices (#390)
+- Add a Material units list (each, meter, pair) to Settings (#389)
+- Sync part 1: unique ids and change tracking (migration 12) (#386)
+- Allow editing a quote that is in production (#379)
+
 ## v0.6.1 - 2026-12-18
 
 **What's new for you**

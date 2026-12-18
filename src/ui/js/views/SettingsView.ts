@@ -4,6 +4,7 @@ import { FieldDef, FormBuilder } from '../core/FormBuilder.js';
 import { UpdatesPanel } from './UpdatesPanel.js';
 import { DiagnosticsPanel } from './DiagnosticsPanel.js';
 import { ProductionUnitsPanel } from './ProductionUnitsPanel.js';
+import { MaterialUnitsPanel } from './MaterialUnitsPanel.js';
 import type { Settings } from '../types.js';
 import { addressFields } from '../core/AddressFields.js';
 import { ACCOUNT_TYPE_CHOICES } from '../core/BusinessLists.js';
@@ -44,6 +45,7 @@ export class SettingsView extends View {
         if (p) { logoPath = p; logoLabel.textContent = p; }
       } }, 'Choose logo…'), h('button', { class: 'btn btn-small', type: 'button', onclick: () => { logoPath = ''; logoLabel.textContent = 'No logo chosen'; } }, 'Remove'), logoLabel),
       new ProductionUnitsPanel(this.ctx).render(),
+      new MaterialUnitsPanel(this.ctx).render(),
       new UpdatesPanel(this.ctx).render(),
       new DiagnosticsPanel(this.ctx).render(),
       h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => {

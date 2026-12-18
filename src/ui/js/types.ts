@@ -39,3 +39,5 @@ export interface LogSummary { files: number; bytes: number; errors: number; last
 
 /** One entry of the master list of production units, managed in Settings. */
 export interface ProductionUnit { id: number; name: string }
+/** One entry of the master list of material units (each, meter, pair), managed in Settings. */
+export interface MaterialUnit { id: number; name: string }

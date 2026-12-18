@@ -14,3 +14,6 @@ Several app versions can meet the same data: updates, rollbacks, restored old ba
 
 ## Identity mark (`application_id`, tickets #81 and #126)
 The database file carries SQLite's `application_id` 0x4C514453 ("LQDS"), set in the file header, so it is not a schema change and needs no migration. It is an **unconditional marker**: a non-zero id that is not ours is always refused ("not a Leather Quoting database"), and the file is left untouched. Files from before the mark have id 0 and our `seller_settings` table: they are accepted and stamped on first open. The check runs before the newer-version check, so a foreign file is not reported as "newer". Pinned by `tests/databaseIdentity.test.ts` and `tests/databaseIdentityLegacy.test.ts`.
+
+## Migration 12: sync ids (ticket #381)
+Adds `syncId` and `syncUpdatedAt` to nine tables, and a `sync_tombstone` table, all additive. Triggers fill them, so no repository code changes. Existing rows get the epoch time, so any real edit wins under "newest edit wins". Tested by `tests/migrationSyncIds.test.ts`.

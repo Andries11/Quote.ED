@@ -14,11 +14,17 @@ export function draftsFor<T extends DraftInfo>(quotes: T[], customerId: number |
 }
 
 /**
- * Whether a form holds enough to be saved as a draft when the user leaves it: at least one line with an item name AND a price.
+ * Whether a form holds enough to be saved as a draft when the user leaves it: at least one line with an item name AND a price,
+ * or (ticket #393) a client AND a subject, so a quote that was only just started is not lost.
  * @param items the lines as typed
+ * @param customerId the customer chosen, or null/undefined for none
+ * @param subject the subject typed, if any
  * @returns true if saving would succeed and keep something worth keeping
  */
-export function worthSaving(items: { name: string; unitPrice: string }[]): boolean { return items.some(i => i.name.trim() !== '' && i.unitPrice.trim() !== ''); }
+export function worthSaving(items: { name: string; unitPrice: string }[], customerId?: number | null, subject?: string): boolean {
+  if (customerId != null && (subject ?? '').trim() !== '') return true;
+  return items.some(i => i.name.trim() !== '' && i.unitPrice.trim() !== '');
+}
 
 /**
  * Leaves out the lines nobody typed in, such as the empty line "+ Add item" makes: nothing in the item, description, price or private

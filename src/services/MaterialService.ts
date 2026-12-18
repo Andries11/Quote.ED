@@ -52,7 +52,7 @@ export class MaterialService {
    */
   private clean(i: MaterialInput): MaterialInput {
     return {
-      name: Validators.required(i.name, 'Material name'), description: (i.description ?? '').trim(),
+      name: Validators.name(i.name, 'Material name'), description: (i.description ?? '').trim(),
       unitOfMeasure: (i.unitOfMeasure ?? '').trim() || 'unit', currentUnitCost: Validators.amount(i.currentUnitCost, 'Unit cost'),
     };
   }

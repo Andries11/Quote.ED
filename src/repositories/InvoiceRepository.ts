@@ -42,6 +42,15 @@ export class InvoiceRepository extends BaseRepository {
     return (this.db.prepare('SELECT * FROM invoice WHERE customerId = ? ORDER BY id DESC').all(customerId) as Row[]).map(r => this.hydrate(r));
   }
 
+  /**
+   * Replaces only the customer snapshot of one invoice (the seller snapshot and the amounts stay as issued).
+   * @param id the invoice
+   * @param customer the customer details to store
+   */
+  setCustomerSnapshot(id: number, customer: CustomerSnapshot): void {
+    this.db.prepare('UPDATE invoice SET customerSnapshot = ? WHERE id = ?').run(toJson(customer), id);
+  }
+
   updateStatusAndPayment(id: number, status: InvoiceStatus, paymentMade: string, balanceDue: string): void {
     this.db.prepare('UPDATE invoice SET status=?, paymentMade=?, balanceDue=?, updatedAt=? WHERE id=?').run(status, paymentMade, balanceDue, this.now(), id);
   }

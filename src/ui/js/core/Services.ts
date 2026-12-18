@@ -1,5 +1,5 @@
 import { ApiClient } from './ApiClient.js';
-import type { ProductionUnit, LogRow, LogSummary, StorageSummary, Customer, Dashboard, Invoice, Material, Product, ProductMaterial, SalesReport, Quote, Settings, Totals, UpdateStatus, WhatsNew } from '../types.js';
+import type { ProductionUnit, MaterialUnit, LogRow, LogSummary, StorageSummary, Customer, Dashboard, Invoice, Material, Product, ProductMaterial, SalesReport, Quote, Settings, Totals, UpdateStatus, WhatsNew } from '../types.js';
 
 export type QuoteInputDto = {
   customerId: number | null; quoteDate: string; expiryDate: string | null; subject: string; productionValue: string; productionUnit: string; deliveryMethod?: string;
@@ -38,6 +38,12 @@ export class Services {
     update: (id: number, m: Partial<Material>) => this.c<Material>('MaterialService', 'update', id, m),
     setActive: (id: number, active: boolean) => this.c<void>('MaterialService', active ? 'reactivate' : 'deactivate', id),
   };
+  materialUnits = {
+    list: () => this.c<MaterialUnit[]>('MaterialUnitService', 'list'),
+    add: (name: string) => this.c<MaterialUnit>('MaterialUnitService', 'add', name),
+    rename: (id: number, name: string) => this.c<MaterialUnit>('MaterialUnitService', 'rename', id, name),
+    remove: (id: number) => this.c<void>('MaterialUnitService', 'remove', id),
+  };
   productionUnits = {
     list: () => this.c<ProductionUnit[]>('ProductionUnitService', 'list'),
     add: (name: string) => this.c<ProductionUnit>('ProductionUnitService', 'add', name),
@@ -48,6 +54,7 @@ export class Services {
     calculate: (i: Pick<QuoteInputDto, 'items' | 'discountType' | 'discountValue'>) => this.c<Totals>('QuoteService', 'calculate', i),
     create: (i: QuoteInputDto) => this.c<Quote>('QuoteService', 'createDraft', i),
     update: (id: number, i: QuoteInputDto) => this.c<Quote>('QuoteService', 'updateDraft', id, i),
+    amend: (id: number, i: QuoteInputDto) => this.c<Quote>('QuoteService', 'amendInProduction', id, i),
     issue: (id: number) => this.c<Quote>('QuoteService', 'issue', id),
     setStatus: (id: number, s: string) => this.c<Quote>('QuoteService', 'changeStatus', id, s),
     get: (id: number) => this.c<Quote>('QuoteService', 'get', id),
