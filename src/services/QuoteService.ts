@@ -63,6 +63,7 @@ export class QuoteService {
   createDraft(input: QuoteInput): Quote {
     const s = this.settings.get();
     const body = this.prepare(input, s.currencyCode, s.defaultNotes, s.defaultTerms, input.expiryDate === undefined ? this.defaultExpiry(input.quoteDate, s.defaultExpiryDays) : undefined, true);
+    this.leaveDefaultsUnfrozen(body.header, s);
     const id = this.database.transaction(() => {
       const number = `QT-${String(this.sequences.next('quote')).padStart(6, '0')}`;
       return this.quotes.insert({ ...body.header, quoteNumber: number, status: 'DRAFT' }, body.items);
@@ -80,6 +81,7 @@ export class QuoteService {
     const existing = this.get(id);
     if (existing.status !== 'DRAFT') throw new ValidationError('Only draft quotes can be edited. Issued quotes are locked.');
     const body = this.prepare(input, existing.currencyCode, '', '', undefined, true);
+    this.leaveDefaultsUnfrozen(body.header, this.settings.get());
     this.database.transaction(() => this.quotes.updateDraft(id, body.header, body.items));
     return this.get(id);
   }
@@ -131,6 +133,7 @@ export class QuoteService {
     };
     this.database.transaction(() => {
       this.quotes.setSnapshots(id, snap, this.settings.get());
+      this.quotes.setText(id, q.notes, q.terms); // freeze the text the draft showed on the day it is issued (#396)
       this.quotes.setStatus(id, 'ISSUED');
     });
     return this.get(id);
@@ -159,7 +162,28 @@ export class QuoteService {
   get(id: number): Quote {
     const q = this.quotes.get(id);
     if (!q) throw new NotFoundError('Quote', id);
-    return q;
+    return q.status === 'DRAFT' ? this.withCurrentDefaults(q) : q;
+  }
+
+  /**
+   * A draft stores empty notes or terms when the text is still the default (ticket #396), so it follows later changes to the defaults.
+   * Typed text that equals the default at save time is stored the same way. A draft whose text was cleared on purpose reads as the default too.
+   * @param header the draft body about to be saved; its notes and terms are changed in place
+   * @param settings the business settings holding the current defaults
+   */
+  private leaveDefaultsUnfrozen(header: { notes: string; terms: string }, settings: { defaultNotes: string; defaultTerms: string }): void {
+    if (header.notes === settings.defaultNotes) header.notes = '';
+    if (header.terms === settings.defaultTerms) header.terms = '';
+  }
+
+  /**
+   * Fills a draft's untouched (empty) notes and terms with the current defaults.
+   * @param q the draft as stored
+   * @returns the draft as the screen and the PDF show it
+   */
+  private withCurrentDefaults(q: Quote): Quote {
+    const s = this.settings.get();
+    return { ...q, notes: q.notes || s.defaultNotes, terms: q.terms || s.defaultTerms };
   }
 
   /**

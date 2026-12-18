@@ -18,6 +18,7 @@ export class DocumentModelBuilder {
     const seller = q.sellerSnapshot ?? liveSeller;
     // A draft has no snapshot yet: it shows the live customer, with the delivery method chosen on the quote itself (ticket #234).
     const customer: CustomerSnapshot | null = q.customerSnapshot ?? (liveCustomer ? { ...liveCustomer, deliveryMethod: q.deliveryMethod } : null);
+    const draft = q.status === 'DRAFT'; // a draft's untouched notes and terms show the current defaults (#396)
     const fmt = new MoneyFormatter(q.currencyCode);
     const production = [q.productionValue, q.productionUnit].filter(Boolean).join(' ');
     return {
@@ -30,7 +31,7 @@ export class DocumentModelBuilder {
       items: this.items(q.items, fmt),
       totals: this.totals(q.subtotal, q.discountAmount, q.discountType, q.discountValue, q.finalTotal, fmt),
       sections: compact3([
-        ['Notes', q.notes], ['Terms & Conditions', q.terms], ['Deposit', seller.defaultDepositText],
+        ['Notes', draft ? q.notes || seller.defaultNotes : q.notes], ['Terms & Conditions', draft ? q.terms || seller.defaultTerms : q.terms], ['Deposit', seller.defaultDepositText],
       ]),
     };
   }
