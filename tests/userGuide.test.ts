@@ -52,7 +52,7 @@ describe('user guide content (#89)', () => {
 });
 
 describe('user guide PDFs (#89)', () => {
-  const file = (l: string) => `docs/user-guide/LeatherQuoting-UserGuide-${l}.pdf`;
+  const file = (l: string) => `docs/user-guide/QuoteED-UserGuide-${l}.pdf`;
   it('UG4: both PDFs exist and are real PDFs with pictures', () => {
     for (const l of ['EN', 'AF']) {
       expect(existsSync(file(l)), file(l)).toBe(true);

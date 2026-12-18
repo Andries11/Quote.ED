@@ -48,7 +48,7 @@ describe('N2 the data folder does not move', () => {
 
 describe('N3 file names and folders are unchanged', () => {
   it('backup, export and diagnostics names keep their prefixes and folders', () => {
-    expect(read('src/main/backupName.ts')).toContain('LeatherQuoting-backup-');
+    expect(read('src/main/backupName.ts')).toContain('QuoteED-backup-');
     expect(read('src/infra/DiagnosticsService.ts')).toContain('QuoteED-diagnostics-');   // owner request (#250)
     // Owner decision (ticket #244, supersedes the old "folders are not renamed" rule): exports and backups now live in Documents\QuoteED,
     // and the old Documents\Leather Quoting folder is moved there by moveLegacyDocumentsFolder (tests/documentsFolder.test.ts).
@@ -64,4 +64,12 @@ describe('N4 no visible leftovers of the old name', () => {
     const text = read(f).split('\n').filter(l => !/%APPDATA%|Leather Quoting System\\|legacy|LEGACY|old folder/i.test(l)).join('\n');
     expect(text).not.toContain('Leather Quoting System');
   });
+});
+
+// Ticket #369 (owner: "do section A, leave appId"): the user-visible old names are gone; the appId stays so the updater and install identity do not change.
+describe('N5 package.json after #369', () => {
+  const pkg = JSON.parse(read('package.json'));
+  it('the author is Quote.ED', () => { expect(pkg.author).toBe('Quote.ED'); });
+  it('the appId is deliberately unchanged (owner decision on #369)', () => { expect(pkg.build.appId).toBe('com.leatherquoting.app'); });
+  it('the name is unchanged: it decides the pre-v0.5 data folder', () => { expect(pkg.name).toBe('leather-quoting-system'); });
 });

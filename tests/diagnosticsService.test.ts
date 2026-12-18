@@ -69,6 +69,8 @@ describe('7 export bundle', () => {
     svc.recordEvent({ type: 'nav', name: 'customers' });
     const bundle = svc.buildBundle();
     expect(bundle).toContain('DIAGNOSTICS');
+    expect(bundle).toContain('QUOTE.ED - DIAGNOSTICS');                                    // #369: the header uses the app name
+    expect(bundle).not.toContain('LEATHER QUOTING');
     expect(bundle).toContain('"appVersion": "1.2.3"');
     expect(bundle).toContain('"customer": 1');                                             // counts only
     expect(bundle).toContain('something broke');
