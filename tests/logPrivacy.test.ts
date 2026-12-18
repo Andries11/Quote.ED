@@ -61,11 +61,11 @@ describe('P4 backup and restore log only the file name', () => {
     const dir = join(mkdtempSync(join(tmpdir(), 'priv-db-')), 'Thandi Nkosi Backups'); mkdirSync(dir);
     const db = new Database(join(dir, 'live.sqlite'), log); db.open();
     const svc = new BackupService(db, log);
-    const dest = join(dir, 'LeatherQuoting-backup-2026-01-01_10-00.sqlite');
+    const dest = join(dir, 'QuoteED-backup-2026-01-01_10-00.sqlite');
     await svc.createBackup(dest); await svc.restoreBackup(dest); log.flush(); db.close();
     const text = read(f);
     expect(text).not.toContain('Thandi');
-    expect(text).toContain('LeatherQuoting-backup-');          // the base name is there (its date part may be masked as a number, which is harmless)
+    expect(text).toContain('QuoteED-backup-');          // the base name is there (its date part may be masked as a number, which is harmless)
   });
 });
 

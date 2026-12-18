@@ -95,7 +95,7 @@ export class DiagnosticsService {
   buildBundle(): string {
     const all = this.lines();
     return [
-      'LEATHER QUOTING SYSTEM - DIAGNOSTICS', 'This file holds no database. Personal details are masked as far as possible; please glance through the file before you send it. The app never sends it anywhere.',
+      'QUOTE.ED - DIAGNOSTICS', 'This file holds no database. Personal details are masked as far as possible; please glance through the file before you send it. The app never sends it anywhere.',
       `Created: ${new Date(this.now()).toISOString()}`, '', '== SYSTEM ==', JSON.stringify(this.systemInfo(), (_k, v) => (typeof v === 'string' ? redactText(v) : v), 2), '',
       '== FULL LOG (oldest first) ==', ...all, '',
     ].join('\n');

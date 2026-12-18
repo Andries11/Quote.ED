@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
 /** The only folder name this class will ever clear: a wrong path can never wipe something else. */
-export const PREVIEW_FOLDER_NAME = 'leather-quoting-preview';
+export const PREVIEW_FOLDER_NAME = 'quoteed-preview';
 
 /**
  * The temporary folder where "Preview PDF" writes quotes and invoices before the system PDF viewer opens them. These files name customers and show
@@ -11,7 +11,7 @@ export const PREVIEW_FOLDER_NAME = 'leather-quoting-preview';
  */
 export class PreviewFolder {
   /**
-   * @param dir the preview folder; its last part must be exactly "leather-quoting-preview"
+   * @param dir the preview folder; its last part must be exactly "quoteed-preview"
    * @param remove how one entry is deleted (replaceable in tests so a failing deletion can be simulated)
    * @throws Error when the folder has any other name (nothing is touched)
    */

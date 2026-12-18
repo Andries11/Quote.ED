@@ -156,6 +156,6 @@ function build(t, outFile) {
 
 for (const f of FIGURES) if (!existsSync(join(IMG, `${f.id}.png`))) throw new Error(`picture missing: ${f.id}.png. Run scripts/guide/capture.mjs first.`);
 for (const [t, code] of [[en, 'EN'], [af, 'AF']]) {
-  const pages = build(t, resolve(`docs/user-guide/LeatherQuoting-UserGuide-${code}.pdf`));
+  const pages = build(t, resolve(`docs/user-guide/QuoteED-UserGuide-${code}.pdf`));
   console.log(`${code}: ${pages} pages`);
 }

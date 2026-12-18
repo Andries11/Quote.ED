@@ -16,7 +16,7 @@ export class NotFoundError extends Error {
 /** The file is a database, but not this app's: another program's, or damaged so that it no longer carries our identity mark (#81). Nothing is changed. */
 export class ForeignDatabaseError extends Error {
   constructor() {
-    super('This file is not a Leather Quoting database, so the app did not open it. Your data has not been changed.');
+    super('This file is not a Quote.ED database, so the app did not open it. Your data has not been changed.');
     this.name = 'ForeignDatabaseError';
   }
 }

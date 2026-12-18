@@ -87,7 +87,7 @@ export class BackupService {
       if (integrity !== 'ok') throw new ValidationError('The backup file is damaged.');
       const tables = new Set((probe.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as { name: string }[]).map(t => t.name));
       const missing = REQUIRED_TABLES.filter(t => !tables.has(t));
-      if (missing.length) throw new ValidationError('This file is not a Leather Quoting backup.');
+      if (missing.length) throw new ValidationError('This file is not a Quote.ED backup.');
       const version = probe.pragma('user_version', { simple: true }) as number;
       if (version > LATEST_SCHEMA_VERSION) throw new ValidationError('This backup was made by a newer version of the application.');
     } catch (e) {

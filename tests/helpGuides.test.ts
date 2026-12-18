@@ -26,9 +26,9 @@ describe('H1 only two fixed guides', () => {
   });
   it('the paths are the fixed file names inside the guide folder', () => {
     const g = new GuideFiles(join('C:', 'app', 'resources', 'user-guide'));
-    expect(g.pathFor('en')).toBe(join('C:', 'app', 'resources', 'user-guide', 'LeatherQuoting-UserGuide-EN.pdf'));
-    expect(g.pathFor('af')).toBe(join('C:', 'app', 'resources', 'user-guide', 'LeatherQuoting-UserGuide-AF.pdf'));
-    expect(Object.values(GUIDE_FILES)).toEqual(['LeatherQuoting-UserGuide-EN.pdf', 'LeatherQuoting-UserGuide-AF.pdf']);
+    expect(g.pathFor('en')).toBe(join('C:', 'app', 'resources', 'user-guide', 'QuoteED-UserGuide-EN.pdf'));
+    expect(g.pathFor('af')).toBe(join('C:', 'app', 'resources', 'user-guide', 'QuoteED-UserGuide-AF.pdf'));
+    expect(Object.values(GUIDE_FILES)).toEqual(['QuoteED-UserGuide-EN.pdf', 'QuoteED-UserGuide-AF.pdf']);
   });
 });
 
