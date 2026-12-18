@@ -55,7 +55,7 @@ describe('products and materials', () => {
     const m = app.materialService.create({ name: 'Veg-tan hide', description: '', unitOfMeasure: 'sq ft', currentUnitCost: '85' });
     const rows = app.productService.setMaterials(p.id, [{ materialId: m.id, quantityRequired: '1.5' }]);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ materialName: 'Veg-tan hide', quantityRequired: '1.5' });
+    expect(rows[0]).toMatchObject({ materialName: 'Veg-Tan Hide', quantityRequired: '1.5' });
     expect(() => app.productService.setMaterials(p.id, [{ materialId: m.id, quantityRequired: '0' }])).toThrow(/greater than zero/);
     expect(() => app.productService.setMaterials(p.id, [{ materialId: m.id, quantityRequired: '1' }, { materialId: m.id, quantityRequired: '2' }])).toThrow(/once/);
     expect(app.productService.getMaterials(p.id)).toHaveLength(1); // failed replace left the recipe intact

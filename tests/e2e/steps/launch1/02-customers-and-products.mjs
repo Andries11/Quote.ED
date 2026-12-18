@@ -16,10 +16,10 @@ export default async function (t) {
   await step('creates a product and a material with a recipe', async () => {
     await win.click('nav a:has-text("Materials")');
     await win.click('button:has-text("New material")');
-    await win.fill('.modal input[name=name]', 'Veg-tan hide');
+    await win.fill('.modal input[name=name]', 'Veg-Tan Hide');
     await win.fill('.modal input[name=currentUnitCost]', '85');
     await win.click('.modal button:has-text("Save")');
-    await win.waitForSelector('td:has-text("Veg-tan hide")');
+    await win.waitForSelector('td:has-text("Veg-Tan Hide")');
     await win.click('nav a:has-text("Products")');
     await win.click('button:has-text("New product")');
     await win.fill('.modal input[name=name]', 'Leather Belt');
@@ -31,7 +31,7 @@ export default async function (t) {
     await win.waitForSelector('td:has-text("Leather Belt")');
     await win.click('tr:has-text("Leather Belt") button:has-text("Materials")');
     await win.click('.modal button:has-text("Add material")');
-    await win.selectOption('.modal .recipe-row select', { label: 'Veg-tan hide (each)' });
+    await win.selectOption('.modal .recipe-row select', { label: 'Veg-Tan Hide (each)' });
     await win.click('.modal button:has-text("Save")');
     await win.waitForSelector('.toast-ok:has-text("Materials saved")');
     await shot(win, '02-products');
