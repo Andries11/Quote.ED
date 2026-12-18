@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 export default async function (t) {
   const { win, step } = t;
-  const call = (...a) => win.evaluate(args => window.lq.call(...args), a);
+  const call = async (svc, method, ...args) => { const r = await win.evaluate(([s, m, a]) => window.lq.call(s, m, ...a), [svc, method, args]); assert.ok(r.ok, JSON.stringify(r)); return r.value; };
 
   await step('editing an existing customer saves without pressing Save (#395)', async () => {
     await win.evaluate(() => { location.hash = '#/customers'; });
