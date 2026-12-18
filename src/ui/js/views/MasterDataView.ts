@@ -28,6 +28,8 @@ export abstract class MasterDataView<T extends Entity> extends View {
   private tbody!: HTMLElement;
   private query = '';
   private showInactive = false;
+  /** When true the first column's text opens the edit dialog and there is no separate Edit button (#400). */
+  protected readonly nameOpensEdit: boolean = false;
 
   async render(root: HTMLElement): Promise<void> {
     const search = h('input', { type: 'search', placeholder: `Search ${this.noun}s…`, 'aria-label': `Search ${this.noun}s`, oninput: debounce(() => { this.query = (search as HTMLInputElement).value; void this.reload(); }, 200) });
@@ -48,13 +50,23 @@ export abstract class MasterDataView<T extends Entity> extends View {
     if (items.length === 0) this.tbody.append(h('tr', {}, h('td', { colspan: this.columns.length + 1, class: 'empty' }, `No ${this.noun}s yet. Click “New ${this.noun}” to add one.`)));
     for (const item of items) {
       this.tbody.append(h('tr', { class: item.active ? '' : 'inactive' },
-        ...this.columns.map(c => h('td', { class: c.align === 'right' ? 'num' : '' }, c.cell(item))),
+        ...this.columns.map((c, i) => h('td', { class: c.align === 'right' ? 'num' : '' }, this.nameOpensEdit && i === 0 ? this.nameLink(c.cell(item), item) : c.cell(item))),
         h('td', { class: 'row-actions' },
           ...this.rowActions(item, () => this.reload()),
-          h('button', { class: 'btn btn-small', onclick: () => this.openForm(item) }, 'Edit'),
+          ...(this.nameOpensEdit ? [] : [h('button', { class: 'btn btn-small', onclick: () => this.openForm(item) }, 'Edit')]),
           h('button', { class: 'btn btn-small', onclick: async () => { await this.attempt(() => this.setActive(item.id, !item.active)); await this.reload(); } }, item.active ? 'Deactivate' : 'Reactivate'),
         )));
     }
+  }
+
+  /**
+   * Makes a row's name clickable so it opens that record's edit dialog (#400).
+   * @param text the name shown in the first column
+   * @param item the record the dialog edits
+   * @returns an anchor-styled button holding the name
+   */
+  private nameLink(text: string | Node, item: T): HTMLElement {
+    return h('a', { href: '#', class: 'name-link', onclick: (e: Event) => { e.preventDefault(); void this.openForm(item); } }, text);
   }
 
   protected async openForm(item: T | null): Promise<void> {

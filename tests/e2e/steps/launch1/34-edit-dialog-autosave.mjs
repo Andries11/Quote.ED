@@ -7,7 +7,7 @@ export default async function (t) {
 
   await step('editing an existing customer saves without pressing Save (#395)', async () => {
     await win.evaluate(() => { location.hash = '#/customers'; });
-    await win.click('tr:has-text("Thandi Nkosi") button:has-text("Edit")');
+    await win.click('tr:has-text("Thandi Nkosi") a.name-link');
     await win.fill('.modal input[name=phone]', '0821112233');
     await win.waitForTimeout(2500);
     const found = await call('CustomerService', 'search', 'Thandi', false);
