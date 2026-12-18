@@ -80,7 +80,7 @@ export class CustomerService {
    */
   private clean(i: CustomerInput): CleanCustomer {
     return {
-      name: Validators.required(i.name, 'Customer name'), companyName: (i.companyName ?? '').trim(), phone: (i.phone ?? '').trim(),
+      name: Validators.name(i.name, 'Customer name'), companyName: (i.companyName ?? '').trim(), phone: (i.phone ?? '').trim(),
       email: Validators.email(i.email), billingAddress: (i.billingAddress ?? '').trim(), shippingAddress: (i.shippingAddress ?? '').trim(),
       deliveryMethod: Validators.deliveryMethod(i.deliveryMethod),
       ...AddressRules.clean(i, 'billing'), ...AddressRules.clean(i, 'shipping'),

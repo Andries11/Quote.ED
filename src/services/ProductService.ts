@@ -102,7 +102,7 @@ export class ProductService {
    */
   private clean(i: ProductInput): ProductInput {
     return {
-      name: Validators.required(i.name, 'Product name'), description: (i.description ?? '').trim(),
+      name: Validators.name(i.name, 'Product name'), description: (i.description ?? '').trim(),
       ...this.costAndPrice(i), unitLabel: (i.unitLabel ?? '').trim() || 'each',
       defaultProductionValue: ProductionRules.time(i.defaultProductionValue, 'defaultProductionValue'), defaultProductionUnit: ProductionRules.unit(this.units, i.defaultProductionUnit, 'defaultProductionUnit'),
     };
