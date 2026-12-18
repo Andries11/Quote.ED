@@ -7,6 +7,8 @@ export default async function (t) {
   await step('a new quote with a client and a subject is saved as a draft when moving to Products, and "New quote" starts blank (#393)', async () => {
     const call = async (svc, method, ...args) => { const r = await win.evaluate(([s, m, a]) => window.lq.call(s, m, ...a), [svc, method, args]); assert.ok(r.ok, JSON.stringify(r)); return r.value; };
     const c = await call('CustomerService', 'create', { name: 'Draft Leaver', companyName: 'Leaver Co', phone: '', email: '', billingAddress: '2 New Rd', shippingAddress: '' });
+    await win.evaluate(() => { location.hash = '#/products'; });          // the earlier step ended on the new-quote page: leave it so it reloads the customer list
+    await win.waitForSelector('h1:has-text("Products")');
     await win.evaluate(() => { location.hash = '#/quotes/new'; });
     await win.waitForSelector('#qb-customer');
     await win.selectOption('#qb-customer', String(c.id));
