@@ -1,9 +1,9 @@
 // Ticket #234 (owner request): a quote or invoice is either COLLECTED or DELIVERED BY COURIER.
 // Owner decisions: the choice is per quote and invoice, starting from a default saved on the customer;
-// the collection address is editable in Business settings and starts as "207 Marshall, Polokwane, Limpopo";
+// the collection address is editable in Business settings and starts BLANK (issue #268: the app is sent to other businesses, so no one's address is built in);
 // the choice and address print on the PDFs; courier with an empty shipping address is refused when the quote is issued.
 //   D1  a customer defaults to Collection, can be saved as Courier, and an unknown method is refused
-//   D2  the collection address starts as the owner's address and can be changed in Business settings
+//   D2  the collection address starts blank and can be changed in Business settings
 //   D3  a draft quote starts from the customer's default method and can be set per quote
 //   D4  issuing a Courier quote with no shipping address is refused; Collection needs none
 //   D5  an issued quote freezes the method and the collection address; the invoice copies them
@@ -14,7 +14,7 @@ import { DocumentModelBuilder } from '../src/pdf/DocumentModelBuilder';
 import { Database } from '../src/infra/Database';
 import { memoryApp, seedQuote, customerInput, productInput } from './helpers';
 
-const COLLECTION_ADDRESS = '207 Marshall, Polokwane, Limpopo';
+const COLLECTION_ADDRESS = '12 Sample Road, Exampleton'; // fictitious; set in each test that needs one
 const SHIP = '5 Harbour Rd\nDurban';
 
 describe('D1 customer default', () => {
@@ -28,7 +28,7 @@ describe('D1 customer default', () => {
 });
 
 describe('D2 collection address setting', () => {
-  it('starts as the owner address', () => { expect(memoryApp().settingsService.load().collectionAddress).toBe(COLLECTION_ADDRESS); });
+  it('starts blank on a fresh install (issue #268)', () => { expect(memoryApp().settingsService.load().collectionAddress).toBe(''); });
   it('can be changed', () => {
     const app = memoryApp(); const s = app.settingsService.load();
     app.settingsService.update({ ...s, collectionAddress: '1 New Street\nPolokwane' });
@@ -63,6 +63,7 @@ describe('D4 issuing', () => {
 describe('D5 frozen on issue, copied to the invoice', () => {
   it('keeps the method and collection address after the settings change', () => {
     const app = memoryApp(); const { quote } = seedQuote(app, { deliveryMethod: 'COLLECTION' });
+    app.settingsService.update({ ...app.settingsService.load(), collectionAddress: COLLECTION_ADDRESS });
     app.quoteService.issue(quote.id);
     const s = app.settingsService.load(); app.settingsService.update({ ...s, collectionAddress: 'Somewhere else' });
     const issued = app.quoteService.get(quote.id);
@@ -78,6 +79,7 @@ describe('D5 frozen on issue, copied to the invoice', () => {
 describe('D6 what the PDF prints', () => {
   const build = (method: 'COLLECTION' | 'COURIER') => {
     const app = memoryApp();
+    app.settingsService.update({ ...app.settingsService.load(), collectionAddress: COLLECTION_ADDRESS });
     const customer = app.customerService.create(customerInput({ shippingAddress: SHIP }));
     const product = app.productService.create(productInput());
     const q = app.quoteService.createDraft({ customerId: customer.id, quoteDate: '2026-03-01', discountType: 'NONE', items: [{ productId: product.id, quantity: '1' }], productionValue: '2', productionUnit: 'days', deliveryMethod: method });

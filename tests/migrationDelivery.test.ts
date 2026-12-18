@@ -35,11 +35,11 @@ describe('migration 6: delivery method (#234)', () => {
     expect(rows).toEqual([{ name: 'Ships', deliveryMethod: 'COURIER' }, { name: 'Collects', deliveryMethod: 'COLLECTION' }]);
     now.close();
   });
-  it('M3: quotes follow their customer; the collection address starts as the owner address', () => {
+  it('M3: quotes follow their customer; the collection address starts blank (issue #268)', () => {
     const { file } = oldDatabase();
     const now = new Database(file); now.open();
     expect(now.raw.prepare('SELECT quoteNumber, deliveryMethod FROM quote ORDER BY id').all()).toEqual([{ quoteNumber: 'Q-1', deliveryMethod: 'COURIER' }, { quoteNumber: 'Q-2', deliveryMethod: 'COLLECTION' }]);
-    expect((now.raw.prepare('SELECT collectionAddress FROM seller_settings').get() as { collectionAddress: string }).collectionAddress).toBe('207 Marshall, Polokwane, Limpopo');
+    expect((now.raw.prepare('SELECT collectionAddress FROM seller_settings').get() as { collectionAddress: string }).collectionAddress).toBe('');
     now.close();
   });
   it('M4: the safety copy of the old file is kept', () => {

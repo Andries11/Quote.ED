@@ -1,5 +1,5 @@
 // Delivery (#234, owner request): a customer can be set to Collection or Deliver by courier, a quote shows which, and Business settings holds the collection address
-// (starting as 207 Marshall, Polokwane, Limpopo). Courier needs a shipping address before the quote can be issued.
+// (starting blank, #268). Courier needs a shipping address before the quote can be issued.
 import assert from 'node:assert/strict';
 
 export default async function (t) {
@@ -42,9 +42,9 @@ export default async function (t) {
     assert.equal((await ok('QuoteService', 'issue', q3.id)).status, 'ISSUED');
   });
 
-  await step('Business settings holds the collection address, starting as the owner address (#234)', async () => {
+  await step('Business settings holds the collection address, starting blank (#268)', async () => {
     await win.click('nav a:has-text("Business settings")');
     await win.waitForSelector('textarea[name=collectionAddress]');
-    assert.equal(await win.inputValue('textarea[name=collectionAddress]'), '207 Marshall, Polokwane, Limpopo');
+    assert.equal(await win.inputValue('textarea[name=collectionAddress]'), '');
   });
 }
