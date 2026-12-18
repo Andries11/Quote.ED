@@ -2,6 +2,27 @@
 
 ## v0.6.0 - 2026-12-18
 
+**What's new for you**
+
+- **Quotes now promise 14 days.** How long each item takes to make is private to you and is not shown to the customer.
+- **Drafts.** A quote you started can be saved as a Draft. If the customer already has a draft, the app asks before making a second one.
+- **Job cards tab.** A board of accepted quotes where you set start and finish dates. You can also set a promised completion date, and the app warns you when a job is getting close to it.
+- **Sales & profit tab.** Record what each product costs you, and see price, cost and profit side by side.
+- **Collection or courier.** Each quote and invoice can say whether the customer collects or you deliver. The collection address is set in Business settings.
+- **Business details and bank details** are now entered in separate fields, and customer addresses too.
+- **Production time** is a number, and its units (days, weeks and so on) come from one list in Settings.
+- **Dark mode.** A button at the top right switches between System, Light and Dark.
+- **Downloads are tidier.** Quotes, invoices and diagnostics files are saved in the Quote.ED folder under Exports, in a folder for each customer.
+- **A cancelled invoice owes nothing.** Its balance is now 0.00, including invoices you cancelled before.
+- **Your data after an update.** Data from version 0.4.0 and earlier is found again after an update, and the app asks you if it finds two sets.
+- **Lists stay fast** as your data grows.
+- **More careful with your privacy.** Customer names are kept out of the log files, and the app only uses a logo from its own logos folder.
+- **Updates now come from the Quote.ED page on GitHub.**
+- The user guides (English and Afrikaans) are brought up to date.
+- After an update, wait a few seconds before opening the app again.
+
+**Technical changes**
+
 - Update source names the repo Quote.ED (#349)
 - Database-file tests in their own pool with 30 s per test, as the owner approved (#311) (#334)
 - Clicking a job in the start-up promise window closes the window (#343) (#345)
