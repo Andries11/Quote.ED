@@ -6,7 +6,7 @@ import { LanDiscovery } from '../src/infra/LanDiscovery';
 import { LanLink } from '../src/infra/LanLink';
 import { isLanPeer } from '../src/infra/lanAddresses';
 import { AppContainer } from '../src/main/AppContainer';
-import type { SyncNetwork } from '../src/main/SyncService';
+import type { SyncNetwork, SyncService } from '../src/main/SyncService';
 import { FixedClock, fakePlatform, tempDir } from './helpers';
 
 /** Only this PC counts as local here: 127.x passes the real check, every other address fails it. */
@@ -43,7 +43,20 @@ export function syncPc(net: () => SyncNetwork, name: string) {
   const dir = tempDir();
   const db = new Database(':memory:'); db.open();
   const app = new AppContainer(db, undefined, new FixedClock(), fakePlatform({ appVersion: '0.7.0', backupsDir: join(dir, 'Backups'), sync: { file: join(dir, 'sync.json'), pcName: name, network: net(), findMs: 1000 } }));
-  return { app, dir, sync: app.syncService! };
+  return { app, dir, name, sync: app.syncService! };
+}
+
+/**
+ * One sync round in which `to` pulls from `from`: `from` announces itself, `to` waits until that announcement has arrived (UDP is not
+ * instant, and on Windows it can take longer than one turn of the event loop), then pulls.
+ * @param from the PC that has the changes
+ * @param to the PC that pulls them
+ * @returns when `to` has pulled
+ */
+export async function pull(from: { name: string; sync: SyncService }, to: { sync: SyncService }): Promise<void> {
+  await from.sync.syncNow();
+  await until(() => to.sync.status().peers.some(p => p.name === from.name && p.online));
+  await to.sync.syncNow();
 }
 
 /**

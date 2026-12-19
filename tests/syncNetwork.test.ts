@@ -15,7 +15,7 @@ import { isLanPeer } from '../src/infra/lanAddresses';
 import { keyFromCode } from '../src/infra/SyncCrypto';
 import type { SyncNetwork } from '../src/main/SyncService';
 import { acceptedQuote } from './helpers';
-import { loopbackNetwork, syncPc, until, whileWaiting } from './syncTestNetwork';
+import { loopbackNetwork, pull, syncPc, until, whileWaiting } from './syncTestNetwork';
 
 const isLan = (a: string) => isLanPeer(a, []);
 const stops: (() => Promise<void>)[] = [];
@@ -58,15 +58,13 @@ describe('sync over the local network (#383)', () => {
     expect(started.on).toBe(true);
     const answer = await whileWaiting(b.sync.join(started.code!.toLowerCase().replace(/-/g, ' '), false), () => a.sync.syncNow());
     expect(answer).toEqual({ outcome: 'joined', backup: null });
-    await a.sync.syncNow();
-    await b.sync.syncNow();
+    await pull(a, b);
     const onB = b.app.quoteService.search('').find(q => q.quoteNumber === quote.quoteNumber)!;
     expect(onB.finalTotal, '10 x R450 = R4,500.00').toBe('4500.00');
     expect(b.sync.status().peers.map(p => [p.name, p.online, p.problem])).toEqual([['Shop PC', true, null]]);
     const bCustomer = b.app.customerService.get(onB.customerId!);
     b.app.customerService.update(bCustomer.id, { ...bCustomer, phone: '082 555 0999' });
-    await b.sync.syncNow();
-    await a.sync.syncNow();
+    await pull(b, a);
     expect(a.app.customerService.get(customer.id).phone).toBe('082 555 0999');
     expect(a.sync.status().received).toBeGreaterThan(0);
   });

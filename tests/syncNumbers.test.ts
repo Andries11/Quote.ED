@@ -9,7 +9,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { SyncRepository } from '../src/repositories/SyncRepository';
 import { acceptedQuote, memoryApp, seedQuote } from './helpers';
-import { loopbackNetwork, syncPc, whileWaiting } from './syncTestNetwork';
+import { loopbackNetwork, pull, syncPc, whileWaiting } from './syncTestNetwork';
 
 const stops: (() => Promise<void>)[] = [];
 afterEach(async () => { while (stops.length) await stops.pop()!(); });
@@ -25,7 +25,7 @@ async function group() {
     const pc = syncPc(net, name);
     stops.push(() => pc.sync.stop());
     expect((await whileWaiting(pc.sync.join(code, false), () => via.sync.syncNow())).outcome).toBe('joined');
-    await via.sync.syncNow(); await pc.sync.syncNow();
+    await pull(via, pc);
     return pc;
   };
   return { a, join };
