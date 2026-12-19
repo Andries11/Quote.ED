@@ -30,13 +30,14 @@ export interface SyncNetwork {
 }
 
 /**
- * The real local network: announcements go to each local network's broadcast address, and only local addresses are accepted.
+ * The real local network: announcements go to each local network's broadcast address with this PC's own addresses inside (#419), and
+ * only local addresses are accepted.
  * @returns the network pieces
  */
 export function localNetwork(): SyncNetwork {
   const isLan = (a: string) => isLanPeer(a, lanInterfaces(networkInterfaces()));
   return {
-    discovery: (key, onBeacon) => new LanDiscovery({ key, port: DISCOVERY_PORT, isLan, onBeacon, targets: () => lanInterfaces(networkInterfaces()).map(l => ({ address: l.broadcast, port: DISCOVERY_PORT })) }),
+    discovery: (key, onBeacon) => new LanDiscovery({ key, port: DISCOVERY_PORT, isLan, onBeacon, targets: () => lanInterfaces(networkInterfaces()).map(l => ({ address: l.broadcast, port: DISCOVERY_PORT })), addresses: () => lanInterfaces(networkInterfaces()).map(l => l.address) }),
     link: (key, answer) => new LanLink({ key, isLan, answer }),
   };
 }

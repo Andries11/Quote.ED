@@ -18,6 +18,7 @@ import { acceptedQuote } from './helpers';
 import { loopbackNetwork, pull, syncPc, until, whileWaiting } from './syncTestNetwork';
 
 const isLan = (a: string) => isLanPeer(a, []);
+const here = () => ['127.0.0.1'];   // the address a PC on this machine names as its own in its announcements (#419)
 const stops: (() => Promise<void>)[] = [];
 afterEach(async () => { while (stops.length) await stops.pop()!(); });
 
@@ -35,11 +36,11 @@ describe('sync over the local network (#383)', () => {
   it('N2 hears announcements of its own group only', async () => {
     const key = await keyFromCode('K7QM-3XRD-9PWA'), other = await keyFromCode('K7QM-3XRD-9PWB');
     const heard: [string, string][] = [];
-    const listener = new LanDiscovery({ key, port: 0, targets: () => [], isLan, onBeacon: (b, address) => heard.push([b.name, address]) });
+    const listener = new LanDiscovery({ key, port: 0, targets: () => [], addresses: here, isLan, onBeacon: (b, address) => heard.push([b.name, address]) });
     const port = await listener.start();
     const to = () => [{ address: '127.0.0.1', port }];
-    const friend = new LanDiscovery({ key, port: 0, targets: to, isLan, onBeacon: () => undefined });
-    const stranger = new LanDiscovery({ key: other, port: 0, targets: to, isLan, onBeacon: () => undefined });
+    const friend = new LanDiscovery({ key, port: 0, targets: to, addresses: here, isLan, onBeacon: () => undefined });
+    const stranger = new LanDiscovery({ key: other, port: 0, targets: to, addresses: here, isLan, onBeacon: () => undefined });
     await friend.start(); await stranger.start();
     stops.push(() => listener.stop(), () => friend.stop(), () => stranger.stop());
     stranger.announce({ pc: 'b', name: 'Stranger', port: 1, schema: 15, app: '0.7.0' });
