@@ -69,3 +69,16 @@ export async function until(ok: () => boolean, ms = 3000): Promise<void> {
   const end = Date.now() + ms;
   while (!ok()) { if (Date.now() > end) throw new Error('timed out waiting'); await new Promise(r => setTimeout(r, 20)); }
 }
+
+/**
+ * Runs `step` every 100 ms until `p` settles: a group member keeps announcing itself while another PC joins.
+ * @param p the join that is running
+ * @param step one announcement round of a group member
+ * @returns what `p` resolved with
+ */
+export async function whileWaiting<T>(p: Promise<T>, step: () => Promise<void>): Promise<T> {
+  let done = false;
+  void p.finally(() => { done = true; }).catch(() => undefined);
+  while (!done) { await step(); await new Promise(r => setTimeout(r, 100)); }
+  return p;
+}

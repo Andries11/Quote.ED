@@ -54,7 +54,7 @@ interface Peer { pc: string; name: string; address: string; port: number; schema
 export interface Counts { customers: number; products: number; materials: number; quotes: number; invoices: number }
 /** What the Sync screen shows. `received` counts records copied in from other PCs since the app started, so screens know to refresh. */
 export interface SyncStatus {
-  setUp: boolean; on: boolean; code: string | null; pcName: string; received: number; problems: string[]; error: string | null;
+  setUp: boolean; on: boolean; code: string | null; pcName: string; letter: string; received: number; problems: string[]; error: string | null;
   peers: { name: string; online: boolean; lastSync: string | null; problem: string | null }[];
 }
 /** What Join found. `confirm` asks the person first, because this PC's own data would be replaced (owner decision on #380). */
@@ -116,8 +116,13 @@ export class SyncService {
   status(): SyncStatus {
     const s = this.d.settings.get(), t = this.now();
     const peers = [...this.peers.values()].sort((a, b) => a.name.localeCompare(b.name)).map(p => ({ name: p.name, online: t - p.seenAt < ONLINE_MS, lastSync: p.lastSync, problem: p.problem }));
-    return { setUp: !!s, on: !!s?.on, code: s?.code ?? null, pcName: this.d.pcName, peers, received: this.received, problems: [...this.problems], error: this.error };
+    return { setUp: !!s, on: !!s?.on, code: s?.code ?? null, pcName: this.d.pcName, letter: this.letter(), peers, received: this.received, problems: [...this.problems], error: this.error };
   }
+
+  /**
+   * @returns the letter this PC puts in its quote and invoice numbers ('' for none), kept even after leaving a group (#385)
+   */
+  letter(): string { return this.d.settings.letter(); }
 
   /**
    * Starts a new sync group on this PC (the one that has the shop's data) and shows its pairing code.
@@ -125,7 +130,9 @@ export class SyncService {
    */
   async startGroup(): Promise<SyncStatus> {
     if (this.d.settings.get()) throw new ValidationError('This PC is already in a sync group.');
-    this.d.settings.save({ code: newPairingCode(), pcId: randomBytes(8).toString('hex'), on: true });
+    const pcId = randomBytes(8).toString('hex'), letter = this.letter();
+    this.d.repo.register(pcId, letter, this.d.pcName);
+    this.d.settings.save({ code: newPairingCode(), pcId, on: true, letter });
     this.log('sync group started on this PC');
     await this.activate();
     return this.status();
@@ -158,8 +165,10 @@ export class SyncService {
       backup = join(this.d.backupsDir, backupFileName(new Date(this.now())).replace(/\.sqlite$/, '-before-sync.sqlite'));
       await this.d.backup(backup);
     }
+    const pcId = randomBytes(8).toString('hex');
+    const letter = await this.exchange.letterFrom(q => link.ask(found.address, found.b.port, q), pcId, this.d.pcName);   // before anything here is cleared
     this.d.repo.clearForJoin();
-    this.d.settings.save({ code: c, pcId: randomBytes(8).toString('hex'), on: true });
+    this.d.settings.save({ code: c, pcId, on: true, letter });
     this.log('joined a sync group', { replacedData: hasData });
     await this.activate();
     return { outcome: 'joined', backup };
@@ -179,12 +188,12 @@ export class SyncService {
   }
 
   /**
-   * Leaves the group: sync stops and this PC forgets the code. Its data stays as it is.
+   * Leaves the group: sync stops and this PC forgets the code. Its data and its number letter stay as they are.
    * @returns the status
    */
   async leave(): Promise<SyncStatus> {
     await this.deactivate();
-    this.d.settings.clear();
+    this.d.settings.forgetGroup();
     this.peers.clear();
     this.problems = [];
     this.log('left the sync group');

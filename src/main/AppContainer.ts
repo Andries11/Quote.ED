@@ -92,7 +92,7 @@ export class AppContainer {
     const r = this.repositories = {
       settings: new SettingsRepository(database), customers: new CustomerRepository(database), products: new ProductRepository(database),
       materials: new MaterialRepository(database), quotes: new QuoteRepository(database), invoices: new InvoiceRepository(database),
-      sequences: new SequenceRepository(database), productionUnits: new ProductionUnitRepository(database), materialUnits: new MaterialUnitRepository(database),
+      sequences: new SequenceRepository(database, () => this.syncService?.letter() ?? ''), productionUnits: new ProductionUnitRepository(database), materialUnits: new MaterialUnitRepository(database),
       tombstones: new TombstoneRepository(database),
     };
     // Known customer names are masked wherever they appear in log text (#158); the list is re-read every 30 s. Every customer, not the

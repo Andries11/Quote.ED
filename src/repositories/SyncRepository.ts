@@ -17,6 +17,7 @@ export interface ApplyResult { applied: number; waiting: number; problems: strin
 /** Every kind, in the order a PC applies them, so what a record points at (a quote's customer) is there first. Business settings are one record. */
 export const SYNC_KINDS: SyncKind[] = [
   { name: 'seller_settings', refs: {} },
+  { name: 'sync_pc', refs: {} },
   { name: 'production_unit', refs: {}, uniqueName: true, deletable: true },
   { name: 'material_unit', refs: {}, uniqueName: true, deletable: true },
   { name: 'customer', refs: {} },
@@ -29,6 +30,8 @@ export const SYNC_KINDS: SyncKind[] = [
 export const SETTINGS_ID = 'seller_settings';
 /** Columns that stay on each PC: its own row numbers and sync stamps, and the logo, which is a file in that PC's own logos folder. */
 const LOCAL_COLUMNS = new Set(['id', 'syncId', 'syncUpdatedAt', 'logoPath']);
+/** The letters a PC that joins can get, in order (#385): B to Z without I, L and O, which read like 1 and 0 in a number. */
+export const NUMBER_LETTERS = 'BCDEFGHJKMNPQRSTUVWXYZ';
 /** Thrown inside one record's savepoint when it points at something this PC does not have yet; the record is tried again next round. */
 class Waiting extends Error {}
 
@@ -250,12 +253,43 @@ export class SyncRepository extends BaseRepository {
 
   /**
    * Empties every synced table before this PC takes a group's data (owner decision on #380: back up, then replace). The business settings
-   * keep their values but lose their time, so the group's settings replace them.
+   * keep their values but lose their time, so the group's settings replace them. The number counters start again: the PC gets a new letter.
    */
   clearForJoin(): void {
     this.database.transaction(() => {
-      for (const t of ['invoice_item', 'invoice', 'quote_item', 'quote', 'product_material', 'product', 'material', 'customer', 'production_unit', 'material_unit', 'sync_tombstone']) this.db.prepare(`DELETE FROM ${t}`).run();
+      for (const t of ['invoice_item', 'invoice', 'quote_item', 'quote', 'product_material', 'product', 'material', 'customer', 'production_unit', 'material_unit', 'sync_pc', 'sync_tombstone']) this.db.prepare(`DELETE FROM ${t}`).run();
       this.db.prepare("UPDATE seller_settings SET syncUpdatedAt = '' WHERE id = 1").run();
+      this.db.prepare('UPDATE sequence SET value = 0').run();
+    });
+  }
+
+  /**
+   * Lists this PC in the group (the PC that starts a group). A letter another PC already holds is left as it is.
+   * @param pcId this PC's id
+   * @param letter its number letter ('' for none)
+   * @param name its name, shown on the other PCs
+   */
+  register(pcId: string, letter: string, name: string): void {
+    this.db.prepare("INSERT OR IGNORE INTO sync_pc (syncId, letter, name, joinedAt) VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))").run(pcId, letter, name.slice(0, 64));
+  }
+
+  /**
+   * Gives a PC that joins through this PC its number letter (#385): the first letter no PC of the group holds and no number in the data
+   * uses, so a letter is never reused, even for a PC that is away. Asking again for the same PC gives the same letter.
+   * @param pcId the joining PC's id
+   * @param name its name
+   * @returns the letter, or null when all letters are taken
+   */
+  letterFor(pcId: string, name: string): string | null {
+    return this.database.transaction(() => {
+      const known = this.db.prepare('SELECT letter FROM sync_pc WHERE syncId = ?').get(pcId) as { letter: string } | undefined;
+      if (known) return known.letter;
+      const used = new Set((this.db.prepare(`SELECT letter FROM sync_pc UNION SELECT substr(quoteNumber, 4, 1) FROM quote WHERE quoteNumber GLOB 'QT-[A-Z][0-9]*'
+        UNION SELECT substr(invoiceNumber, 5, 1) FROM invoice WHERE invoiceNumber GLOB 'INV-[A-Z][0-9]*'`).raw().all() as [string][]).map(r => r[0]));
+      const letter = [...NUMBER_LETTERS].find(l => !used.has(l));
+      if (!letter) return null;
+      this.register(pcId, letter, name);
+      return letter;
     });
   }
 }
@@ -269,6 +303,7 @@ export class SyncRepository extends BaseRepository {
  */
 function problemText(kind: SyncKind, r: unknown, e: unknown): string {
   const row = (r as Partial<SyncRecord> | null)?.row ?? {};
-  const what = kind.name === 'quote' ? `Quote ${String(row.quoteNumber ?? '')}` : kind.name === 'invoice' ? `Invoice ${String(row.invoiceNumber ?? '')}` : `A ${kind.name.replace('_', ' ')}`;
+  const what = kind.name === 'quote' ? `Quote ${String(row.quoteNumber ?? '')}` : kind.name === 'invoice' ? `Invoice ${String(row.invoiceNumber ?? '')}`
+    : kind.name === 'sync_pc' ? `The PC with letter ${String(row.letter ?? '')}` : `A ${kind.name.replace('_', ' ')}`;
   return /UNIQUE/.test(String((e as Error)?.message)) ? `${what} was not copied: this PC already has a different one with the same number or name.` : `${what} could not be copied.`;
 }
