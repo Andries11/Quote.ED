@@ -27,5 +27,6 @@
   "tests/productionUnitsLegacy.test.ts",
   "tests/restoreSafety.test.ts",
   "tests/restoreSafetyCopy.test.ts",
-  "tests/syncJoin.test.ts"
+  "tests/syncJoin.test.ts",
+  "tests/syncLogo.test.ts"
 ]
