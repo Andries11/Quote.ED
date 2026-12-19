@@ -2,8 +2,17 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node
 import { dirname } from 'node:path';
 import { normaliseCode } from '../infra/SyncCrypto';
 
-/** This PC's place in a sync group: the group's pairing code (the secret), this PC's own id, and whether sync is switched on. */
-export interface SyncSetup { code: string; pcId: string; on: boolean }
+/**
+ * This PC's place in a sync group: the group's pairing code (the secret), this PC's own id, whether sync is switched on, and the letter
+ * this PC puts in its quote and invoice numbers ('' for none, #385).
+ */
+export interface SyncSetup { code: string; pcId: string; on: boolean; letter: string }
+
+/**
+ * @param x a stored letter
+ * @returns it when it is one capital letter, otherwise '' (no letter)
+ */
+const asLetter = (x: unknown): string => (typeof x === 'string' && /^[A-Z]$/.test(x) ? x : '');
 
 /**
  * The sync settings of this PC, in sync.json next to the database (#383). They belong to the PC, not to the data, so a restored backup
@@ -20,21 +29,38 @@ export class SyncSettings {
     try {
       const r = JSON.parse(readFileSync(this.file, 'utf8')) as Record<string, unknown>;
       const code = typeof r.code === 'string' ? normaliseCode(r.code) : null;
-      if (code && typeof r.pcId === 'string' && /^[0-9a-f]{16}$/.test(r.pcId) && typeof r.on === 'boolean') return { code, pcId: r.pcId, on: r.on };
+      if (code && typeof r.pcId === 'string' && /^[0-9a-f]{16}$/.test(r.pcId) && typeof r.on === 'boolean') return { code, pcId: r.pcId, on: r.on, letter: asLetter(r.letter) };
     } catch { /* missing or damaged: not in a group */ }
     return null;
+  }
+
+  /**
+   * The letter this PC puts in its numbers. It stays after the PC leaves a group, so the numbers it gives out never repeat another PC's (#385).
+   * @returns the letter, or '' for none
+   */
+  letter(): string {
+    try { return asLetter((JSON.parse(readFileSync(this.file, 'utf8')) as Record<string, unknown>).letter); } catch { return ''; }
   }
 
   /**
    * Saves the settings atomically (temp file, then rename).
    * @param s the settings
    */
-  save(s: SyncSetup): void {
-    mkdirSync(dirname(this.file), { recursive: true });
-    writeFileSync(`${this.file}.tmp`, JSON.stringify(s, null, 2));
-    renameSync(`${this.file}.tmp`, this.file);
+  save(s: SyncSetup): void { this.write(s); }
+
+  /** Forgets the group (this PC leaves it) but keeps this PC's number letter. */
+  forgetGroup(): void {
+    const letter = this.letter();
+    if (letter) this.write({ letter }); else rmSync(this.file, { force: true });
   }
 
-  /** Forgets the group: this PC leaves it. */
-  clear(): void { rmSync(this.file, { force: true }); }
+  /**
+   * Writes the file atomically (temp file, then rename).
+   * @param value what to store
+   */
+  private write(value: object): void {
+    mkdirSync(dirname(this.file), { recursive: true });
+    writeFileSync(`${this.file}.tmp`, JSON.stringify(value, null, 2));
+    renameSync(`${this.file}.tmp`, this.file);
+  }
 }

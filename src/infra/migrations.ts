@@ -318,6 +318,15 @@ CREATE TRIGGER ${line}_sync_parent_insert AFTER INSERT ON ${line} BEGIN UPDATE $
 CREATE TRIGGER ${line}_sync_parent_delete AFTER DELETE ON ${line} BEGIN UPDATE ${parent} SET syncUpdatedAt = ${SYNC_NOW} WHERE id = OLD.${fk}; END;`).join('')}
 `,
   },
+  {
+    version: 16,
+    name: 'the PCs of a sync group and the letter each puts in its numbers (ticket #385)',
+    // Additive only: one new table, synced like the others, so every PC knows which letters are taken even while a PC is away.
+    // Owner decision on #385: the first PC keeps QT-000124; each PC that joins gets its own letter (QT-B000001).
+    sql: `CREATE TABLE sync_pc (id INTEGER PRIMARY KEY AUTOINCREMENT, letter TEXT NOT NULL UNIQUE, name TEXT NOT NULL DEFAULT '', joinedAt TEXT NOT NULL);
+${syncSqlFor('sync_pc')}
+`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

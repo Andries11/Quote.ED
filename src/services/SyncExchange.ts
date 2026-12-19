@@ -37,6 +37,11 @@ export class SyncExchange {
     const c = typeof r.c === 'string' ? r.c.slice(0, 64) : '';
     if (r.schema !== this.schema) return { c, error: 'version', app: this.appVersion };
     if (r.op === 'summary') return { c, digests: this.repo.digests(), counts: this.repo.counts() };
+    if (r.op === 'join') {   // the one question that writes here: the joining PC is listed and gets its number letter (#385)
+      if (typeof r.pc !== 'string' || !/^[0-9a-f]{16}$/.test(r.pc) || typeof r.name !== 'string') return { c, error: 'bad question' };
+      const letter = this.repo.letterFor(r.pc, r.name);
+      return letter ? { c, letter } : { c, error: 'no letters' };
+    }
     const kind = this.repo.kind(r.kind);
     if (!kind) return { c, error: 'bad question' };
     if (r.op === 'versions') return { c, ...this.repo.versions(kind) };
@@ -69,6 +74,20 @@ export class SyncExchange {
   async countsFrom(send: (q: object) => Promise<unknown>): Promise<Record<string, number>> {
     const c = (await this.ask(send, { op: 'summary' })).counts;
     return typeof c === 'object' && c !== null ? c as Record<string, number> : {};
+  }
+
+  /**
+   * Asks the PC this one joins through for this PC's number letter (it also lists this PC in the group).
+   * @param send asks the other PC one question and resolves with its answer
+   * @param pcId this PC's id
+   * @param name this PC's name
+   * @returns the letter
+   * @throws Error when the group has no letters left
+   */
+  async letterFrom(send: (q: object) => Promise<unknown>, pcId: string, name: string): Promise<string> {
+    const r = await this.ask(send, { op: 'join', pc: pcId, name }).catch((e: Error) => { throw /could not answer/.test(e.message) ? new Error('This sync group has no number letters left.') : e; });
+    if (typeof r.letter !== 'string' || !/^[A-Z]$/.test(r.letter)) throw new Error('The other PC gave no number letter.');
+    return r.letter;
   }
 
   /**

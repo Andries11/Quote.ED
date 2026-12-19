@@ -6,7 +6,7 @@ The PCs of one shop keep the same data over the shop's own network. Off until th
 - **Same-network peers.** No server and no cloud. Sync talks only to other Quote.ED PCs on the same local network, never the internet (CLAUDE.md, #388).
 - **Newest edit wins.** A quote, invoice or product travels together with all its lines, so a document is never a mix of two versions.
 - **Joining with data of its own:** that PC's data is saved in a backup (`Documents\QuoteED\Backups\...-before-sync.sqlite`) and then replaced by the group's. The person is asked first.
-- **Numbers:** a letter per PC (#385). The first PC keeps QT-000124; a PC that joins uses QT-B000001, INV-B000001.
+- **Numbers:** a letter per PC (#385). The first PC keeps QT-000124; a PC that joins uses QT-B000001, INV-B000001. The PC it joins through hands out the first letter (B to Z, no I, L or O) that no PC in the group's list (`sync_pc`) holds and no number in the data uses. A PC keeps its letter after leaving, and a number already in the data is never handed out again.
 - **Away from the shop** a PC keeps working; its changes sync when it is back on the shop network.
 
 ## What syncs

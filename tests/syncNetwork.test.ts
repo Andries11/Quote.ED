@@ -15,19 +15,11 @@ import { isLanPeer } from '../src/infra/lanAddresses';
 import { keyFromCode } from '../src/infra/SyncCrypto';
 import type { SyncNetwork } from '../src/main/SyncService';
 import { acceptedQuote } from './helpers';
-import { loopbackNetwork, syncPc, until } from './syncTestNetwork';
+import { loopbackNetwork, syncPc, until, whileWaiting } from './syncTestNetwork';
 
 const isLan = (a: string) => isLanPeer(a, []);
 const stops: (() => Promise<void>)[] = [];
 afterEach(async () => { while (stops.length) await stops.pop()!(); });
-
-/** Runs `step` every 100 ms until `p` settles (a group member announcing itself while another PC joins). */
-async function whileWaiting<T>(p: Promise<T>, step: () => Promise<void>): Promise<T> {
-  let done = false;
-  void p.finally(() => { done = true; }).catch(() => undefined);
-  while (!done) { await step(); await new Promise(r => setTimeout(r, 100)); }
-  return p;
-}
 
 describe('sync over the local network (#383)', () => {
   it('N1 answers the same code only, and never contacts an internet address', async () => {

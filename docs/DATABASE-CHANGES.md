@@ -23,3 +23,6 @@ Drops the three delete triggers that migration 12 put on `quote_item`, `invoice_
 
 ## Migration 15: material units and business settings sync; lines mark their parent (ticket #383)
 Adds `syncId`/`syncUpdatedAt` and the usual triggers to `material_unit` (it arrived in 13, after 12), and `syncUpdatedAt` to `seller_settings`. A line insert or delete moves its quote's, invoice's or product's time, because sync sends lines inside their parent. The settings time moves only when a shared value changes (never for the logo, which is each PC's own file): a later migration that adds a settings column must re-create `seller_settings_sync_update` (`tests/migrationSyncParts.test.ts` M6 fails otherwise). Additive only. Design: `docs/SYNC.md`.
+
+## Migration 16: the PCs of a sync group (ticket #385)
+Adds the `sync_pc` table (letter, name, joined time; synced like the other lists), so every PC knows which number letters are taken, also while a PC is away. One letter per PC (`UNIQUE`). Additive only. Tested by `tests/migrationSyncPcs.test.ts`.

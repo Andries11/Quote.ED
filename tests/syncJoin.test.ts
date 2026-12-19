@@ -9,18 +9,10 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { acceptedQuote, seedQuote } from './helpers';
-import { loopbackNetwork, syncPc } from './syncTestNetwork';
+import { loopbackNetwork, syncPc, whileWaiting } from './syncTestNetwork';
 
 const stops: (() => Promise<void>)[] = [];
 afterEach(async () => { while (stops.length) await stops.pop()!(); });
-
-/** Runs `step` every 100 ms until `p` settles (a group member announcing itself while another PC joins). */
-async function whileWaiting<T>(p: Promise<T>, step: () => Promise<void>): Promise<T> {
-  let done = false;
-  void p.finally(() => { done = true; }).catch(() => undefined);
-  while (!done) { await step(); await new Promise(r => setTimeout(r, 100)); }
-  return p;
-}
 
 /** A shop PC with a group started and an accepted quote for Thandi Nkosi, and a laptop with its own customer Sipho Dlamini and a draft. */
 async function twoPcs() {
