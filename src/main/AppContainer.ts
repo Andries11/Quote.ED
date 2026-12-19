@@ -15,6 +15,10 @@ import { QuoteRepository } from '../repositories/QuoteRepository';
 import { InvoiceRepository } from '../repositories/InvoiceRepository';
 import { SequenceRepository } from '../repositories/SequenceRepository';
 import { TombstoneRepository } from '../repositories/TombstoneRepository';
+import { SyncRepository } from '../repositories/SyncRepository';
+import { SyncService, type SyncNetwork } from './SyncService';
+import { SyncSettings } from './SyncSettings';
+import { LATEST_SCHEMA_VERSION } from '../infra/migrations';
 import { SettingsService } from '../services/SettingsService';
 import { CustomerService } from '../services/CustomerService';
 import { ProductService } from '../services/ProductService';
@@ -46,6 +50,8 @@ export interface PlatformServices {
   isExistingInstall: boolean;
   /** the folder where backups are saved by default, so Diagnostics can show how big it has become (#165) */
   backupsDir?: string;
+  /** live sync between PCs (#383): where sync.json lives, this PC's name, and (tests only) a network on this PC itself */
+  sync?: { file: string; pcName: string; network?: SyncNetwork; findMs?: number };
 }
 
 /**
@@ -73,6 +79,7 @@ export class AppContainer {
   readonly updateService?: UpdateService;
   readonly whatsNewService?: WhatsNewService;
   readonly diagnosticsService: DiagnosticsService;
+  readonly syncService?: SyncService;
 
   /**
    * Builds every repository and service around one database.
@@ -111,6 +118,12 @@ export class AppContainer {
     if (platform) {
       this.updateService = new UpdateService(platform.updater, platform.preferences, logger, { currentVersion: platform.appVersion, isPackaged: platform.isPackaged });
       this.whatsNewService = new WhatsNewService(platform.preferences, platform.readChangelog, platform.appVersion, platform.isExistingInstall);
+      if (platform.sync) {
+        this.syncService = new SyncService({
+          repo: new SyncRepository(database), settings: new SyncSettings(platform.sync.file), logger, backup: file => this.backupService.createBackup(file),
+          backupsDir: platform.backupsDir ?? null, pcName: platform.sync.pcName, appVersion: platform.appVersion, schema: LATEST_SCHEMA_VERSION, network: platform.sync.network, findMs: platform.sync.findMs,
+        });
+      }
     }
   }
 

@@ -9,6 +9,7 @@
 - **SQLite via `better-sqlite3` 13**, which ships N-API prebuilds (including `win32-x64`). The installer needs no compiler
   (`npmRebuild: false`).
 - **Money and quantities are decimal strings** end to end.
+- **Live sync between the PCs of one shop** (owner decisions on #380): same-network peers, no server; newest edit wins; a joining PC's own data is backed up and replaced; a letter per PC in quote and invoice numbers. Encrypted with a key made from the group's pairing code. Design and limits: `docs/SYNC.md`.
 
 ## Spec interpretations (please confirm)
 1. **Invoice conversion is allowed from ACCEPTED, IN_PRODUCTION and COMPLETED.** Spec §4.6 says "accepted quote", but the
