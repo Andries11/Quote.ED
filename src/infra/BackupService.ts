@@ -22,9 +22,11 @@ export class BackupService {
    * @param logger where backups and failures are logged
    * @param scratchRoot the folder for throwaway copies used to check a backup; its last part must be "lq-backup-scratch". It is emptied by sweepScratch()
    *   at start-up, so a copy of customer data left behind by a crash does not stay in the temp folder (ticket #263)
+   * @param beforeReplace runs in every restore once all checks passed, just before the live data is replaced (AppContainer switches sync off
+   *   there, #415); if it fails, the restore stops and nothing is changed
    * @throws Error when the scratch folder has any other name (nothing is touched)
    */
-  constructor(private readonly db: Database, private readonly logger: Logger, private readonly scratchRoot: string = join(tmpdir(), BACKUP_SCRATCH_NAME)) {
+  constructor(private readonly db: Database, private readonly logger: Logger, private readonly scratchRoot: string = join(tmpdir(), BACKUP_SCRATCH_NAME), private readonly beforeReplace: () => Promise<void> | void = () => undefined) {
     if (basename(scratchRoot) !== BACKUP_SCRATCH_NAME) throw new Error(`The backup scratch folder must be named ${BACKUP_SCRATCH_NAME}.`);
   }
 
@@ -102,7 +104,7 @@ export class BackupService {
   /**
    * Restores a backup without ever leaving the live database replaced by something the app cannot open:
    * 1. the backup is checked and proven to open on a throwaway copy;
-   * 2. a safety copy of the live data is taken and checked;
+   * 2. a safety copy of the live data is taken and checked, then `beforeReplace` runs (sync is switched off, #415);
    * 3. the backup is swapped in with one rename; if opening it fails the safety copy is put back.
    * @param file the backup file to restore
    * @throws ValidationError with a friendly message. What it means for the data depends on how far the restore got:
@@ -122,6 +124,7 @@ export class BackupService {
     const incoming = `${livePath}.restoring`;
     await this.createBackup(safety);
     this.checkSafetyCopy(safety);                         // BEFORE anything live is touched: the way back must itself be good (#116)
+    await this.beforeReplace();
     this.db.close();
     try {
       copyFileSync(file, incoming);                       // same folder = same volume, so the rename below is a single step

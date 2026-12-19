@@ -56,6 +56,8 @@ export interface Counts { customers: number; products: number; materials: number
 export interface SyncStatus {
   setUp: boolean; on: boolean; code: string | null; pcName: string; letter: string; received: number; problems: string[]; error: string | null;
   peers: { name: string; online: boolean; lastSync: string | null; problem: string | null }[];
+  /** a restored backup switched sync off here (#415): the screen says so and asks before sync is switched on again */
+  restored: boolean;
 }
 /** What Join found. `confirm` asks the person first, because this PC's own data would be replaced (owner decision on #380). */
 export type JoinAnswer =
@@ -116,7 +118,7 @@ export class SyncService {
   status(): SyncStatus {
     const s = this.d.settings.get(), t = this.now();
     const peers = [...this.peers.values()].sort((a, b) => a.name.localeCompare(b.name)).map(p => ({ name: p.name, online: t - p.seenAt < ONLINE_MS, lastSync: p.lastSync, problem: p.problem }));
-    return { setUp: !!s, on: !!s?.on, code: s?.code ?? null, pcName: this.d.pcName, letter: this.letter(), peers, received: this.received, problems: [...this.problems], error: this.error };
+    return { setUp: !!s, on: !!s?.on, restored: !!s?.restored, code: s?.code ?? null, pcName: this.d.pcName, letter: this.letter(), peers, received: this.received, problems: [...this.problems], error: this.error };
   }
 
   /**
@@ -175,14 +177,14 @@ export class SyncService {
   }
 
   /**
-   * Switches sync on or off on this PC; the group and its code are kept.
+   * Switches sync on or off on this PC; the group and its code are kept. Switching on clears the restore notice (#415; the screen asks first).
    * @param on true to switch on
    * @returns the status
    */
   async setOn(on: boolean): Promise<SyncStatus> {
     const s = this.d.settings.get();
     if (!s) throw new ValidationError('This PC is not in a sync group yet.');
-    this.d.settings.save({ ...s, on: on === true });
+    this.d.settings.save({ ...s, on: on === true, restored: s.restored && on !== true });
     if (on === true) await this.activate(); else await this.deactivate();
     return this.status();
   }
@@ -198,6 +200,19 @@ export class SyncService {
     this.problems = [];
     this.log('left the sync group');
     return this.status();
+  }
+
+  /**
+   * A backup is about to replace this PC's data: sync is switched off (the group and code are kept) so that data is not copied to the other
+   * PCs, and the Sync screen says why until sync is switched on again or this PC leaves (#415, owner decision). Nothing happens outside a group.
+   * @returns when sync is off and no other PC can read from this one any more
+   */
+  async switchOffForRestore(): Promise<void> {
+    const s = this.d.settings.get();
+    if (!s) return;
+    this.d.settings.save({ ...s, on: false, restored: true });
+    await this.deactivate();
+    this.log('sync switched off: a backup is being restored');
   }
 
   /**

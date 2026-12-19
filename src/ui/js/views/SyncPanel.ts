@@ -13,6 +13,9 @@ const NOT_FOUND_HELP = [
   'No VPN is switched on.',
 ];
 
+/** Why sync is off after a restore, and what switching it on does (#415, owner decision). */
+const RESTORED = 'Sync was switched off on this PC because a backup was restored. If you switch it on again, the restored data is copied to the other PCs. To take the group\'s data instead, leave the group and join again.';
+
 /**
  * @param c counts from one PC
  * @returns them in words, for example "3 customers, 5 quotes and 2 invoices"
@@ -83,11 +86,12 @@ export class SyncPanel {
    * @returns the group's code, this PC's numbers, the other PCs, problems and the buttons
    */
   private group(s: SyncStatus): HTMLElement[] {
-    const toggle = h('input', { type: 'checkbox', id: 'sync-toggle', onchange: () => void this.act(() => this.ctx.services.sync.setOn(toggle.checked), toggle.checked ? 'Sync is on.' : 'Sync is off.') }) as HTMLInputElement;
+    const toggle = h('input', { type: 'checkbox', id: 'sync-toggle', onchange: () => void this.toggle(toggle, s.restored) }) as HTMLInputElement;
     toggle.checked = s.on;
     const seen = s.peers.filter(p => p.online);
     const help = s.on && seen.length === 0 ? h('div', { id: 'sync-help' }, h('p', {}, 'No other PC found yet. Check that:'), h('ul', {}, ...NOT_FOUND_HELP.map(t => h('li', {}, t)))) : null;
     return [
+      ...(s.restored ? [h('p', { role: 'alert', id: 'sync-restored' }, RESTORED)] : []),
       h('label', { class: 'check', for: 'sync-toggle' }, toggle, ' Sync is on'),
       h('p', {}, 'Code for joining other PCs: ', h('strong', { class: 'sync-code', id: 'sync-code-shown' }, s.code ?? '')),
       h('p', { class: 'muted', id: 'sync-letter' }, `This PC (${s.pcName}) numbers new quotes ${s.letter ? `QT-${s.letter}000001, QT-${s.letter}000002 and so on, and invoices INV-${s.letter}000001 and so on` : 'as before (QT-000125 and so on)'}, so two PCs never give out the same number.`),
@@ -141,6 +145,18 @@ export class SyncPanel {
   private async leave(): Promise<void> {
     if (!await Modal.confirm('Leave the sync group?', 'This PC stops syncing and forgets the code. Its data stays as it is, and its new quotes keep their own numbers.', 'Leave')) return;
     await this.act(() => this.ctx.services.sync.leave(), 'This PC left the sync group.');
+  }
+
+  /**
+   * Switches sync on or off. After a restore, switching on asks first: the restored data is then copied to the other PCs (#415).
+   * @param box the "Sync is on" tick box, just changed
+   * @param restored true when a restored backup switched sync off
+   * @returns when done
+   */
+  private async toggle(box: HTMLInputElement, restored: boolean): Promise<void> {
+    const on = box.checked;
+    if (on && restored && !await Modal.confirm('Switch sync on again?', RESTORED, 'Switch sync on')) { box.checked = false; return; }
+    await this.act(() => this.ctx.services.sync.setOn(on), on ? 'Sync is on.' : 'Sync is off.');
   }
 
   /**

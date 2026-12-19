@@ -4,9 +4,9 @@ import { normaliseCode } from '../infra/SyncCrypto';
 
 /**
  * This PC's place in a sync group: the group's pairing code (the secret), this PC's own id, whether sync is switched on, and the letter
- * this PC puts in its quote and invoice numbers ('' for none, #385).
+ * this PC puts in its quote and invoice numbers ('' for none, #385). `restored`: a restored backup switched sync off here (#415).
  */
-export interface SyncSetup { code: string; pcId: string; on: boolean; letter: string }
+export interface SyncSetup { code: string; pcId: string; on: boolean; letter: string; restored?: boolean }
 
 /**
  * @param x a stored letter
@@ -29,7 +29,7 @@ export class SyncSettings {
     try {
       const r = JSON.parse(readFileSync(this.file, 'utf8')) as Record<string, unknown>;
       const code = typeof r.code === 'string' ? normaliseCode(r.code) : null;
-      if (code && typeof r.pcId === 'string' && /^[0-9a-f]{16}$/.test(r.pcId) && typeof r.on === 'boolean') return { code, pcId: r.pcId, on: r.on, letter: asLetter(r.letter) };
+      if (code && typeof r.pcId === 'string' && /^[0-9a-f]{16}$/.test(r.pcId) && typeof r.on === 'boolean') return { code, pcId: r.pcId, on: r.on, letter: asLetter(r.letter), restored: r.restored === true };
     } catch { /* missing or damaged: not in a group */ }
     return null;
   }

@@ -24,4 +24,4 @@ Customers, products (with their materials), materials, production units, materia
 - Untested on real PCs until the owner tries two PCs (#383). The Windows Firewall asks once to allow Quote.ED on private networks; with a "Public" network profile, guest Wi-Fi isolation or a VPN, PCs cannot see each other.
 - "Newest" uses each PC's clock; Windows keeps clocks right automatically.
 - If two PCs invoice the same quote while apart, the second invoice is not copied and is listed on the Sync screen.
-- Restoring a backup on one PC of a group: the other PCs' newer changes come back on the next sync.
+- Restoring any backup on a PC of a group (Join's `...-before-sync.sqlite` too) switches sync off there just before the restored data goes live, so none of it reaches the other PCs (#415, owner decision). The group and code are kept; the Sync screen says why until sync is switched on again or the PC leaves (`restored` in `sync.json`, so it survives a restart). Switching on again asks first: the restored data is then copied to the other PCs. To take the group's data instead, leave the group and join again. If the restore fails after that point, sync stays off.
