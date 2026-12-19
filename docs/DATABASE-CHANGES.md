@@ -17,3 +17,6 @@ The database file carries SQLite's `application_id` 0x4C514453 ("LQDS"), set in 
 
 ## Migration 12: sync ids (ticket #381)
 Adds `syncId` and `syncUpdatedAt` to nine tables, and a `sync_tombstone` table, all additive. Triggers fill them, so no repository code changes. Existing rows get the epoch time, so any real edit wins under "newest edit wins". Tested by `tests/migrationSyncIds.test.ts`.
+
+## Migration 14: no deletion records for lines (ticket #407)
+Drops the three delete triggers that migration 12 put on `quote_item`, `invoice_item` and `product_material`. Every save replaces all lines, so they filled `sync_tombstone` without limit. Lines move together with their quote, invoice or product during sync, so they need no deletion record. No table, column or row changes; line records already stored are removed by the app at start (`TombstoneRepository`). Tested by `tests/lineTombstones.test.ts`.
