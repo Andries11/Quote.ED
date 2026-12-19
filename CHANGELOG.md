@@ -2,6 +2,21 @@
 
 ## v0.7.0 - 2026-12-19
 
+**What's new for you**
+
+- **Sync between PCs.** Keep the same customers, products, quotes and invoices on the PCs in your shop. Sync uses only your shop's own network, never the internet, and stays off until you start it.
+- **To start:** on the PC that has your data, go to Business settings > Sync between PCs and press Start syncing on this PC. Type the code it shows on your other PCs and press Join.
+- **The first time,** Windows Firewall asks whether Quote.ED may use the network. Allow it on private networks.
+- **Your own numbers on each PC.** The first PC keeps its quote numbers. A PC that joins gets its own letter, for example QT-B000001, so two PCs never give out the same number.
+- **The newest change wins.** If the same quote or customer was changed on two PCs, the later change is kept on both.
+- **A PC that joins with data of its own** first saves that data in a backup (Documents\QuoteED\Backups), then takes the shop's data.
+- **A PC away from the shop** keeps working. Its changes are copied when it is back on the shop network.
+- **A tidier database:** saving a quote no longer leaves unused records behind.
+- The user guides (English and Afrikaans) have two new pages about sync.
+- After an update, wait a few seconds before opening the app again.
+
+**Technical changes**
+
 - Sync part 3: Settings > Sync screen, guide pages and e2e (#411)
 - Sync part 4: a letter per PC in quote and invoice numbers (migration 16) (#410)
 - Sync part 2: encrypted LAN sync engine and transport (migration 15) (#409)
