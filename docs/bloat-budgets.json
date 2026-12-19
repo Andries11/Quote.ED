@@ -1,7 +1,7 @@
 {
-  "_comment": "Size budgets (ticket #165). Baselines measured 2026-11-29: installer v0.4.0 125.6 MB, src/ 278 KB (95 files), 4 production dependencies. Raising a budget or adding a production dependency is an owner decision: change this file in a PR that says why. srcKB raised from 500 for live sync (owner approval in the chat, 19 Dec 2026: up to 580 KB, #380): set to the measured size plus a little room.",
+  "_comment": "Size budgets (ticket #165). Baselines measured 2026-11-29: installer v0.4.0 125.6 MB, src/ 278 KB (95 files), 4 production dependencies. Raising a budget or adding a production dependency is an owner decision: change this file in a PR that says why. srcKB raised from 500 for live sync (owner approval in the chat, 19 Dec 2026: up to 580 KB, #380): set to the measured size plus a little room. 560 -> 564 for #414 (migration 17, quiet customer refresh): dev was 559 KB, the merge 563 KB. Raised to 568 for #420 (measured 567 KB + 1 KB, within the approved 580).",
   "installerMB": 140,
-  "srcKB": 560,
+  "srcKB": 568,
   "productionDependencies": {
     "better-sqlite3": "the embedded SQLite database",
     "decimal.js": "exact money and quantity arithmetic (money is never floating point)",

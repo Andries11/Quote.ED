@@ -17,6 +17,7 @@
   "tests/migrationFinance.test.ts",
   "tests/migrationLineProduction.test.ts",
   "tests/migrationPolicy.test.ts",
+  "tests/migrationQuietRefresh.test.ts",
   "tests/migrationStartedAt.test.ts",
   "tests/migrationSyncIds.test.ts",
   "tests/migrationSyncParts.test.ts",
@@ -27,5 +28,7 @@
   "tests/productionUnitsLegacy.test.ts",
   "tests/restoreSafety.test.ts",
   "tests/restoreSafetyCopy.test.ts",
-  "tests/syncJoin.test.ts"
+  "tests/syncJoin.test.ts",
+  "tests/syncLogo.test.ts",
+  "tests/syncRestore.test.ts"
 ]

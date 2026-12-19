@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import type BetterSqlite3 from 'better-sqlite3';
 import { BaseRepository } from './BaseRepository';
-import { isNewer, type Holdings, type Stamp } from '../domain/SyncRules';
+import type { Database } from '../infra/Database';
+import { isNewer, isSyncTime, type Holdings, type Stamp } from '../domain/SyncRules';
 
 /** A table of lines that travel inside their parent record (a quote's lines inside the quote). */
 interface LineTable { table: string; parent: string; refs: Record<string, string> }
@@ -34,11 +35,20 @@ const LOCAL_COLUMNS = new Set(['id', 'syncId', 'syncUpdatedAt', 'logoPath']);
 export const NUMBER_LETTERS = 'BCDEFGHJKMNPQRSTUVWXYZ';
 /** Thrown inside one record's savepoint when it points at something this PC does not have yet; the record is tried again next round. */
 class Waiting extends Error {}
+/** Thrown for a record whose time is not in sync's one format (#417): it is not copied, and the Sync screen lists it. */
+class BadTime extends Error {}
 
 /** All SQL of live sync (#383): what this PC holds, the records to send, and applying what another PC sent (newest edit wins). */
 export class SyncRepository extends BaseRepository {
   private readonly columnCache = new Map<string, string[]>();
   private digestCache: { conn: BetterSqlite3.Database; changes: number; value: Record<string, string> } | null = null;
+
+  /**
+   * @param database the open database
+   * @param refresh puts this PC's current customer details on all quotes and invoices of the customers given (#414); called inside the
+   *   transaction that applied a customer or document of theirs, so the records and the details are saved together
+   */
+  constructor(database: Database, private readonly refresh: (customerIds: number[]) => void = () => undefined) { super(database); }
 
   /**
    * @param name a kind's name as another PC sent it
@@ -169,21 +179,25 @@ export class SyncRepository extends BaseRepository {
 
   /**
    * Applies records another PC sent, each in its own savepoint inside one transaction: newest edit wins, a later deletion here wins,
-   * and a record that points at something not here yet waits for the next round.
+   * and a record that points at something not here yet waits for the next round. A record whose time is not in sync's one format is refused (#417).
+   * Then, in the same transaction, the quotes and invoices of every customer that arrived, or whose quote or invoice arrived, get this PC's
+   * current customer details (owner decision on #414).
    * @param kind their kind
    * @param records what the other PC sent
    * @returns what was applied, what waits, and problems in plain words (numbers only, never names)
    */
   apply(kind: SyncKind, records: unknown[]): ApplyResult {
     const res: ApplyResult = { applied: 0, waiting: 0, problems: [] };
+    const customers = new Set<number>();
     this.database.transaction(() => {
       for (const r of records) {
-        try { if (this.database.transaction(() => this.applyOne(kind, r))) res.applied++; }
+        try { if (this.database.transaction(() => this.applyOne(kind, r, customers))) res.applied++; }
         catch (e) {
           if (e instanceof Waiting) res.waiting++;
           else res.problems.push(problemText(kind, r, e));
         }
       }
+      if (customers.size) this.refresh([...customers]);
     });
     return res;
   }
@@ -192,11 +206,13 @@ export class SyncRepository extends BaseRepository {
    * Applies one record (see apply).
    * @param kind its kind
    * @param r the record as sent
+   * @param customers collects the customer this record is or points at, once it is applied, for the refresh (#414)
    * @returns true when this PC's data changed
    */
-  private applyOne(kind: SyncKind, r: unknown): boolean {
+  private applyOne(kind: SyncKind, r: unknown, customers: Set<number>): boolean {
     const rec = r as SyncRecord;
-    if (typeof rec !== 'object' || rec === null || typeof rec.id !== 'string' || rec.id.length > 64 || typeof rec.at !== 'string' || rec.at.length > 40) throw new Error('bad record');
+    if (typeof rec !== 'object' || rec === null || typeof rec.id !== 'string' || rec.id.length > 64) throw new Error('bad record');
+    if (!isSyncTime(rec.at)) throw new BadTime();
     if (kind.name === SETTINGS_ID) {
       if (!isNewer(this.versions(kind).rows[0][1], rec.at)) return false;
       const { cols, vals } = this.importRow(kind.name, {}, rec.row);
@@ -229,6 +245,8 @@ export class SyncRepository extends BaseRepository {
       // update trigger, which then stamps "now" (it treats an unchanged time as an edit by the app).
       this.db.prepare(`UPDATE ${t} SET syncUpdatedAt = ? WHERE id = ? AND syncUpdatedAt <> ?`).run(rec.at, id, rec.at);
     }
+    const customer = t === 'customer' ? id : kind.refs.customerId ? vals[cols.indexOf('customerId')] : null;
+    if (typeof customer === 'number') customers.add(customer);
     return true;
   }
 
@@ -243,7 +261,7 @@ export class SyncRepository extends BaseRepository {
     let removed = 0;
     this.database.transaction(() => {
       for (const [id, at] of deletions) {
-        if (typeof id !== 'string' || typeof at !== 'string' || id.length > 64 || at.length > 40) continue;
+        if (typeof id !== 'string' || id.length > 64 || !isSyncTime(at)) continue;   // a deletion with a time in another format is ignored (#417)
         removed += this.db.prepare(`DELETE FROM ${kind.name} WHERE syncId = ?`).run(id).changes;
         this.db.prepare('INSERT OR REPLACE INTO sync_tombstone (tableName, syncId, deletedAt) VALUES (?, ?, ?)').run(kind.name, id, at);
       }
@@ -305,5 +323,6 @@ function problemText(kind: SyncKind, r: unknown, e: unknown): string {
   const row = (r as Partial<SyncRecord> | null)?.row ?? {};
   const what = kind.name === 'quote' ? `Quote ${String(row.quoteNumber ?? '')}` : kind.name === 'invoice' ? `Invoice ${String(row.invoiceNumber ?? '')}`
     : kind.name === 'sync_pc' ? `The PC with letter ${String(row.letter ?? '')}` : `A ${kind.name.replace('_', ' ')}`;
+  if (e instanceof BadTime) return `${what} was not copied: its time of last change is not a valid date and time.`;
   return /UNIQUE/.test(String((e as Error)?.message)) ? `${what} was not copied: this PC already has a different one with the same number or name.` : `${what} could not be copied.`;
 }

@@ -3,6 +3,10 @@ import { seal, unseal } from './SyncCrypto';
 
 /** The largest message accepted (a batch of 200 records stays far below it). */
 export const MAX_MESSAGE = 16 * 1024 * 1024;
+/** The largest question the answering side reads (#419): a question names at most 200 records, so only answers need MAX_MESSAGE. */
+export const MAX_QUESTION = 64 * 1024;
+/** A connection that has not delivered its whole question within this time is closed (#419). */
+export const QUESTION_MS = 5_000;
 /** At most this many other PCs may be connected at once. */
 const MAX_CONNECTIONS = 8;
 
@@ -13,12 +17,14 @@ export interface LinkOptions {
   isLan: (address: string) => boolean;
   /** answers one decrypted question */
   answer: (q: unknown) => object;
+  /** how long a connection may take to deliver its whole question (default QUESTION_MS) */
+  questionMs?: number;
 }
 
 /**
  * The encrypted question-and-answer link between PCs of a sync group (#383), over TCP on the local network only. One question per
- * connection: a 4-byte length, then the sealed message. A connection from outside the local network, or one that does not open with
- * the group key, is closed without an answer.
+ * connection: a 4-byte length, then the sealed message. A connection from outside the local network, or whose question does not open
+ * with the group key, is over 64 KB or is not whole within 5 s (#419), is closed without an answer.
  */
 export class LanLink {
   private server: Server | null = null;
@@ -53,7 +59,8 @@ export class LanLink {
     sock.on('error', () => undefined);
     sock.setTimeout(30_000, () => sock.destroy());
     if (!this.o.isLan(sock.remoteAddress ?? '')) { sock.destroy(); return; }
-    readMessage(sock).then(data => {
+    const late = setTimeout(() => sock.destroy(), this.o.questionMs ?? QUESTION_MS);   // however slowly the bytes trickle in (#419)
+    readMessage(sock, MAX_QUESTION).finally(() => clearTimeout(late)).then(data => {
       const q = unseal(this.o.key, data);
       if (q === undefined) { sock.destroy(); return; }
       let a: object;
@@ -79,7 +86,7 @@ export class LanLink {
       sock.setTimeout(timeoutMs, () => fail(new Error('timed out')));
       sock.on('error', fail);
       sock.on('connect', () => writeMessage(sock, seal(this.o.key, q)));
-      readMessage(sock).then(data => {
+      readMessage(sock, MAX_MESSAGE).then(data => {
         sock.end();
         const a = unseal(this.o.key, data);
         if (a === undefined) reject(new Error('The answer did not open with this group\'s code.')); else resolve(a);
@@ -112,9 +119,10 @@ function writeMessage(sock: Socket, data: Buffer): void {
 /**
  * Reads one message with its length in front.
  * @param sock the connection
+ * @param max the longest message accepted: a longer one is refused as soon as its length arrives
  * @returns the message, without its length
  */
-function readMessage(sock: Socket): Promise<Buffer> {
+function readMessage(sock: Socket, max: number): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const parts: Buffer[] = [];
     let have = 0, need = -1;
@@ -124,7 +132,7 @@ function readMessage(sock: Socket): Promise<Buffer> {
       parts.push(d); have += d.length;
       if (need < 0 && have >= 4) {
         need = Buffer.concat(parts).readUInt32BE(0);
-        if (need > MAX_MESSAGE) { done(); reject(new Error('message too large')); return; }
+        if (need > max) { done(); reject(new Error('message too large')); return; }
       }
       if (need >= 0 && have >= 4 + need) { done(); resolve(Buffer.concat(parts).subarray(4, 4 + need)); }
     };

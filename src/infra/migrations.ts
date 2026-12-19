@@ -21,6 +21,14 @@ const SHARED_SETTINGS = ['businessName', 'contactName', 'phone', 'email', 'addre
   'defaultExpiryDays', 'defaultPaymentTerms', 'defaultDepositText', 'collectionAddress', 'addressStreet', 'addressSuburb', 'addressCity', 'addressProvince',
   'addressPostalCode', 'bankName', 'bankAccountOwner', 'bankAccountNumber', 'bankAccountType', 'bankBranchCode'];
 
+/** The quote and invoice columns whose change is an edit (#414): all but the id, the sync columns and the customer details. Fixed as of migration 17. */
+const DOCUMENT_EDITS = ['customerId', 'status', 'subject', 'discountType', 'discountValue', 'discountAmount', 'subtotal', 'finalTotal', 'currencyCode', 'notes', 'terms',
+  'sellerSnapshot', 'createdAt', 'updatedAt'];
+const EDITS: Record<string, string[]> = {
+  quote: [...DOCUMENT_EDITS, 'quoteNumber', 'quoteDate', 'expiryDate', 'productionValue', 'productionUnit', 'startedAt', 'deliveryMethod'],
+  invoice: [...DOCUMENT_EDITS, 'invoiceNumber', 'sourceQuoteId', 'invoiceDate', 'dueDate', 'paymentTerms', 'paymentMade', 'balanceDue'],
+};
+
 /** The current time in the format every sync time uses (ISO, milliseconds, UTC), as SQL. */
 const SYNC_NOW = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
 
@@ -326,6 +334,17 @@ CREATE TRIGGER ${line}_sync_parent_delete AFTER DELETE ON ${line} BEGIN UPDATE $
     sql: `CREATE TABLE sync_pc (id INTEGER PRIMARY KEY AUTOINCREMENT, letter TEXT NOT NULL UNIQUE, name TEXT NOT NULL DEFAULT '', joinedAt TEXT NOT NULL);
 ${syncSqlFor('sync_pc')}
 `,
+  },
+  {
+    version: 17,
+    name: 'new customer details on a quote or invoice are not an edit of it (ticket #414)',
+    // Re-creates two triggers: no table, column or row changes. A customer edit puts the new details on all their quotes and invoices (#376).
+    // That moved each document's sync time, so the next sync replaced the other PCs' copies and a payment recorded there was lost. Owner
+    // decision on #414 (refresh quietly): the time now moves only when another column really changes, and each PC puts its own current
+    // customer details on its documents when a customer or document arrives. A later migration that adds a quote or invoice column re-creates
+    // these triggers (tests/migrationQuietRefresh.test.ts Q3 fails otherwise).
+    sql: ['quote', 'invoice'].map(t => `DROP TRIGGER IF EXISTS ${t}_sync_update;
+CREATE TRIGGER ${t}_sync_update AFTER UPDATE ON ${t} WHEN NEW.syncUpdatedAt = OLD.syncUpdatedAt AND (${EDITS[t].map(c => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}) BEGIN UPDATE ${t} SET syncUpdatedAt = ${SYNC_NOW} WHERE id = NEW.id; END;`).join('\n'),
   },
 ];
 

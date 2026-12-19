@@ -22,7 +22,7 @@ export class BackupView extends View {
    * @returns true when the user chose to go on to the Windows file dialog
    */
   private confirmRestore(): Promise<boolean> {
-    return Modal.confirm('Replace ALL your current data?', 'Restoring replaces ALL your current customers, products, quotes and invoices with what is in the backup. A safety copy of your current data is kept next to the database file, and the backup is checked first. Next you choose the backup file, and Windows asks once more before anything is replaced.', 'Yes, replace my data');
+    return Modal.confirm('Replace ALL your current data?', 'Restoring replaces ALL your current customers, products, quotes and invoices with what is in the backup. A safety copy of your current data is kept next to the database file, and the backup is checked first. If this PC syncs with other PCs, sync is switched off here. Next you choose the backup file, and Windows asks once more before anything is replaced.', 'Yes, replace my data');
   }
 
   render(root: HTMLElement): void {
