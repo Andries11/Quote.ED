@@ -13,21 +13,33 @@ const SYNC_TABLES = ['customer', 'product', 'material', 'product_material', 'quo
  * @returns the migration SQL text.
  */
 function syncSql(): string {
+  return ['CREATE TABLE sync_tombstone (tableName TEXT NOT NULL, syncId TEXT NOT NULL, deletedAt TEXT NOT NULL, PRIMARY KEY (tableName, syncId));', ...SYNC_TABLES.map(syncSqlFor)].join('\n');
+}
+
+/** The business settings every PC of a sync group shares (all but the id, the logo file and the sync time). Fixed as of migration 15. */
+const SHARED_SETTINGS = ['businessName', 'contactName', 'phone', 'email', 'address', 'salesPerson', 'bankingDetails', 'defaultTerms', 'defaultNotes', 'currencyCode',
+  'defaultExpiryDays', 'defaultPaymentTerms', 'defaultDepositText', 'collectionAddress', 'addressStreet', 'addressSuburb', 'addressCity', 'addressProvince',
+  'addressPostalCode', 'bankName', 'bankAccountOwner', 'bankAccountNumber', 'bankAccountType', 'bankBranchCode'];
+
+/** The current time in the format every sync time uses (ISO, milliseconds, UTC), as SQL. */
+const SYNC_NOW = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
+
+/**
+ * The sync columns and triggers for one table (used by migrations 12 and 15; its output for migration 12 must never change).
+ * @param t the table
+ * @returns the SQL lines, joined by newlines
+ */
+function syncSqlFor(t: string): string {
   const id = "lower(hex(randomblob(16)))";
-  const now = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
-  const parts = ['CREATE TABLE sync_tombstone (tableName TEXT NOT NULL, syncId TEXT NOT NULL, deletedAt TEXT NOT NULL, PRIMARY KEY (tableName, syncId));'];
-  for (const t of SYNC_TABLES) {
-    parts.push(
-      `ALTER TABLE ${t} ADD COLUMN syncId TEXT NOT NULL DEFAULT '';`,
-      `ALTER TABLE ${t} ADD COLUMN syncUpdatedAt TEXT NOT NULL DEFAULT '';`,
-      `UPDATE ${t} SET syncId = ${id}, syncUpdatedAt = '1970-01-01T00:00:00.000Z';`,
-      `CREATE UNIQUE INDEX idx_${t}_syncId ON ${t}(syncId);`,
-      `CREATE TRIGGER ${t}_sync_insert AFTER INSERT ON ${t} WHEN NEW.syncId = '' BEGIN UPDATE ${t} SET syncId = ${id}, syncUpdatedAt = ${now} WHERE id = NEW.id; END;`,
-      `CREATE TRIGGER ${t}_sync_update AFTER UPDATE ON ${t} WHEN NEW.syncUpdatedAt = OLD.syncUpdatedAt BEGIN UPDATE ${t} SET syncUpdatedAt = ${now} WHERE id = NEW.id; END;`,
-      `CREATE TRIGGER ${t}_sync_delete AFTER DELETE ON ${t} BEGIN INSERT OR REPLACE INTO sync_tombstone (tableName, syncId, deletedAt) VALUES ('${t}', OLD.syncId, ${now}); END;`,
-    );
-  }
-  return parts.join('\n');
+  return [
+    `ALTER TABLE ${t} ADD COLUMN syncId TEXT NOT NULL DEFAULT '';`,
+    `ALTER TABLE ${t} ADD COLUMN syncUpdatedAt TEXT NOT NULL DEFAULT '';`,
+    `UPDATE ${t} SET syncId = ${id}, syncUpdatedAt = '1970-01-01T00:00:00.000Z';`,
+    `CREATE UNIQUE INDEX idx_${t}_syncId ON ${t}(syncId);`,
+    `CREATE TRIGGER ${t}_sync_insert AFTER INSERT ON ${t} WHEN NEW.syncId = '' BEGIN UPDATE ${t} SET syncId = ${id}, syncUpdatedAt = ${SYNC_NOW} WHERE id = NEW.id; END;`,
+    `CREATE TRIGGER ${t}_sync_update AFTER UPDATE ON ${t} WHEN NEW.syncUpdatedAt = OLD.syncUpdatedAt BEGIN UPDATE ${t} SET syncUpdatedAt = ${SYNC_NOW} WHERE id = NEW.id; END;`,
+    `CREATE TRIGGER ${t}_sync_delete AFTER DELETE ON ${t} BEGIN INSERT OR REPLACE INTO sync_tombstone (tableName, syncId, deletedAt) VALUES ('${t}', OLD.syncId, ${SYNC_NOW}); END;`,
+  ].join('\n');
 }
 
 export const MIGRATIONS: Migration[] = [
@@ -276,6 +288,43 @@ UPDATE invoice SET balanceDue = '0.00' WHERE status = 'CANCELLED';
 CREATE TABLE material_unit (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE COLLATE NOCASE);
 INSERT INTO material_unit (name) VALUES ('each'), ('meter'), ('pair');
 INSERT OR IGNORE INTO material_unit (name) SELECT DISTINCT TRIM(unitOfMeasure) FROM material WHERE TRIM(unitOfMeasure) <> '' ORDER BY TRIM(unitOfMeasure) COLLATE NOCASE;
+`,
+  },
+  {
+    version: 14,
+    name: 'quote, invoice and product lines leave no deletion records (ticket #407)',
+    // Drops three triggers only: no table, column or row changes. Every save replaces all lines, so these triggers filled sync_tombstone
+    // without limit; sync moves lines together with their quote, invoice or product (#380), so line deletions need no record. Line records
+    // already stored are removed by the app at start (TombstoneRepository), not here.
+    sql: `
+DROP TRIGGER IF EXISTS quote_item_sync_delete;
+DROP TRIGGER IF EXISTS invoice_item_sync_delete;
+DROP TRIGGER IF EXISTS product_material_sync_delete;
+`,
+  },
+  {
+    version: 15,
+    name: 'material units and business settings sync; a changed line marks its quote, invoice or product changed (ticket #383)',
+    // Additive only: two columns and triggers on material_unit (added in 13, after 12 gave the other lists theirs), one column on
+    // seller_settings, and triggers. Sync sends a quote, invoice or product together with its lines, so a line change must move the
+    // parent's change time; before this, a product's materials could change while the product's time stood still. The settings time
+    // moves only when a shared value really changes: the logo is each PC's own file, so changing it must not make this PC's settings
+    // "newest" and overwrite the business details on the other PCs. A later migration that adds a settings column re-creates this trigger.
+    sql: syncSqlFor('material_unit') + `
+ALTER TABLE seller_settings ADD COLUMN syncUpdatedAt TEXT NOT NULL DEFAULT '1970-01-01T00:00:00.000Z';
+CREATE TRIGGER seller_settings_sync_update AFTER UPDATE ON seller_settings WHEN NEW.syncUpdatedAt = OLD.syncUpdatedAt AND (${SHARED_SETTINGS.map(c => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}) BEGIN UPDATE seller_settings SET syncUpdatedAt = ${SYNC_NOW} WHERE id = NEW.id; END;
+${[['quote_item', 'quote', 'quoteId'], ['invoice_item', 'invoice', 'invoiceId'], ['product_material', 'product', 'productId']].map(([line, parent, fk]) => `
+CREATE TRIGGER ${line}_sync_parent_insert AFTER INSERT ON ${line} BEGIN UPDATE ${parent} SET syncUpdatedAt = ${SYNC_NOW} WHERE id = NEW.${fk}; END;
+CREATE TRIGGER ${line}_sync_parent_delete AFTER DELETE ON ${line} BEGIN UPDATE ${parent} SET syncUpdatedAt = ${SYNC_NOW} WHERE id = OLD.${fk}; END;`).join('')}
+`,
+  },
+  {
+    version: 16,
+    name: 'the PCs of a sync group and the letter each puts in its numbers (ticket #385)',
+    // Additive only: one new table, synced like the others, so every PC knows which letters are taken even while a PC is away.
+    // Owner decision on #385: the first PC keeps QT-000124; each PC that joins gets its own letter (QT-B000001).
+    sql: `CREATE TABLE sync_pc (id INTEGER PRIMARY KEY AUTOINCREMENT, letter TEXT NOT NULL UNIQUE, name TEXT NOT NULL DEFAULT '', joinedAt TEXT NOT NULL);
+${syncSqlFor('sync_pc')}
 `,
   },
 ];

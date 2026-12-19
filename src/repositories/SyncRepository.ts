@@ -1,0 +1,309 @@
+import { createHash } from 'node:crypto';
+import type BetterSqlite3 from 'better-sqlite3';
+import { BaseRepository } from './BaseRepository';
+import { isNewer, type Holdings, type Stamp } from '../domain/SyncRules';
+
+/** A table of lines that travel inside their parent record (a quote's lines inside the quote). */
+interface LineTable { table: string; parent: string; refs: Record<string, string> }
+/** One kind of record that sync copies between PCs (#383). `refs` maps a column to the table it points at. */
+export interface SyncKind { name: string; refs: Record<string, string>; lines?: LineTable; uniqueName?: boolean; deletable?: boolean }
+/** A value as it travels: text, a number or nothing. */
+export type SyncValue = string | number | null;
+/** One record as it travels: its syncId, its last-changed time, its values (references as syncIds) and, for a quote, invoice or product, its lines. */
+export interface SyncRecord { id: string; at: string; row: Record<string, SyncValue>; lines?: Record<string, SyncValue>[] }
+/** What applying a batch did: records changed here, records waiting for something they point at, and problems to show. */
+export interface ApplyResult { applied: number; waiting: number; problems: string[] }
+
+/** Every kind, in the order a PC applies them, so what a record points at (a quote's customer) is there first. Business settings are one record. */
+export const SYNC_KINDS: SyncKind[] = [
+  { name: 'seller_settings', refs: {} },
+  { name: 'sync_pc', refs: {} },
+  { name: 'production_unit', refs: {}, uniqueName: true, deletable: true },
+  { name: 'material_unit', refs: {}, uniqueName: true, deletable: true },
+  { name: 'customer', refs: {} },
+  { name: 'material', refs: {} },
+  { name: 'product', refs: {}, lines: { table: 'product_material', parent: 'productId', refs: { materialId: 'material' } } },
+  { name: 'quote', refs: { customerId: 'customer' }, lines: { table: 'quote_item', parent: 'quoteId', refs: { productId: 'product' } } },
+  { name: 'invoice', refs: { sourceQuoteId: 'quote', customerId: 'customer' }, lines: { table: 'invoice_item', parent: 'invoiceId', refs: { productId: 'product' } } },
+];
+/** The business settings are one record with this id on every PC. */
+export const SETTINGS_ID = 'seller_settings';
+/** Columns that stay on each PC: its own row numbers and sync stamps, and the logo, which is a file in that PC's own logos folder. */
+const LOCAL_COLUMNS = new Set(['id', 'syncId', 'syncUpdatedAt', 'logoPath']);
+/** The letters a PC that joins can get, in order (#385): B to Z without I, L and O, which read like 1 and 0 in a number. */
+export const NUMBER_LETTERS = 'BCDEFGHJKMNPQRSTUVWXYZ';
+/** Thrown inside one record's savepoint when it points at something this PC does not have yet; the record is tried again next round. */
+class Waiting extends Error {}
+
+/** All SQL of live sync (#383): what this PC holds, the records to send, and applying what another PC sent (newest edit wins). */
+export class SyncRepository extends BaseRepository {
+  private readonly columnCache = new Map<string, string[]>();
+  private digestCache: { conn: BetterSqlite3.Database; changes: number; value: Record<string, string> } | null = null;
+
+  /**
+   * @param name a kind's name as another PC sent it
+   * @returns that kind, or undefined when it is not one this version syncs
+   */
+  kind(name: unknown): SyncKind | undefined { return SYNC_KINDS.find(k => k.name === name); }
+
+  /**
+   * @param table a table
+   * @returns its column names, read once from SQLite
+   */
+  private columns(table: string): string[] {
+    let c = this.columnCache.get(table);
+    if (!c) { c = (this.db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map(x => x.name); this.columnCache.set(table, c); }
+    return c;
+  }
+
+  /**
+   * @param kind a kind
+   * @returns its records as [syncId, last changed] in this PC's creation order, and its deletions as [syncId, deleted time]
+   */
+  versions(kind: SyncKind): { rows: Stamp[]; tombs: Stamp[] } {
+    if (kind.name === SETTINGS_ID) return { rows: [[SETTINGS_ID, (this.db.prepare('SELECT syncUpdatedAt FROM seller_settings WHERE id = 1').get() as { syncUpdatedAt: string }).syncUpdatedAt]], tombs: [] };
+    const rows = (this.db.prepare(`SELECT syncId, syncUpdatedAt FROM ${kind.name} ORDER BY id`).raw().all() as Stamp[]);
+    const tombs = (this.db.prepare('SELECT syncId, deletedAt FROM sync_tombstone WHERE tableName = ? ORDER BY syncId').raw().all(kind.name) as Stamp[]);
+    return { rows, tombs };
+  }
+
+  /**
+   * @param kind a kind
+   * @returns what this PC holds of it, by syncId
+   */
+  holdings(kind: SyncKind): Holdings {
+    const v = this.versions(kind);
+    return { rows: new Map(v.rows), tombs: new Map(v.tombs) };
+  }
+
+  /**
+   * A fingerprint per kind of everything this PC holds, so two PCs see at once which kinds differ. Re-read only after a change.
+   * @returns kind name to a SHA-256 of its sorted records and deletions
+   */
+  digests(): Record<string, string> {
+    const changes = (this.db.prepare('SELECT total_changes() AS n').get() as { n: number }).n;
+    if (this.digestCache && this.digestCache.conn === this.db && this.digestCache.changes === changes) return this.digestCache.value;
+    const value: Record<string, string> = {};
+    const sorted = (s: Stamp[]) => [...s].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+    for (const k of SYNC_KINDS) {
+      const v = this.versions(k);
+      const h = createHash('sha256');
+      for (const [id, at] of sorted(v.rows)) h.update(`${id} ${at}\n`);
+      h.update('#\n');
+      for (const [id, at] of sorted(v.tombs)) h.update(`${id} ${at}\n`);
+      value[k.name] = h.digest('hex');
+    }
+    this.digestCache = { conn: this.db, changes, value };
+    return value;
+  }
+
+  /**
+   * @returns how many customers, products, materials, quotes and invoices this PC holds
+   */
+  counts(): { customers: number; products: number; materials: number; quotes: number; invoices: number } {
+    return this.db.prepare(`SELECT (SELECT COUNT(*) FROM customer) AS customers, (SELECT COUNT(*) FROM product) AS products,
+      (SELECT COUNT(*) FROM material) AS materials, (SELECT COUNT(*) FROM quote) AS quotes, (SELECT COUNT(*) FROM invoice) AS invoices`).get() as ReturnType<SyncRepository['counts']>;
+  }
+
+  /**
+   * The records to send to another PC, with references as syncIds and lines inside their parent.
+   * @param kind a kind
+   * @param ids the syncIds asked for (unknown ones are left out)
+   * @returns the records, in this PC's creation order
+   */
+  records(kind: SyncKind, ids: string[]): SyncRecord[] {
+    if (kind.name === SETTINGS_ID) {
+      const row = this.db.prepare('SELECT * FROM seller_settings WHERE id = 1').get() as Record<string, unknown>;
+      return ids.includes(SETTINGS_ID) ? [{ id: SETTINGS_ID, at: String(row.syncUpdatedAt), row: this.exportRow(kind.name, {}, row) }] : [];
+    }
+    const pick = this.db.prepare(`SELECT * FROM ${kind.name} WHERE syncId = ?`);
+    const found = ids.map(id => pick.get(id) as Record<string, unknown> | undefined).filter((r): r is Record<string, unknown> => !!r).sort((a, b) => Number(a.id) - Number(b.id));
+    return found.map(r => {
+      const rec: SyncRecord = { id: String(r.syncId), at: String(r.syncUpdatedAt), row: this.exportRow(kind.name, kind.refs, r) };
+      const l = kind.lines;
+      if (l) rec.lines = (this.db.prepare(`SELECT * FROM ${l.table} WHERE ${l.parent} = ? ORDER BY id`).all(r.id) as Record<string, unknown>[]).map(x => this.exportRow(l.table, l.refs, x, l.parent));
+      return rec;
+    });
+  }
+
+  /**
+   * One row as it travels: local columns left out, references turned into the syncId of what they point at.
+   * @param table the row's table
+   * @param refs its reference columns
+   * @param raw the row as stored
+   * @param parent the parent column of a line, which is left out (the line travels inside its parent)
+   * @returns the values to send
+   */
+  private exportRow(table: string, refs: Record<string, string>, raw: Record<string, unknown>, parent?: string): Record<string, SyncValue> {
+    const out: Record<string, SyncValue> = {};
+    for (const c of this.columns(table)) {
+      if (LOCAL_COLUMNS.has(c) || c === parent) continue;
+      const v = raw[c] as SyncValue;
+      out[c] = c in refs && v !== null ? (this.db.prepare(`SELECT syncId FROM ${refs[c]} WHERE id = ?`).get(v) as { syncId: string }).syncId : v;
+    }
+    return out;
+  }
+
+  /**
+   * Turns travelling values back into this PC's columns. Only this PC's own column names are ever used in SQL.
+   * @param table the target table
+   * @param refs its reference columns
+   * @param src the values another PC sent
+   * @param parent the parent column of a line, filled in by the caller
+   * @returns the columns and values to write
+   * @throws Waiting when a reference points at a record this PC does not have yet; Error when a value is missing or of the wrong type
+   */
+  private importRow(table: string, refs: Record<string, string>, src: unknown, parent?: string): { cols: string[]; vals: SyncValue[] } {
+    if (typeof src !== 'object' || src === null || Array.isArray(src)) throw new Error('bad record');
+    const cols = this.columns(table).filter(c => !LOCAL_COLUMNS.has(c) && c !== parent);
+    const vals = cols.map(c => {
+      const v = (src as Record<string, unknown>)[c];
+      if (!(v === null || typeof v === 'string' || typeof v === 'number')) throw new Error('bad record');
+      if (!(c in refs) || v === null) return v;
+      const hit = this.db.prepare(`SELECT id FROM ${refs[c]} WHERE syncId = ?`).get(v) as { id: number } | undefined;
+      if (!hit) throw new Waiting();
+      return hit.id;
+    });
+    return { cols, vals };
+  }
+
+  /**
+   * Applies records another PC sent, each in its own savepoint inside one transaction: newest edit wins, a later deletion here wins,
+   * and a record that points at something not here yet waits for the next round.
+   * @param kind their kind
+   * @param records what the other PC sent
+   * @returns what was applied, what waits, and problems in plain words (numbers only, never names)
+   */
+  apply(kind: SyncKind, records: unknown[]): ApplyResult {
+    const res: ApplyResult = { applied: 0, waiting: 0, problems: [] };
+    this.database.transaction(() => {
+      for (const r of records) {
+        try { if (this.database.transaction(() => this.applyOne(kind, r))) res.applied++; }
+        catch (e) {
+          if (e instanceof Waiting) res.waiting++;
+          else res.problems.push(problemText(kind, r, e));
+        }
+      }
+    });
+    return res;
+  }
+
+  /**
+   * Applies one record (see apply).
+   * @param kind its kind
+   * @param r the record as sent
+   * @returns true when this PC's data changed
+   */
+  private applyOne(kind: SyncKind, r: unknown): boolean {
+    const rec = r as SyncRecord;
+    if (typeof rec !== 'object' || rec === null || typeof rec.id !== 'string' || rec.id.length > 64 || typeof rec.at !== 'string' || rec.at.length > 40) throw new Error('bad record');
+    if (kind.name === SETTINGS_ID) {
+      if (!isNewer(this.versions(kind).rows[0][1], rec.at)) return false;
+      const { cols, vals } = this.importRow(kind.name, {}, rec.row);
+      this.db.prepare(`UPDATE seller_settings SET ${cols.map(c => `${c} = ?`).join(', ')}, syncUpdatedAt = ? WHERE id = 1`).run(...vals, rec.at);
+      return true;
+    }
+    const t = kind.name;
+    const tomb = this.db.prepare('SELECT deletedAt FROM sync_tombstone WHERE tableName = ? AND syncId = ?').get(t, rec.id) as { deletedAt: string } | undefined;
+    const local = this.db.prepare(`SELECT id, syncUpdatedAt FROM ${t} WHERE syncId = ?`).get(rec.id) as { id: number; syncUpdatedAt: string } | undefined;
+    if (!isNewer(tomb?.deletedAt, rec.at) || !isNewer(local?.syncUpdatedAt, rec.at)) return false;
+    const { cols, vals } = this.importRow(t, kind.refs, rec.row);
+    if (kind.uniqueName) {
+      // Two PCs added the same unit name: every PC keeps the one with the smaller syncId, so all end up with the same list.
+      const clash = this.db.prepare(`SELECT id, syncId FROM ${t} WHERE name = ? AND syncId <> ?`).get(vals[cols.indexOf('name')], rec.id) as { id: number; syncId: string } | undefined;
+      if (clash && rec.id > clash.syncId) return false;
+      if (clash) this.db.prepare(`DELETE FROM ${t} WHERE id = ?`).run(clash.id);
+    }
+    let id: number;
+    if (local) { this.db.prepare(`UPDATE ${t} SET ${cols.map(c => `${c} = ?`).join(', ')}, syncUpdatedAt = ? WHERE id = ?`).run(...vals, rec.at, local.id); id = local.id; }
+    else id = Number(this.db.prepare(`INSERT INTO ${t} (${cols.join(', ')}, syncId, syncUpdatedAt) VALUES (${cols.map(() => '?').join(', ')}, ?, ?)`).run(...vals, rec.id, rec.at).lastInsertRowid);
+    const l = kind.lines;
+    if (l) {
+      if (!Array.isArray(rec.lines)) throw new Error('bad record');
+      this.db.prepare(`DELETE FROM ${l.table} WHERE ${l.parent} = ?`).run(id);
+      for (const line of rec.lines) {
+        const v = this.importRow(l.table, l.refs, line, l.parent);
+        this.db.prepare(`INSERT INTO ${l.table} (${l.parent}, ${v.cols.join(', ')}) VALUES (?, ${v.cols.map(() => '?').join(', ')})`).run(id, ...v.vals);
+      }
+      // The line triggers moved the time to now: put the sender's time back. Only when it moved: setting the same time would fire the
+      // update trigger, which then stamps "now" (it treats an unchanged time as an edit by the app).
+      this.db.prepare(`UPDATE ${t} SET syncUpdatedAt = ? WHERE id = ? AND syncUpdatedAt <> ?`).run(rec.at, id, rec.at);
+    }
+    return true;
+  }
+
+  /**
+   * Applies deletions another PC made, keeping their original time. Only kinds the app itself can delete (the unit lists) accept them.
+   * @param kind their kind
+   * @param deletions [syncId, deleted time] pairs already checked by deletionsToApply
+   * @returns how many records were removed here
+   */
+  applyDeletions(kind: SyncKind, deletions: Stamp[]): number {
+    if (!kind.deletable) return 0;
+    let removed = 0;
+    this.database.transaction(() => {
+      for (const [id, at] of deletions) {
+        if (typeof id !== 'string' || typeof at !== 'string' || id.length > 64 || at.length > 40) continue;
+        removed += this.db.prepare(`DELETE FROM ${kind.name} WHERE syncId = ?`).run(id).changes;
+        this.db.prepare('INSERT OR REPLACE INTO sync_tombstone (tableName, syncId, deletedAt) VALUES (?, ?, ?)').run(kind.name, id, at);
+      }
+    });
+    return removed;
+  }
+
+  /**
+   * Empties every synced table before this PC takes a group's data (owner decision on #380: back up, then replace). The business settings
+   * keep their values but lose their time, so the group's settings replace them. The number counters start again: the PC gets a new letter.
+   */
+  clearForJoin(): void {
+    this.database.transaction(() => {
+      for (const t of ['invoice_item', 'invoice', 'quote_item', 'quote', 'product_material', 'product', 'material', 'customer', 'production_unit', 'material_unit', 'sync_pc', 'sync_tombstone']) this.db.prepare(`DELETE FROM ${t}`).run();
+      this.db.prepare("UPDATE seller_settings SET syncUpdatedAt = '' WHERE id = 1").run();
+      this.db.prepare('UPDATE sequence SET value = 0').run();
+    });
+  }
+
+  /**
+   * Lists this PC in the group (the PC that starts a group). A letter another PC already holds is left as it is.
+   * @param pcId this PC's id
+   * @param letter its number letter ('' for none)
+   * @param name its name, shown on the other PCs
+   */
+  register(pcId: string, letter: string, name: string): void {
+    this.db.prepare("INSERT OR IGNORE INTO sync_pc (syncId, letter, name, joinedAt) VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))").run(pcId, letter, name.slice(0, 64));
+  }
+
+  /**
+   * Gives a PC that joins through this PC its number letter (#385): the first letter no PC of the group holds and no number in the data
+   * uses, so a letter is never reused, even for a PC that is away. Asking again for the same PC gives the same letter.
+   * @param pcId the joining PC's id
+   * @param name its name
+   * @returns the letter, or null when all letters are taken
+   */
+  letterFor(pcId: string, name: string): string | null {
+    return this.database.transaction(() => {
+      const known = this.db.prepare('SELECT letter FROM sync_pc WHERE syncId = ?').get(pcId) as { letter: string } | undefined;
+      if (known) return known.letter;
+      const used = new Set((this.db.prepare(`SELECT letter FROM sync_pc UNION SELECT substr(quoteNumber, 4, 1) FROM quote WHERE quoteNumber GLOB 'QT-[A-Z][0-9]*'
+        UNION SELECT substr(invoiceNumber, 5, 1) FROM invoice WHERE invoiceNumber GLOB 'INV-[A-Z][0-9]*'`).raw().all() as [string][]).map(r => r[0]));
+      const letter = [...NUMBER_LETTERS].find(l => !used.has(l));
+      if (!letter) return null;
+      this.register(pcId, letter, name);
+      return letter;
+    });
+  }
+}
+
+/**
+ * A problem in plain words for the Sync screen: the document number when there is one, never a customer's name.
+ * @param kind the record's kind
+ * @param r the record as sent
+ * @param e what went wrong
+ * @returns the message
+ */
+function problemText(kind: SyncKind, r: unknown, e: unknown): string {
+  const row = (r as Partial<SyncRecord> | null)?.row ?? {};
+  const what = kind.name === 'quote' ? `Quote ${String(row.quoteNumber ?? '')}` : kind.name === 'invoice' ? `Invoice ${String(row.invoiceNumber ?? '')}`
+    : kind.name === 'sync_pc' ? `The PC with letter ${String(row.letter ?? '')}` : `A ${kind.name.replace('_', ' ')}`;
+  return /UNIQUE/.test(String((e as Error)?.message)) ? `${what} was not copied: this PC already has a different one with the same number or name.` : `${what} could not be copied.`;
+}

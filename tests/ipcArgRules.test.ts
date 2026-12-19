@@ -70,6 +70,8 @@ describe('R3 the calls the screens really make', () => {
     ['SettingsService', 'load', []], ['SettingsService', 'update', [{ businessName: 'X' }]], ['DashboardService', 'load', []], ['FinanceService', 'sales', ['2026-03-01', '2026-03-31']],
     ['UpdateService', 'status', []], ['UpdateService', 'checkNow', []], ['UpdateService', 'setEnabled', [true]],
     ['WhatsNewService', 'pending', []], ['WhatsNewService', 'acknowledge', []],
+    ['SyncService', 'status', []], ['SyncService', 'startGroup', []], ['SyncService', 'join', ['k7qm 3xrd 9pwa', false]], ['SyncService', 'join', ['K7QM-3XRD-9PWA', true]],   // #384
+    ['SyncService', 'setOn', [true]], ['SyncService', 'leave', []], ['SyncService', 'syncNow', []],
     ['DiagnosticsService', 'recent', [{ level: 'ERROR', search: 'x', limit: 200 }]], ['DiagnosticsService', 'recent', []], ['DiagnosticsService', 'summary', []], ['DiagnosticsService', 'storage', []], ['DiagnosticsService', 'clear', []],
     ['DiagnosticsService', 'recordEvent', [{ type: 'nav', name: 'quotes' }]],
   ];

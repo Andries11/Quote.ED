@@ -6,9 +6,10 @@
   "tests/databaseIdentityLegacy.test.ts",
   "tests/databaseIndexes.test.ts",
   "tests/databaseValueRules.test.ts",
+  "tests/lineTombstones.test.ts",
   "tests/logPrivacy.test.ts",
-  "tests/materialUnits.test.ts",
   "tests/logoLocation.test.ts",
+  "tests/materialUnits.test.ts",
   "tests/migrationBusinessDetails.test.ts",
   "tests/migrationCancelledBalance.test.ts",
   "tests/migrationCustomerAddress.test.ts",
@@ -18,10 +19,13 @@
   "tests/migrationPolicy.test.ts",
   "tests/migrationStartedAt.test.ts",
   "tests/migrationSyncIds.test.ts",
+  "tests/migrationSyncParts.test.ts",
+  "tests/migrationSyncPcs.test.ts",
   "tests/newerDatabase.test.ts",
   "tests/persistence.test.ts",
   "tests/productionUnits.test.ts",
   "tests/productionUnitsLegacy.test.ts",
   "tests/restoreSafety.test.ts",
-  "tests/restoreSafetyCopy.test.ts"
+  "tests/restoreSafetyCopy.test.ts",
+  "tests/syncJoin.test.ts"
 ]

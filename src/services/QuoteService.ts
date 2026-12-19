@@ -65,7 +65,7 @@ export class QuoteService {
     const body = this.prepare(input, s.currencyCode, s.defaultNotes, s.defaultTerms, input.expiryDate === undefined ? this.defaultExpiry(input.quoteDate, s.defaultExpiryDays) : undefined, true);
     this.leaveDefaultsUnfrozen(body.header, s);
     const id = this.database.transaction(() => {
-      const number = `QT-${String(this.sequences.next('quote')).padStart(6, '0')}`;
+      const number = this.sequences.nextNumber('quote');
       return this.quotes.insert({ ...body.header, quoteNumber: number, status: 'DRAFT' }, body.items);
     });
     return this.get(id);

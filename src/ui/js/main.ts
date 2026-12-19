@@ -3,6 +3,7 @@ import { Services } from './core/Services.js';
 import { Notifier } from './core/Notifier.js';
 import { Tracker } from './core/Tracker.js';
 import { Router } from './core/Router.js';
+import { SyncWatch } from './core/SyncWatch.js';
 import { h } from './core/dom.js';
 import { ThemeButton } from './core/ThemeButton.js';
 import { ThemeStore } from './core/ThemeChoice.js';
@@ -52,6 +53,7 @@ class App {
       .add('/help', 'help', c => new HelpView(c));
     this.buildNav();
     router.start();
+    new SyncWatch(ctx, () => router.refresh()).start();   // redraws lists when another PC's changes arrive (#384)
     // The "what's new" window (first start after an update) goes first; the promised-date window waits for a start without one, so two windows never stack (#248).
     void new WhatsNewPrompt(ctx).show().then(shown => { if (!shown) return new PromisePrompt(ctx).show(); });
   }
