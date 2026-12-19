@@ -35,6 +35,8 @@ export const ARG_RULES: Readonly<Record<string, readonly Kind[]>> = {
   'FinanceService.sales': ['optText', 'optText'],
   'UpdateService.status': [], 'UpdateService.checkNow': [], 'UpdateService.setEnabled': ['any'],      // setEnabled validates its own boolean ("Invalid setting.")
   'WhatsNewService.pending': [], 'WhatsNewService.acknowledge': [],
+  'SyncService.status': [], 'SyncService.startGroup': [], 'SyncService.join': ['text', 'optFlag'], 'SyncService.setOn': ['any'],   // setOn takes only true as "on"
+  'SyncService.leave': [], 'SyncService.syncNow': [],
   'DiagnosticsService.recordEvent': ['any'], 'DiagnosticsService.recent': ['optObject'], 'DiagnosticsService.summary': [], 'DiagnosticsService.clear': [], 'DiagnosticsService.storage': [],
 };
 

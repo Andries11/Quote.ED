@@ -85,6 +85,12 @@ export const FIGURES = [
   { id: 'production-units', route: '/settings', covers: [], size: [1200, 3200], region: 'auto', marks: [
     { sel: '.panel.units h2' }, { sel: '#unit-list' }, { sel: '#unit-list button:has-text("Rename")', nth: 0 }, { sel: '#unit-list button:has-text("Remove")', nth: 0 }, { sel: '#unit-new' }, { sel: '#unit-add' },
   ] },
+  { id: 'sync-start', route: '/settings', covers: [], size: [1200, 3200], region: 'auto', marks: [
+    { sel: '.panel.sync h2' }, { sel: '#sync-start' }, { sel: '#sync-code' }, { sel: '#sync-join' },
+  ] },
+  { id: 'sync-group', route: '/settings', setup: 'syncStarted', covers: [], size: [1200, 3200], region: 'auto', marks: [
+    { sel: '#sync-toggle' }, { sel: '#sync-code-shown' }, { sel: '#sync-show-code' }, { sel: '#sync-letter' }, { sel: '#sync-help' }, { sel: '#sync-now' }, { sel: '#sync-leave' },
+  ] },
   { id: 'diagnostics', route: '/settings', covers: [], size: [1200, 3200], region: 'auto', marks: [
     { sel: '.panel.diagnostics h2' }, { sel: '#diag-info' }, { sel: '#diag-export' }, { sel: 'button:has-text("Open log folder")' }, { sel: 'button:has-text("Clear log")' }, { sel: '#diag-level' }, { sel: '#diag-table' },
   ] },

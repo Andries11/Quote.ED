@@ -52,7 +52,7 @@ export class InvoiceService {
       const invoiceDate = this.clock.today();
       const terms = seller.defaultPaymentTerms || 'Due on receipt';
       const newId = this.invoices.insert({
-        invoiceNumber: `INV-${String(this.sequences.next('invoice')).padStart(6, '0')}`,
+        invoiceNumber: this.sequences.nextNumber('invoice'),
         sourceQuoteId: q.id, customerId: q.customerId, invoiceDate, dueDate: this.dueDate(invoiceDate, terms),
         status: 'DRAFT', paymentTerms: terms, subject: q.subject,
         discountType: q.discountType, discountValue: q.discountValue, discountAmount: q.discountAmount, subtotal: q.subtotal,

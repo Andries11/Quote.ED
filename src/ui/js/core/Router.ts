@@ -20,13 +20,15 @@ export class Router {
   }
   go(path: string): void { location.hash = '#' + path; }
   start(): void { window.addEventListener('hashchange', () => void this.resolve()); void this.resolve(); }
+  /** Redraws the current screen with fresh data (after another PC's changes arrived, #384); not recorded as a navigation. */
+  refresh(): void { void this.resolve(false); }
 
   /**
    * Each view renders into its own detached container that replaces the screen only if it is still the
    * latest navigation. A view that finishes late (or re-renders itself after navigating away) therefore
    * writes into a container nobody sees, instead of stacking on top of the new screen.
    */
-  private async resolve(): Promise<void> {
+  private async resolve(track = true): Promise<void> {
     const path = location.hash.replace(/^#/, '') || '/dashboard';
     for (const r of this.routes) {
       const m = r.pattern.exec(path);
@@ -41,6 +43,7 @@ export class Router {
       this.outlet.replaceChildren(container);
       this.current = view;
       this.onNavigate(r.nav);
+      if (!track) return;                // a redraw keeps the place on the screen and writes nothing to the log
       Tracker.send('nav', r.nav);
       document.title = `${view.title} · Quote.ED`;
       this.outlet.scrollTop = 0;

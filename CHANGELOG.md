@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.7.0 - 2026-12-19
+
+- Bump electron from 45.6.2 to 45.7.0 (#426)
+- Bump playwright-core from 1.65.2 to 1.66.0 (#425)
+- Bump @types/node from 26.6.11 to 26.6.12 (#424)
+- Bump softprops/action-gh-release from 3.0.5 to 3.0.6 (#423)
+- Regenerate user guide PDFs after sync review fixes (#438)
+- Sync screen: Join/Start cannot run twice, "could not answer" told apart, waiting records shown (#420) (#436)
+- Sync listener limits: 64 KB questions, 5 s question deadline, ignore resent announcements (#419) (#429)
+- Customer edit no longer undoes payments made on another PC (migration 17) (#435)
+- Sync: only the PC where sync was started hands out number letters (#434)
+- Restoring a backup on a PC in a sync group switches sync off there, with a notice and a warning before switching on (#415) (#432)
+- Sync: warn when two PCs' clocks differ by more than 5 minutes; refuse times in another format (#431)
+- Sync: hide the group code until Show code is pressed (#430)
+- A quote or invoice issued on another PC prints this PC's own logo (#418) (#427)
+- Sync part 3: Settings > Sync screen, guide pages and e2e (#411)
+- Sync part 4: a letter per PC in quote and invoice numbers (migration 16) (#410)
+- Sync part 2: encrypted LAN sync engine and transport (migration 15) (#409)
+- Stop line deletions filling sync_tombstone (migration 14) (#408)
+- Sync dev with master after v0.6.2 (#406)
+- Add LAN-only sync exception to CLAUDE.md network rule (#388)
+
 ## v0.6.2 - 2026-12-18
 
 **What's new for you**

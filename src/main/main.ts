@@ -2,7 +2,8 @@ import { app, BrowserWindow, dialog, ipcMain, Menu } from 'electron';
 import { moveLegacyDocumentsFolder } from './documentsFolder';
 import { basename, dirname, join } from 'node:path';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { autoUpdater } from 'electron-updater'; // the ONLY place the app touches the network (optional update check, issue #31)
+import { hostname } from 'node:os';
+import { autoUpdater } from 'electron-updater'; // the ONLY place the app touches the internet (optional update check, issue #31); LAN sync between paired PCs: src/infra/LanLink.ts, LanDiscovery.ts (#383)
 import { Database } from '../infra/Database';
 import { Logger } from '../infra/Logger';
 import { RunMarker } from '../infra/RunMarker';
@@ -63,7 +64,7 @@ class Application {
     this.logger.info('app started', { packaged: app.isPackaged, electron: process.versions.electron, node: process.versions.node, platform: process.platform,
       dataFolder: basename(dirname(data)), ...(this.dataChoice ? { dataSet: this.dataChoice.use, dataReason: this.dataChoice.reason } : {}) });
     this.previews.clear();
-    app.on('before-quit', () => { this.logger.info('app quit'); this.logger.flush(); this.marker.end(); this.previews.clear(); });
+    app.on('before-quit', () => { void this.container?.syncService?.stop(); this.logger.info('app quit'); this.logger.flush(); this.marker.end(); this.previews.clear(); });
     process.on('uncaughtException', e => this.logger.error('uncaught exception', e));
     process.on('unhandledRejection', e => this.logger.error('unhandled rejection', e));
 
@@ -80,8 +81,10 @@ class Application {
       readChangelog: () => { try { return readFileSync(join(app.getAppPath(), 'CHANGELOG.md'), 'utf8'); } catch { return null; } },
       isExistingInstall: existingInstall,
       backupsDir: dirs.backups,
+      sync: { file: join(data, 'sync.json'), pcName: hostname() },
     });
     sweepAtStart(this.container.backupService, preferences);   // backup check copies hold customer data: removed at start (#263); old temp folders only until gone once (#303)
+    this.container.repositories.tombstones.removeLineTombstones();   // line deletion records v0.6.2 stored on every save are removed at start (#407)
     this.router = new IpcRouter(this.container.ipcServices, IPC_ALLOWLIST, this.logger);
     this.files = new FileActions(dirs, this.container.settingsService, this.container.backupService, this.container.diagnosticsService, this.previews,
       new GuideFiles(app.isPackaged ? join(process.resourcesPath, 'user-guide') : join(app.getAppPath(), 'docs', 'user-guide')));
@@ -90,6 +93,7 @@ class Application {
     this.createWindow();
     if (crashed) { const m = previousRunCrashedMessage(); void dialog.showMessageBox({ type: 'info', buttons: ['OK'], title: m.title, message: m.message, detail: m.detail }).catch(() => undefined); }   // #99: never blocks start-up
     this.container.updateService?.start();                       // checks once if enabled; never blocks startup and never throws
+    void this.container.syncService?.start();                    // only when this PC is in a sync group with sync on (#383); never throws
   }
 
   /**

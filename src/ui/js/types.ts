@@ -28,6 +28,17 @@ export interface Invoice {
 export interface Totals { subtotal: string; discountAmount: string; finalTotal: string; lineTotals: string[] }
 export interface Dashboard { quoteCounts: Record<string, number>; invoiceCounts: Record<string, number>; recentQuotes: Quote[]; recentInvoices: Invoice[] }
 export interface UpdateStatus { state: string; enabled: boolean; currentVersion: string; availableVersion: string | null; progressPercent: number | null; message: string }
+/** What the Sync section shows (#384). `received` counts records copied in from other PCs since the app started. */
+export interface SyncStatus {
+  setUp: boolean; on: boolean; code: string | null; pcName: string; letter: string; received: number; problems: string[]; error: string | null;
+  peers: { name: string; online: boolean; lastSync: string | null; problem: string | null }[];
+  restored: boolean;   // a restored backup switched sync off here (#415)
+}
+/** What Join found; `confirm` asks first because this PC's own data would be backed up and replaced; `starter-away`: the PC where sync was started was not heard (#416). */
+export type SyncJoinAnswer =
+  | { outcome: 'bad-code' } | { outcome: 'not-found' } | { outcome: 'starter-away' } | { outcome: 'other-version'; peer: string; app: string }
+  | { outcome: 'confirm'; peer: string; here: Record<string, number>; there: Record<string, number> }
+  | { outcome: 'joined'; backup: string | null };
 export interface ChangelogEntry { version: string; date: string; changes: string[] }
 export interface WhatsNew { fromVersion: string | null; toVersion: string; entries: ChangelogEntry[] }
 
