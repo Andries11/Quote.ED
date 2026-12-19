@@ -27,6 +27,8 @@ export class SyncPanel {
   private readonly body = h('div', {});
   private readonly message = h('div', { class: 'muted', id: 'sync-message', role: 'status' });
   private readonly codeInput = h('input', { id: 'sync-code', placeholder: 'XXXX-XXXX-XXXX', 'aria-label': 'Sync code from the other PC', maxlength: '20', autocomplete: 'off' }) as HTMLInputElement;
+  private readonly startButton = h('button', { class: 'btn', type: 'button', id: 'sync-start', onclick: () => void this.running(() => this.start()) }, 'Start syncing on this PC');
+  private readonly joinButton = h('button', { class: 'btn', type: 'button', id: 'sync-join', onclick: () => void this.running(() => this.join(false)) }, 'Join');
   private readonly root: HTMLElement;
   private shown = '';
   private busy = false;
@@ -73,8 +75,8 @@ export class SyncPanel {
    */
   private setup(): HTMLElement[] {
     return [
-      h('p', {}, h('strong', {}, 'On the PC that has your data: '), h('button', { class: 'btn', type: 'button', id: 'sync-start', onclick: () => void this.start() }, 'Start syncing on this PC')),
-      h('p', { class: 'logo-row' }, h('strong', {}, 'On each other PC:'), ' type the code shown on the first PC ', this.codeInput, h('button', { class: 'btn', type: 'button', id: 'sync-join', onclick: () => void this.join(false) }, 'Join')),
+      h('p', {}, h('strong', {}, 'On the PC that has your data: '), this.startButton),
+      h('p', { class: 'logo-row' }, h('strong', {}, 'On each other PC:'), ' type the code shown on the first PC ', this.codeInput, this.joinButton),
     ];
   }
 
@@ -100,6 +102,16 @@ export class SyncPanel {
         h('button', { class: 'btn', type: 'button', id: 'sync-now', disabled: !s.on, onclick: () => void this.act(() => this.ctx.services.sync.syncNow(), 'Synced.') }, 'Sync now'),
         h('button', { class: 'btn', type: 'button', id: 'sync-leave', onclick: () => void this.leave() }, 'Leave the sync group')),
     ];
+  }
+
+  /**
+   * Runs Start or Join with both their buttons off, so neither can run twice at once (#420).
+   * @param fn Start or Join
+   * @returns when it has finished
+   */
+  private async running(fn: () => Promise<void>): Promise<void> {
+    this.startButton.disabled = this.joinButton.disabled = true;
+    try { await fn(); } finally { this.startButton.disabled = this.joinButton.disabled = false; }
   }
 
   /**

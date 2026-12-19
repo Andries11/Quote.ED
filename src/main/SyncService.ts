@@ -9,7 +9,7 @@ import { LanLink } from '../infra/LanLink';
 import { isLanPeer, lanInterfaces } from '../infra/lanAddresses';
 import { keyFromCode, newPairingCode, normaliseCode } from '../infra/SyncCrypto';
 import type { SyncRepository } from '../repositories/SyncRepository';
-import { SyncExchange, SyncVersionError } from '../services/SyncExchange';
+import { SyncAnswerError, SyncExchange, SyncVersionError } from '../services/SyncExchange';
 import { backupFileName } from './backupName';
 import type { SyncSettings } from './SyncSettings';
 
@@ -47,9 +47,10 @@ const ONLINE_MS = 20_000;    // another PC not heard for this long shows as not 
 const FIND_MS = 12_000;      // how long Join looks for a PC of the group (the group announces every 5 s)
 const MAX_PEERS = 25;        // the list of other PCs never grows beyond this
 const REACH_PROBLEM = 'Could not reach this PC. Check that Quote.ED is open on it and that Windows Firewall allows Quote.ED on private networks.';
+const ANSWER_PROBLEM = 'The other PC could not answer. Restart Quote.ED on it, and if it keeps happening, save the diagnostics file there.';
 
 /** Another PC of the group, as last heard. */
-interface Peer { pc: string; name: string; address: string; port: number; schema: number; app: string; seenAt: number; pulledAt: number; lastSync: string | null; problem: string | null }
+interface Peer { pc: string; name: string; address: string; port: number; schema: number; app: string; seenAt: number; pulledAt: number; lastSync: string | null; problem: string | null; waits?: number }
 /** Counts of what a PC holds. */
 export interface Counts { customers: number; products: number; materials: number; quotes: number; invoices: number }
 /** What the Sync screen shows. `received` counts records copied in from other PCs since the app started, so screens know to refresh. */
@@ -90,6 +91,7 @@ export class SyncService {
   private received = 0;
   private problems: string[] = [];
   private error: string | null = null;
+  private settingUp = false;   // true while Start or Join runs (#420)
 
   /** @param d what the service works with */
   constructor(private readonly d: SyncDeps) {
@@ -128,7 +130,13 @@ export class SyncService {
    * Starts a new sync group on this PC (the one that has the shop's data) and shows its pairing code.
    * @returns the status, with the new code
    */
-  async startGroup(): Promise<SyncStatus> {
+  startGroup(): Promise<SyncStatus> { return this.alone(() => this.startHere()); }
+
+  /**
+   * Start itself, while no other Start or Join runs.
+   * @returns the status, with the new code
+   */
+  private async startHere(): Promise<SyncStatus> {
     if (this.d.settings.get()) throw new ValidationError('This PC is already in a sync group.');
     const pcId = randomBytes(8).toString('hex'), letter = this.letter();
     this.d.repo.register(pcId, letter, this.d.pcName);
@@ -145,7 +153,15 @@ export class SyncService {
    * @param replace true once the person agreed that this PC's own data is backed up and replaced
    * @returns what happened, or the question to ask first
    */
-  async join(code: string, replace: boolean): Promise<JoinAnswer> {
+  join(code: string, replace: boolean): Promise<JoinAnswer> { return this.alone(() => this.joinHere(code, replace)); }
+
+  /**
+   * Join itself, while no other Start or Join runs.
+   * @param code the pairing code typed
+   * @param replace true once the person agreed to back up and replace this PC's data
+   * @returns what happened, or the question to ask first
+   */
+  private async joinHere(code: string, replace: boolean): Promise<JoinAnswer> {
     if (this.d.settings.get()) throw new ValidationError('This PC is already in a sync group. Leave it first.');
     const c = normaliseCode(code);
     if (!c) return { outcome: 'bad-code' };
@@ -172,6 +188,17 @@ export class SyncService {
     this.log('joined a sync group', { replacedData: hasData });
     await this.activate();
     return { outcome: 'joined', backup };
+  }
+
+  /**
+   * Runs Start or Join, refused while another Start or Join runs on this PC, so a second click cannot hand out a second letter (#420).
+   * @param fn the Start or Join itself
+   * @returns what it returns
+   */
+  private async alone<T>(fn: () => Promise<T>): Promise<T> {
+    if (this.settingUp) throw new ValidationError('Sync is already starting or joining on this PC. Wait until it has finished.');
+    this.settingUp = true;
+    try { return await fn(); } finally { this.settingUp = false; }
   }
 
   /**
@@ -316,12 +343,13 @@ export class SyncService {
     try {
       const r = await this.exchange.pullFrom(q => a.link.ask(p.address, p.port, q));
       p.lastSync = new Date(this.now()).toISOString();
-      p.problem = null;
+      p.waits = r.waiting > 0 ? (p.waits ?? 0) + 1 : 0;   // records waiting 3 pulls in a row are shown (#420)
+      p.problem = p.waits >= 3 ? `${r.waiting} record${r.waiting === 1 ? ' is' : 's are'} waiting for other records that have not arrived yet.` : null;
       this.received += r.applied;
       for (const m of r.problems) if (!this.problems.includes(m)) { this.problems = [...this.problems, m].slice(-20); this.logOnce(m, 'sync could not copy a record', { problem: m }); }
     } catch (e) {
       const version = e instanceof SyncVersionError;
-      p.problem = version ? `This PC runs Quote.ED ${(e as SyncVersionError).theirs}. Update every PC to the same version to sync.` : REACH_PROBLEM;
+      p.problem = version ? `This PC runs Quote.ED ${(e as SyncVersionError).theirs}. Update every PC to the same version to sync.` : e instanceof SyncAnswerError ? ANSWER_PROBLEM : REACH_PROBLEM;
       this.logOnce(`${p.pc}:${version}`, 'sync could not pull from another PC', { reason: (e as Error).message });
     }
   }

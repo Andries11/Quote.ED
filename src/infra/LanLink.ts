@@ -57,7 +57,7 @@ export class LanLink {
       const q = unseal(this.o.key, data);
       if (q === undefined) { sock.destroy(); return; }
       let a: object;
-      try { a = this.o.answer(q); } catch { a = { error: 'failed' }; }
+      try { a = this.o.answer(q); } catch { a = { c: (q as { c?: unknown } | null)?.c, error: 'failed' }; }   // the tag tells "could not answer" from "not reached" (#420)
       writeMessage(sock, seal(this.o.key, a));
       sock.end();
     }, () => sock.destroy());

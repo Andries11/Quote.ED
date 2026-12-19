@@ -14,6 +14,9 @@ export class SyncVersionError extends Error {
   constructor(readonly theirs: string) { super('different app version'); }
 }
 
+/** Thrown when the other PC got the question but could not answer it (#420): it was reached, so the problem is on that PC. */
+export class SyncAnswerError extends Error {}
+
 /**
  * The questions PCs in a sync group ask each other (#383), without any network: `answer` is the side that is asked, `pullFrom` the side
  * that asks. Every question carries a fresh random tag that the answer must repeat, so an old answer cannot be played back.
@@ -62,7 +65,7 @@ export class SyncExchange {
     const r = (typeof a === 'object' && a !== null ? a : {}) as Record<string, unknown>;
     if (r.c !== c) throw new Error('The other PC gave an answer that does not match the question.');
     if (r.error === 'version') throw new SyncVersionError(String(r.app ?? 'another version'));
-    if (r.error) throw new Error('The other PC could not answer.');
+    if (r.error) throw new SyncAnswerError('The other PC could not answer.');
     return r;
   }
 
