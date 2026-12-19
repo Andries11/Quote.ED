@@ -59,6 +59,11 @@ const setups = {
     await win.selectOption('#qb-customer', { label: 'Johan Botha' });
     await win.waitForSelector('.modal button:has-text("Carry on with")');
   },
+  // A sync group started on this PC (#384): its code, its numbers and the "no other PC found" help. The group is left again after the picture.
+  async syncStarted(win) {
+    await win.click('#sync-start'); await win.click('.modal button:has-text("Start syncing")');
+    await win.waitForSelector('#sync-code-shown'); await win.waitForSelector('#sync-help');
+  },
   async paymentDialog(win) { await win.click('button:has-text("Record payment")'); await win.waitForSelector('.modal input[type=number]'); },
   async customerDialog(win) { await win.click('button:has-text("New customer")'); await win.waitForSelector('.modal input[name=name]'); },
 };
@@ -87,7 +92,8 @@ async function mark(win, marks) {
 
 async function capture(app, win, fig) {
   await resize(app, fig.size);
-  await win.evaluate(r => { location.hash = '#' + r; }, fig.route);
+  // The update notice opens on the start screen by itself; changing the address would close it (dialogs close when the screen changes, #372).
+  if (fig.setup !== 'whatsNew') await win.evaluate(r => { location.hash = '#' + r; }, fig.route);
   await win.waitForTimeout(500);
   if (fig.setup && fig.setup !== 'whatsNew') await setups[fig.setup](win);
   await win.waitForTimeout(300);
@@ -103,6 +109,7 @@ async function capture(app, win, fig) {
   await win.evaluate(() => document.querySelectorAll('.guide-mark').forEach(e => e.remove()));
   if (fig.setup === 'paymentDialog' || fig.setup === 'customerDialog') await win.click('.modal button:has-text("Cancel")');
   if (fig.setup === 'draftQuestion') await win.click('.modal button:has-text("Start a new quote")');
+  if (fig.setup === 'syncStarted') { await win.click('#sync-leave'); await win.click('.modal button:has-text("Leave")'); await win.waitForSelector('#sync-start'); }
   console.log('  picture:', fig.id, `(${fig.marks.length} marks)`);
 }
 

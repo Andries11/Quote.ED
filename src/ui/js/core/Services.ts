@@ -1,5 +1,5 @@
 import { ApiClient } from './ApiClient.js';
-import type { ProductionUnit, MaterialUnit, LogRow, LogSummary, StorageSummary, Customer, Dashboard, Invoice, Material, Product, ProductMaterial, SalesReport, Quote, Settings, Totals, UpdateStatus, WhatsNew } from '../types.js';
+import type { ProductionUnit, MaterialUnit, LogRow, LogSummary, StorageSummary, Customer, Dashboard, Invoice, Material, Product, ProductMaterial, SalesReport, Quote, Settings, SyncJoinAnswer, SyncStatus, Totals, UpdateStatus, WhatsNew } from '../types.js';
 
 export type QuoteInputDto = {
   customerId: number | null; quoteDate: string; expiryDate: string | null; subject: string; productionValue: string; productionUnit: string; deliveryMethod?: string;
@@ -79,6 +79,14 @@ export class Services {
     summary: () => this.c<LogSummary>('DiagnosticsService', 'summary'),
     storage: () => this.c<StorageSummary>('DiagnosticsService', 'storage'),
     clear: () => this.c<void>('DiagnosticsService', 'clear'),
+  };
+  sync = {
+    status: () => this.c<SyncStatus>('SyncService', 'status'),
+    startGroup: () => this.c<SyncStatus>('SyncService', 'startGroup'),
+    join: (code: string, replace: boolean) => this.c<SyncJoinAnswer>('SyncService', 'join', code, replace),
+    setOn: (on: boolean) => this.c<SyncStatus>('SyncService', 'setOn', on),
+    leave: () => this.c<SyncStatus>('SyncService', 'leave'),
+    syncNow: () => this.c<void>('SyncService', 'syncNow'),
   };
   whatsNew = {
     pending: () => this.c<WhatsNew | null>('WhatsNewService', 'pending'),

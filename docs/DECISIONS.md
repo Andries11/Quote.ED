@@ -9,11 +9,12 @@
 - **SQLite via `better-sqlite3` 13**, which ships N-API prebuilds (including `win32-x64`). The installer needs no compiler
   (`npmRebuild: false`).
 - **Money and quantities are decimal strings** end to end.
+- **Live sync between the PCs of one shop** (owner decisions on #380): same-network peers, no server; newest edit wins; a joining PC's own data is backed up and replaced; a letter per PC in quote and invoice numbers. Encrypted with a key made from the group's pairing code. Design and limits: `docs/SYNC.md`.
 
 ## Spec interpretations (please confirm)
 1. **Invoice conversion is allowed from ACCEPTED, IN_PRODUCTION and COMPLETED.** Spec §4.6 says "accepted quote", but the
    lifecycle (§4.5) moves accepted quotes into production and completion before INVOICED. All three mean the customer accepted.
-2. **Quote numbers are assigned when the draft is created** (atomic sequence), not on issue.
+2. **Quote numbers are assigned when the draft is created** (atomic sequence), not on issue. A number already in the data is never handed out again. With sync, each PC that joins a group puts its own letter in its numbers (QT-B000001, owner decision on #385); the first PC keeps QT-000124.
 3. **Snapshots**: besides line items, the customer and seller details are copied when a quote is issued (needed for NFR-05). Prices, totals and seller details stay frozen; the customer details are the one exception: editing a customer refreshes them on all that customer's quotes and invoices, whatever the status (owner decision, #376).
    Drafts show live customer/seller data in the PDF preview.
 4. **Default expiry**: new quotes get `quoteDate + defaultExpiryDays` (setting, default 30). Clearing the field means no expiry.
