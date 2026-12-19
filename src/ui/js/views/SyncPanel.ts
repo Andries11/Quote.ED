@@ -126,6 +126,7 @@ export class SyncPanel {
     this.message.textContent = '';
     if (a.outcome === 'bad-code') this.message.textContent = 'That is not a sync code. A code has 12 letters and digits, for example K7QM-3XRD-9PWA.';
     else if (a.outcome === 'not-found') this.message.replaceChildren(h('p', {}, 'No PC with this code was found. Check that:'), h('ul', {}, ...NOT_FOUND_HELP.map(t => h('li', {}, t))));
+    else if (a.outcome === 'starter-away') this.message.textContent = 'Switch on the PC where sync was started, open Quote.ED there, then join again. If that PC has left the group, start a new group.';
     else if (a.outcome === 'other-version') this.message.textContent = `${a.peer} runs Quote.ED ${a.app}. Update both PCs to the same version, then join again.`;
     else if (a.outcome === 'confirm') {
       const yes = await Modal.confirm('Replace this PC\'s data?', `This PC already has ${inWords(a.here)}. Joining first saves them in a backup, then replaces them with the data from ${a.peer} (${inWords(a.there)}).`, 'Back up and join');

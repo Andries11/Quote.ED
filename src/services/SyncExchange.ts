@@ -24,8 +24,9 @@ export class SyncExchange {
    * @param repo this PC's sync data
    * @param schema this PC's database version: PCs sync only when it is the same
    * @param appVersion this PC's app version, told to the other PC when versions differ
+   * @param isStarter whether sync was started on this PC: only that PC hands out number letters (#416)
    */
-  constructor(private readonly repo: SyncRepository, private readonly schema: number, private readonly appVersion: string) {}
+  constructor(private readonly repo: SyncRepository, private readonly schema: number, private readonly appVersion: string, private readonly isStarter: () => boolean = () => false) {}
 
   /**
    * Answers one question from another PC in the group. A malformed question gets an error answer; nothing here writes.
@@ -38,6 +39,7 @@ export class SyncExchange {
     if (r.schema !== this.schema) return { c, error: 'version', app: this.appVersion };
     if (r.op === 'summary') return { c, digests: this.repo.digests(), counts: this.repo.counts() };
     if (r.op === 'join') {   // the one question that writes here: the joining PC is listed and gets its number letter (#385)
+      if (!this.isStarter()) return { c, error: 'not the first PC' };   // letters come only from the PC where sync was started (#416)
       if (typeof r.pc !== 'string' || !/^[0-9a-f]{16}$/.test(r.pc) || typeof r.name !== 'string') return { c, error: 'bad question' };
       const letter = this.repo.letterFor(r.pc, r.name);
       return letter ? { c, letter } : { c, error: 'no letters' };
@@ -77,15 +79,15 @@ export class SyncExchange {
   }
 
   /**
-   * Asks the PC this one joins through for this PC's number letter (it also lists this PC in the group).
+   * Asks the PC where sync was started for this PC's number letter (it also lists this PC in the group). Any other PC refuses (#416).
    * @param send asks the other PC one question and resolves with its answer
    * @param pcId this PC's id
    * @param name this PC's name
    * @returns the letter
-   * @throws Error when the group has no letters left
+   * @throws Error when the other PC did not start the group, or the group has no letters left
    */
   async letterFrom(send: (q: object) => Promise<unknown>, pcId: string, name: string): Promise<string> {
-    const r = await this.ask(send, { op: 'join', pc: pcId, name }).catch((e: Error) => { throw /could not answer/.test(e.message) ? new Error('This sync group has no number letters left.') : e; });
+    const r = await this.ask(send, { op: 'join', pc: pcId, name }).catch((e: Error) => { throw /could not answer/.test(e.message) ? new Error('The other PC gave no letter: it did not start the group, or no letters are left.') : e; });
     if (typeof r.letter !== 'string' || !/^[A-Z]$/.test(r.letter)) throw new Error('The other PC gave no number letter.');
     return r.letter;
   }

@@ -57,9 +57,12 @@ export interface SyncStatus {
   setUp: boolean; on: boolean; code: string | null; pcName: string; letter: string; received: number; problems: string[]; error: string | null;
   peers: { name: string; online: boolean; lastSync: string | null; problem: string | null }[];
 }
-/** What Join found. `confirm` asks the person first, because this PC's own data would be replaced (owner decision on #380). */
+/**
+ * What Join found. `confirm` asks the person first, because this PC's own data would be replaced (owner decision on #380).
+ * `starter-away`: the group was heard, but not the PC where sync was started, the only one that hands out letters (#416).
+ */
 export type JoinAnswer =
-  | { outcome: 'bad-code' } | { outcome: 'not-found' }
+  | { outcome: 'bad-code' } | { outcome: 'not-found' } | { outcome: 'starter-away' }
   | { outcome: 'other-version'; peer: string; app: string }
   | { outcome: 'confirm'; peer: string; here: Counts; there: Record<string, number> }
   | { outcome: 'joined'; backup: string | null };
@@ -82,7 +85,7 @@ export class SyncService {
   private readonly exchange: SyncExchange;
   private readonly net: SyncNetwork;
   private readonly now: () => number;
-  private active: { pcId: string; discovery: ReturnType<SyncNetwork['discovery']>; link: ReturnType<SyncNetwork['link']>; port: number; timer: ReturnType<typeof setInterval> } | null = null;
+  private active: { pcId: string; starter: boolean; discovery: ReturnType<SyncNetwork['discovery']>; link: ReturnType<SyncNetwork['link']>; port: number; timer: ReturnType<typeof setInterval> } | null = null;
   private starting: Promise<void> | null = null;
   private round: Promise<void> | null = null;
   private readonly peers = new Map<string, Peer>();
@@ -93,7 +96,7 @@ export class SyncService {
 
   /** @param d what the service works with */
   constructor(private readonly d: SyncDeps) {
-    this.exchange = new SyncExchange(d.repo, d.schema, d.appVersion);
+    this.exchange = new SyncExchange(d.repo, d.schema, d.appVersion, () => d.settings.get()?.starter === true);
     this.net = d.network ?? localNetwork();
     this.now = d.now ?? Date.now;
   }
@@ -132,7 +135,7 @@ export class SyncService {
     if (this.d.settings.get()) throw new ValidationError('This PC is already in a sync group.');
     const pcId = randomBytes(8).toString('hex'), letter = this.letter();
     this.d.repo.register(pcId, letter, this.d.pcName);
-    this.d.settings.save({ code: newPairingCode(), pcId, on: true, letter });
+    this.d.settings.save({ code: newPairingCode(), pcId, on: true, letter, starter: true });
     this.log('sync group started on this PC');
     await this.activate();
     return this.status();
@@ -152,6 +155,7 @@ export class SyncService {
     const key = await keyFromCode(c);
     const found = await this.find(key);
     if (!found) return { outcome: 'not-found' };
+    if (found === 'away') return { outcome: 'starter-away' };
     if (found.b.schema !== this.d.schema) return { outcome: 'other-version', peer: found.b.name, app: found.b.app };
     const link = this.net.link(key, () => ({ error: 'not ready' }));
     const there = await this.exchange.countsFrom(q => link.ask(found.address, found.b.port, q));
@@ -168,7 +172,7 @@ export class SyncService {
     const pcId = randomBytes(8).toString('hex');
     const letter = await this.exchange.letterFrom(q => link.ask(found.address, found.b.port, q), pcId, this.d.pcName);   // before anything here is cleared
     this.d.repo.clearForJoin();
-    this.d.settings.save({ code: c, pcId, on: true, letter });
+    this.d.settings.save({ code: c, pcId, on: true, letter, starter: false });
     this.log('joined a sync group', { replacedData: hasData });
     await this.activate();
     return { outcome: 'joined', backup };
@@ -207,20 +211,20 @@ export class SyncService {
   syncNow(): Promise<void> { return this.tick(true); }
 
   /**
-   * Listens for a PC of the group for up to FIND_MS (Join).
+   * Listens for up to FIND_MS for the PC where sync was started (Join): only that PC hands out number letters (#416).
    * @param key the group key from the typed code
-   * @returns the first PC heard and its address, or null
+   * @returns that PC and its address; 'away' when only other PCs of the group were heard; null when no PC of the group was heard
    */
-  private async find(key: Buffer): Promise<{ b: Beacon; address: string } | null> {
-    let settle: (v: { b: Beacon; address: string } | null) => void = () => undefined;
+  private async find(key: Buffer): Promise<{ b: Beacon; address: string } | 'away' | null> {
+    let settle: (v: { b: Beacon; address: string } | null) => void = () => undefined, heard = false;
     const result = new Promise<{ b: Beacon; address: string } | null>(r => { settle = r; });
-    const disc = this.net.discovery(key, (b, address) => settle({ b, address }));
+    const disc = this.net.discovery(key, (b, address) => { heard = true; if (b.starter) settle({ b, address }); });
     try { await disc.start(); } catch { return null; }
     const timer = setTimeout(() => settle(null), this.d.findMs ?? FIND_MS);
     const found = await result;
     clearTimeout(timer);
     await disc.stop();
-    return found;
+    return found ?? (heard ? 'away' : null);
   }
 
   /**
@@ -240,7 +244,7 @@ export class SyncService {
         await discovery.start();
         const timer = setInterval(() => void this.tick(false), ANNOUNCE_MS);
         timer.unref?.();
-        this.active = { pcId: s.pcId, discovery, link, port, timer };
+        this.active = { pcId: s.pcId, starter: s.starter, discovery, link, port, timer };
         this.error = null;
         this.log('sync on');
       } catch (e) {
@@ -291,7 +295,7 @@ export class SyncService {
   private async tick(all: boolean): Promise<void> {
     const a = this.active;
     if (!a) return;
-    a.discovery.announce({ pc: a.pcId, name: this.d.pcName, port: a.port, schema: this.d.schema, app: this.d.appVersion });
+    a.discovery.announce({ pc: a.pcId, name: this.d.pcName, port: a.port, schema: this.d.schema, app: this.d.appVersion, starter: a.starter });
     if (this.round) { await this.round; if (!all) return; }
     this.round = (async () => {
       for (const p of this.peers.values()) {

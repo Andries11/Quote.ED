@@ -6,7 +6,7 @@ The PCs of one shop keep the same data over the shop's own network. Off until th
 - **Same-network peers.** No server and no cloud. Sync talks only to other Quote.ED PCs on the same local network, never the internet (CLAUDE.md, #388).
 - **Newest edit wins.** A quote, invoice or product travels together with all its lines, so a document is never a mix of two versions.
 - **Joining with data of its own:** that PC's data is saved in a backup (`Documents\QuoteED\Backups\...-before-sync.sqlite`) and then replaced by the group's. The person is asked first.
-- **Numbers:** a letter per PC (#385). The first PC keeps QT-000124; a PC that joins uses QT-B000001, INV-B000001. The PC it joins through hands out the first letter (B to Z, no I, L or O) that no PC in the group's list (`sync_pc`) holds and no number in the data uses. A PC keeps its letter after leaving, and a number already in the data is never handed out again.
+- **Numbers:** a letter per PC (#385). The first PC keeps QT-000124; a PC that joins uses QT-B000001, INV-B000001. Only the PC where sync was started hands out letters (#416, owner decision 19 Dec 2026), so it must be on when a PC joins, and two PCs never get the same letter: Join listens for that PC's announcement and asks only it; every other PC refuses. It hands out the first letter (B to Z, no I, L or O) that no PC in the group's list (`sync_pc`) holds and no number in the data uses. A PC keeps its letter after leaving, and a number already in the data is never handed out again.
 - **Away from the shop** a PC keeps working; its changes sync when it is back on the shop network.
 
 ## What syncs
@@ -24,4 +24,5 @@ Customers, products (with their materials), materials, production units, materia
 - Untested on real PCs until the owner tries two PCs (#383). The Windows Firewall asks once to allow Quote.ED on private networks; with a "Public" network profile, guest Wi-Fi isolation or a VPN, PCs cannot see each other.
 - "Newest" uses each PC's clock; Windows keeps clocks right automatically.
 - If two PCs invoice the same quote while apart, the second invoice is not copied and is listed on the Sync screen.
+- Only the PC where sync was started can add a PC (#416). When it is off, Join says so. When it has left the group (or is lost), no PC can join any more: on a PC that has the data, leave the old group and start a new one; the other PCs then leave the old group and join the new one (each backs up its data first, as on any join).
 - Restoring a backup on one PC of a group: the other PCs' newer changes come back on the next sync.

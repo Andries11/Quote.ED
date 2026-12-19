@@ -348,7 +348,7 @@ export default {
         'Sinkroniseer tussen rekenaars: hierdie deel van Besigheidsinstellings.',
         'Begin sinkroniseer op hierdie rekenaar ("Start syncing on this PC"): druk dit op die rekenaar wat jou data het. Dit wys dan \'n kode.',
         'Tik daardie kode hier op elke ander rekenaar.',
-        'Sluit aan ("Join"): vind die eerste rekenaar op jou netwerk (dit neem tot 12 sekondes) en kopieer sy data na hierdie rekenaar. As hierdie rekenaar reeds kwotasies of kliënte het, vra die program eers, stoor hulle in \'n rugsteun in Documents\\QuoteED\\Backups en vervang hulle dan.',
+        'Sluit aan ("Join"): vind die eerste rekenaar op jou netwerk (dit neem tot 12 sekondes) en kopieer sy data na hierdie rekenaar. Die eerste rekenaar moet aan wees, met Quote.ED oop: net dié rekenaar deel die nommerletters uit. As hierdie rekenaar reeds kwotasies of kliënte het, vra die program eers, stoor hulle in \'n rugsteun in Documents\\QuoteED\\Backups en vervang hulle dan.',
       ],
       notes: [
         { kind: 'warning', text: 'Begin sinkronisering op die rekenaar wat jou regte data het. \'n Rekenaar wat aansluit, neem die groep se data.' },
@@ -361,7 +361,7 @@ export default {
       marks: [
         'Sinkronisering is aan ("Sync is on"): haal die regmerkie af om sinkronisering op hierdie rekenaar te stop. Die groep en sy kode bly.',
         'Die kode om ander rekenaars te laat aansluit. Hou dit privaat: wie dit het, kan op jou netwerk aansluit.',
-        'Die kwotasienommers van hierdie rekenaar. Die eerste rekenaar hou sy nommers; elke rekenaar wat aansluit, kry sy eie letter, byvoorbeeld QT-B000001, sodat twee rekenaars nooit dieselfde nommer gebruik nie.',
+        'Die kwotasienommers van hierdie rekenaar. Die eerste rekenaar hou sy nommers; elke rekenaar wat aansluit, kry sy eie letter van die eerste rekenaar, byvoorbeeld QT-B000001, sodat twee rekenaars nooit dieselfde nommer gebruik nie.',
         'Nog geen ander rekenaar gevind nie: wat om na te gaan as die ander rekenaars nie gelys word nie.',
         'Sinkroniseer nou ("Sync now"): kopieer veranderinge dadelik in plaas daarvan om \'n paar sekondes te wag.',
         'Verlaat die sinkroniseergroep ("Leave the sync group"): hierdie rekenaar hou op sinkroniseer en vergeet die kode. Sy data bly.',
