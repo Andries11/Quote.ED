@@ -2,6 +2,21 @@
 
 ## v0.7.0 - 2026-12-19
 
+**What's new for you**
+
+- **Sync between PCs.** PCs in the same shop network can share quotes, invoices, customers, products and settings. Turn it on in Settings > Sync and pair the PCs with a code. Newest edit wins.
+- **A joining PC's own data is backed up first**, then replaced by the group's data.
+- **Each PC has its own letter in quote and invoice numbers** (the first PC keeps its numbers, the others get a letter, for example QT-B000001). Only the first PC hands out letters.
+- **Editing a customer no longer undoes payments** made on another PC.
+- **Restoring a backup switches sync off** on that PC, with a notice.
+- **A warning appears if two PCs' clocks differ** by more than 5 minutes.
+- **The pairing code is hidden** until you press Show code.
+- **Your own logo prints** on documents issued on another PC.
+- **Clearer messages on the Sync screen.**
+- After an update, wait a few seconds before opening the app again.
+
+**Technical changes**
+
 - Bump electron from 45.6.2 to 45.7.0 (#426)
 - Bump playwright-core from 1.65.2 to 1.66.0 (#425)
 - Bump @types/node from 26.6.11 to 26.6.12 (#424)
