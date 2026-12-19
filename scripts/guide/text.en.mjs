@@ -403,7 +403,7 @@ export default {
       summary: 'Everything is stored on this computer. A backup keeps a safe copy of all your customers, products, quotes and invoices in one file.',
       marks: [
         'Create backup: the app asks "Create a backup?" first. Press "Choose where to save" to go on (or Cancel). Then you choose where the file goes; the app suggests Documents\\QuoteED\\Backups. The name has the date and time.',
-        'Restore backup: the app asks "Replace ALL your current data?" first. Cancel is the safe answer. If you press "Yes, replace my data" you choose the backup file, and Windows asks once more before anything is replaced. The file is checked first, and a safety copy of what was here is kept.',
+        'Restore backup: the app asks "Replace ALL your current data?" first. Cancel is the safe answer. If you press "Yes, replace my data" you choose the backup file, and Windows asks once more before anything is replaced. The file is checked first, and a safety copy of what was here is kept. If this PC syncs with other PCs, sync is switched off here; "Sync between PCs" in Business settings says why.',
         'Open data folder: opens the folder where the app keeps its information.',
       ],
       notes: [

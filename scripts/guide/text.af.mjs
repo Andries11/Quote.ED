@@ -404,7 +404,7 @@ export default {
       summary: 'Alles word op hierdie rekenaar gestoor. \'n Rugsteun hou \'n veilige kopie van al jou kliënte, produkte, kwotasies en fakture in een lêer.',
       marks: [
         '"Create backup": die program vra eers "Create a backup?". Druk "Choose where to save" om aan te gaan (of Cancel). Dan kies jy waar die lêer heen gaan; die program stel Documents\\QuoteED\\Backups voor. Die naam bevat die datum en tyd.',
-        '"Restore backup": die program vra eers "Replace ALL your current data?". Cancel is die veilige antwoord. As jy "Yes, replace my data" druk, kies jy die rugsteunlêer, en Windows vra nog een keer voordat enigiets vervang word. Die lêer word eers nagegaan, en \'n veiligheidskopie van wat hier was, word bewaar.',
+        '"Restore backup": die program vra eers "Replace ALL your current data?". Cancel is die veilige antwoord. As jy "Yes, replace my data" druk, kies jy die rugsteunlêer, en Windows vra nog een keer voordat enigiets vervang word. Die lêer word eers nagegaan, en \'n veiligheidskopie van wat hier was, word bewaar. As hierdie rekenaar met ander rekenaars sinkroniseer, word sinkronisering hier afgeskakel; "Sync between PCs" in Besigheidsinstellings sê hoekom.',
         '"Open data folder": maak die gids oop waar die program sy inligting hou.',
       ],
       notes: [

@@ -28,5 +28,6 @@
   "tests/restoreSafety.test.ts",
   "tests/restoreSafetyCopy.test.ts",
   "tests/syncJoin.test.ts",
-  "tests/syncLogo.test.ts"
+  "tests/syncLogo.test.ts",
+  "tests/syncRestore.test.ts"
 ]
