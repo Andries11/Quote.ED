@@ -22,6 +22,7 @@ Customers, products (with their materials), materials, production units, materia
 
 ## Limits (known, accepted)
 - Untested on real PCs until the owner tries two PCs (#383). The Windows Firewall asks once to allow Quote.ED on private networks; with a "Public" network profile, guest Wi-Fi isolation or a VPN, PCs cannot see each other.
-- "Newest" uses each PC's clock; Windows keeps clocks right automatically.
+- "Newest" uses each PC's own clock (#417). Windows normally keeps it right ("Set time automatically"), but a PC whose clock is ahead wins every conflict for as long as it is ahead, even over later edits on other PCs, and a PC whose clock is behind loses them. Each pull compares the two clocks (the summary answer carries the answering PC's time). When they differ by more than 5 minutes the PCs still sync, and the Sync screen shows on that PC's line: "The clocks of this PC and <PC> differ by about N minutes" (hours from 2 hours, days from 2 days), with where to set the time in Windows. Refusing records stamped in the future is an owner decision, not made yet.
+- A received time must have sync's one format, `YYYY-MM-DDTHH:MM:SS.sssZ`, or be empty ("older than anything"; the list of PCs travels with it). A record with any other time is not copied and is listed on the Sync screen; a deletion with any other time is ignored (#417).
 - If two PCs invoice the same quote while apart, the second invoice is not copied and is listed on the Sync screen.
 - Restoring a backup on one PC of a group: the other PCs' newer changes come back on the next sync.
