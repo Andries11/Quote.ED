@@ -22,7 +22,7 @@ Reviews here are **one-way**. You write findings; nobody replies to you on GitHu
 ## The rules that are already decided (and where they are written)
 | Rule | Why | Where |
 |---|---|---|
-| **No login, no cloud, no network calls**, except the optional update check against this project's public GitHub Releases (from `src/main/main.ts` through electron-updater). No telemetry, no tokens or secrets anywhere. | The app holds customer and banking data and must work offline on one PC. | `CLAUDE.md`, `docs/DECISIONS.md` |
+| **No login, no cloud, no network calls**, except the optional update check against this project's public GitHub Releases (from `src/main/main.ts` through electron-updater) and live sync, which talks only to other Quote.ED PCs on the same local network once the owner starts or joins a group (`docs/SYNC.md`). No telemetry, no tokens or secrets anywhere. | The app holds customer and banking data and must work offline on one PC. | `CLAUDE.md`, `docs/DECISIONS.md`, `docs/SYNC.md` |
 | **No VAT or tax anywhere.** | The spec is VAT-free. | `README.md`, `docs/DECISIONS.md` |
 | **Money and quantities are decimal strings** end to end, never floating point. | Exact amounts. | `docs/DECISIONS.md` |
 | **Layers:** `domain` / `infra` / `repositories` / `services` / `pdf` / `main` / `ui`. Queries on business data live in `src/repositories`; `src/infra` talks to SQLite only for file-level work (migrations, pragmas, backup, integrity and identity checks). | Keeps rules testable and changes local. | `README.md`, `docs/DECISIONS.md` |
