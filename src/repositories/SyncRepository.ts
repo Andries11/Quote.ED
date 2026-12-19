@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type BetterSqlite3 from 'better-sqlite3';
 import { BaseRepository } from './BaseRepository';
+import type { Database } from '../infra/Database';
 import { isNewer, type Holdings, type Stamp } from '../domain/SyncRules';
 
 /** A table of lines that travel inside their parent record (a quote's lines inside the quote). */
@@ -39,6 +40,13 @@ class Waiting extends Error {}
 export class SyncRepository extends BaseRepository {
   private readonly columnCache = new Map<string, string[]>();
   private digestCache: { conn: BetterSqlite3.Database; changes: number; value: Record<string, string> } | null = null;
+
+  /**
+   * @param database the open database
+   * @param refresh puts this PC's current customer details on all quotes and invoices of the customers given (#414); called inside the
+   *   transaction that applied a customer or document of theirs, so the records and the details are saved together
+   */
+  constructor(database: Database, private readonly refresh: (customerIds: number[]) => void = () => undefined) { super(database); }
 
   /**
    * @param name a kind's name as another PC sent it
@@ -169,21 +177,24 @@ export class SyncRepository extends BaseRepository {
 
   /**
    * Applies records another PC sent, each in its own savepoint inside one transaction: newest edit wins, a later deletion here wins,
-   * and a record that points at something not here yet waits for the next round.
+   * and a record that points at something not here yet waits for the next round. Then, in the same transaction, the quotes and invoices of
+   * every customer that arrived, or whose quote or invoice arrived, get this PC's current customer details (owner decision on #414).
    * @param kind their kind
    * @param records what the other PC sent
    * @returns what was applied, what waits, and problems in plain words (numbers only, never names)
    */
   apply(kind: SyncKind, records: unknown[]): ApplyResult {
     const res: ApplyResult = { applied: 0, waiting: 0, problems: [] };
+    const customers = new Set<number>();
     this.database.transaction(() => {
       for (const r of records) {
-        try { if (this.database.transaction(() => this.applyOne(kind, r))) res.applied++; }
+        try { if (this.database.transaction(() => this.applyOne(kind, r, customers))) res.applied++; }
         catch (e) {
           if (e instanceof Waiting) res.waiting++;
           else res.problems.push(problemText(kind, r, e));
         }
       }
+      if (customers.size) this.refresh([...customers]);
     });
     return res;
   }
@@ -192,9 +203,10 @@ export class SyncRepository extends BaseRepository {
    * Applies one record (see apply).
    * @param kind its kind
    * @param r the record as sent
+   * @param customers collects the customer this record is or points at, once it is applied, for the refresh (#414)
    * @returns true when this PC's data changed
    */
-  private applyOne(kind: SyncKind, r: unknown): boolean {
+  private applyOne(kind: SyncKind, r: unknown, customers: Set<number>): boolean {
     const rec = r as SyncRecord;
     if (typeof rec !== 'object' || rec === null || typeof rec.id !== 'string' || rec.id.length > 64 || typeof rec.at !== 'string' || rec.at.length > 40) throw new Error('bad record');
     if (kind.name === SETTINGS_ID) {
@@ -229,6 +241,8 @@ export class SyncRepository extends BaseRepository {
       // update trigger, which then stamps "now" (it treats an unchanged time as an edit by the app).
       this.db.prepare(`UPDATE ${t} SET syncUpdatedAt = ? WHERE id = ? AND syncUpdatedAt <> ?`).run(rec.at, id, rec.at);
     }
+    const customer = t === 'customer' ? id : kind.refs.customerId ? vals[cols.indexOf('customerId')] : null;
+    if (typeof customer === 'number') customers.add(customer);
     return true;
   }
 
