@@ -359,7 +359,8 @@ export default {
       summary: 'This PC is in a sync group. Every few seconds it finds the other PCs on your network and copies what changed. If the same record was changed on two PCs, the newest change is kept.',
       marks: [
         'Sync is on: untick it to pause sync on this PC. The group and its code are kept.',
-        'The code for joining other PCs. Keep it private: whoever has it can join on your network.',
+        'The code for joining other PCs. It stays hidden (••••-••••-••••) until you press Show code. Keep it private: whoever has it can join on your network.',
+        'Show code: shows the code, so you can type it on another PC. Hide code hides it again. When you come back to Business settings later, the code is hidden again.',
         'The quote numbers of this PC. The first PC keeps its numbers; each PC that joins gets its own letter from the first PC, for example QT-B000001, so two PCs never use the same number.',
         'No other PC found yet: what to check when the other PCs are not listed.',
         'Sync now: copies changes straight away instead of waiting a few seconds.',
@@ -402,7 +403,7 @@ export default {
       summary: 'Everything is stored on this computer. A backup keeps a safe copy of all your customers, products, quotes and invoices in one file.',
       marks: [
         'Create backup: the app asks "Create a backup?" first. Press "Choose where to save" to go on (or Cancel). Then you choose where the file goes; the app suggests Documents\\QuoteED\\Backups. The name has the date and time.',
-        'Restore backup: the app asks "Replace ALL your current data?" first. Cancel is the safe answer. If you press "Yes, replace my data" you choose the backup file, and Windows asks once more before anything is replaced. The file is checked first, and a safety copy of what was here is kept.',
+        'Restore backup: the app asks "Replace ALL your current data?" first. Cancel is the safe answer. If you press "Yes, replace my data" you choose the backup file, and Windows asks once more before anything is replaced. The file is checked first, and a safety copy of what was here is kept. If this PC syncs with other PCs, sync is switched off here; "Sync between PCs" in Business settings says why.',
         'Open data folder: opens the folder where the app keeps its information.',
       ],
       notes: [

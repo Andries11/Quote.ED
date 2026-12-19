@@ -30,7 +30,7 @@ afterEach(async () => { while (stops.length) await stops.pop()!(); });
  */
 function pc(starter = false) {
   const repo = new SyncRepository(memoryApp().database);
-  return { repo, ex: new SyncExchange(repo, LATEST_SCHEMA_VERSION, '0.7.0', () => starter) };
+  return { repo, ex: new SyncExchange(repo, LATEST_SCHEMA_VERSION, '0.7.0', Date.now, () => starter) };
 }
 type Pc = ReturnType<typeof pc>;
 /** Asks `to` as over the wire: only JSON travels. */
@@ -108,8 +108,8 @@ describe('only the PC where sync was started hands out number letters (#416, own
     const file = join(tempDir(), 'sync.json');
     const before = { code: 'K7QM-3XRD-9PWA', pcId: 'aaaaaaaaaaaaaaaa', on: true };
     writeFileSync(file, JSON.stringify({ ...before, letter: '' }));
-    expect(new SyncSettings(file).get()).toEqual({ ...before, letter: '', starter: true });
+    expect(new SyncSettings(file).get()).toEqual({ ...before, letter: '', starter: true, restored: false });
     writeFileSync(file, JSON.stringify({ ...before, letter: 'B' }));
-    expect(new SyncSettings(file).get()).toEqual({ ...before, letter: 'B', starter: false });
+    expect(new SyncSettings(file).get()).toEqual({ ...before, letter: 'B', starter: false, restored: false });
   });
 });

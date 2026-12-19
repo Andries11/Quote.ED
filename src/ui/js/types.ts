@@ -32,6 +32,7 @@ export interface UpdateStatus { state: string; enabled: boolean; currentVersion:
 export interface SyncStatus {
   setUp: boolean; on: boolean; code: string | null; pcName: string; letter: string; received: number; problems: string[]; error: string | null;
   peers: { name: string; online: boolean; lastSync: string | null; problem: string | null }[];
+  restored: boolean;   // a restored backup switched sync off here (#415)
 }
 /** What Join found; `confirm` asks first because this PC's own data would be backed up and replaced; `starter-away`: the PC where sync was started was not heard (#416). */
 export type SyncJoinAnswer =
