@@ -1,5 +1,6 @@
 // Ticket #384 (sync part 3) with the owner decisions on #380 and #385 and the CLAUDE.md network rule: sync is off until the owner starts or
-// joins a group; Settings shows a code to type on the other PCs; the first PC keeps its numbers; leaving keeps the data.
+// joins a group; Settings shows a code to type on the other PCs (hidden until "Show code", owner decision on #421); the first PC keeps its
+// numbers; leaving keeps the data.
 // No second PC exists on the CI runner, so "No other PC found yet" is the expected state.
 import assert from 'node:assert/strict';
 
@@ -26,10 +27,12 @@ export default async function (t) {
     assert.equal((await status()).setUp, false);
   });
 
-  await step('starting a group shows a 12-character code, keeps the usual numbers, and says no other PC is found yet', async () => {
+  await step('starting a group shows the code hidden until "Show code" (#421), then a 12-character code; keeps the usual numbers, and says no other PC is found yet', async () => {
     await win.click('#sync-start');
     await win.click('.modal button:has-text("Start syncing")');
     await win.waitForSelector('#sync-code-shown');
+    assert.equal((await win.textContent('#sync-code-shown')).trim(), '••••-••••-••••', 'owner decision #421: the code stays hidden until Show code is pressed');
+    await win.click('#sync-show-code');
     const code = (await win.textContent('#sync-code-shown')).trim();
     assert.match(code, /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/, 'XXXX-XXXX-XXXX from the unambiguous alphabet');
     assert.equal(await win.isChecked('#sync-toggle'), true);
