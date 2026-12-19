@@ -30,6 +30,8 @@ export class SyncPanel {
   private readonly root: HTMLElement;
   private shown = '';
   private busy = false;
+  /** The code the person chose to see with "Show code" (#421); every other code stays hidden. A new panel starts with none. */
+  private revealed: string | null = null;
 
   /** @param ctx the app's services and notices */
   constructor(private readonly ctx: AppContext) {
@@ -89,7 +91,7 @@ export class SyncPanel {
     const help = s.on && seen.length === 0 ? h('div', { id: 'sync-help' }, h('p', {}, 'No other PC found yet. Check that:'), h('ul', {}, ...NOT_FOUND_HELP.map(t => h('li', {}, t)))) : null;
     return [
       h('label', { class: 'check', for: 'sync-toggle' }, toggle, ' Sync is on'),
-      h('p', {}, 'Code for joining other PCs: ', h('strong', { class: 'sync-code', id: 'sync-code-shown' }, s.code ?? '')),
+      this.codeLine(s.code ?? ''),
       h('p', { class: 'muted', id: 'sync-letter' }, `This PC (${s.pcName}) numbers new quotes ${s.letter ? `QT-${s.letter}000001, QT-${s.letter}000002 and so on, and invoices INV-${s.letter}000001 and so on` : 'as before (QT-000125 and so on)'}, so two PCs never give out the same number.`),
       ...(s.error ? [h('p', { role: 'alert' }, s.error)] : []),
       h('ul', { id: 'sync-peers' }, ...s.peers.map(p => h('li', {}, `${p.name}: ${p.online ? 'online' : 'not seen recently'}${p.lastSync ? `, last synced at ${new Date(p.lastSync).toLocaleTimeString()}` : ''}`,
@@ -100,6 +102,21 @@ export class SyncPanel {
         h('button', { class: 'btn', type: 'button', id: 'sync-now', disabled: !s.on, onclick: () => void this.act(() => this.ctx.services.sync.syncNow(), 'Synced.') }, 'Sync now'),
         h('button', { class: 'btn', type: 'button', id: 'sync-leave', onclick: () => void this.leave() }, 'Leave the sync group')),
     ];
+  }
+
+  /**
+   * The group's code, hidden until the person presses "Show code" (owner decision on #421), so it is not on screen or in a screenshot by
+   * accident. The choice holds when the section redraws; coming back to Settings builds a new panel, so the code is hidden again.
+   * @param code the group's code
+   * @returns the line with the code (••••-••••-•••• while hidden) and the "Show code" / "Hide code" button
+   */
+  private codeLine(code: string): HTMLElement {
+    const text = h('strong', { class: 'sync-code', id: 'sync-code-shown' });
+    const button = h('button', { class: 'btn btn-small', type: 'button', id: 'sync-show-code' });
+    const paint = (): void => { const on = this.revealed === code; text.textContent = on ? code : '••••-••••-••••'; button.textContent = on ? 'Hide code' : 'Show code'; };
+    button.addEventListener('click', () => { this.revealed = this.revealed === code ? null : code; paint(); });   // in place, so the button keeps the focus
+    paint();
+    return h('p', {}, 'Code for joining other PCs: ', text, ' ', button);
   }
 
   /**

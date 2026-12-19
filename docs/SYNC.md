@@ -8,6 +8,7 @@ The PCs of one shop keep the same data over the shop's own network. Off until th
 - **Joining with data of its own:** that PC's data is saved in a backup (`Documents\QuoteED\Backups\...-before-sync.sqlite`) and then replaced by the group's. The person is asked first.
 - **Numbers:** a letter per PC (#385). The first PC keeps QT-000124; a PC that joins uses QT-B000001, INV-B000001. The PC it joins through hands out the first letter (B to Z, no I, L or O) that no PC in the group's list (`sync_pc`) holds and no number in the data uses. A PC keeps its letter after leaving, and a number already in the data is never handed out again.
 - **Away from the shop** a PC keeps working; its changes sync when it is back on the shop network.
+- **The code on screen (#421):** hidden (••••-••••-••••) until Show code is pressed, and hidden again each time Business settings is opened. Changing the code and removing a PC come later (#422). `sync.json` keeps the code as a plain file, like the database (data at rest, #19).
 
 ## What syncs
 Customers, products (with their materials), materials, production units, material units, quotes (with lines), invoices (with lines) and the business settings. Each PC keeps its own: the logo file, app preferences (updates, theme), backups, logs and its number counters.
