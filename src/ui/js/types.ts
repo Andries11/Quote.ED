@@ -34,9 +34,9 @@ export interface SyncStatus {
   peers: { name: string; online: boolean; lastSync: string | null; problem: string | null }[];
   restored: boolean;   // a restored backup switched sync off here (#415)
 }
-/** What Join found; `confirm` asks first because this PC's own data would be backed up and replaced. */
+/** What Join found; `confirm` asks first because this PC's own data would be backed up and replaced; `starter-away`: the PC where sync was started was not heard (#416). */
 export type SyncJoinAnswer =
-  | { outcome: 'bad-code' } | { outcome: 'not-found' } | { outcome: 'other-version'; peer: string; app: string }
+  | { outcome: 'bad-code' } | { outcome: 'not-found' } | { outcome: 'starter-away' } | { outcome: 'other-version'; peer: string; app: string }
   | { outcome: 'confirm'; peer: string; here: Record<string, number>; there: Record<string, number> }
   | { outcome: 'joined'; backup: string | null };
 export interface ChangelogEntry { version: string; date: string; changes: string[] }

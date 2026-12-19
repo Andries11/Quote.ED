@@ -347,7 +347,7 @@ export default {
         'Sync between PCs: this part of Business settings.',
         'Start syncing on this PC: press this on the PC that has your data. It then shows a code.',
         'On each other PC, type that code here.',
-        'Join: finds the first PC on your network (this takes up to 12 seconds) and copies its data to this PC. If this PC already has quotes or customers, the app asks first, saves them in a backup in Documents\\QuoteED\\Backups and then replaces them.',
+        'Join: finds the first PC on your network (this takes up to 12 seconds) and copies its data to this PC. The first PC must be on, with Quote.ED open: only that PC hands out the number letters. If this PC already has quotes or customers, the app asks first, saves them in a backup in Documents\\QuoteED\\Backups and then replaces them.',
       ],
       notes: [
         { kind: 'warning', text: 'Start syncing on the PC that has your real data. A PC that joins takes the data of the group.' },
@@ -361,7 +361,7 @@ export default {
         'Sync is on: untick it to pause sync on this PC. The group and its code are kept.',
         'The code for joining other PCs. It stays hidden (••••-••••-••••) until you press Show code. Keep it private: whoever has it can join on your network.',
         'Show code: shows the code, so you can type it on another PC. Hide code hides it again. When you come back to Business settings later, the code is hidden again.',
-        'The quote numbers of this PC. The first PC keeps its numbers; each PC that joins gets its own letter, for example QT-B000001, so two PCs never use the same number.',
+        'The quote numbers of this PC. The first PC keeps its numbers; each PC that joins gets its own letter from the first PC, for example QT-B000001, so two PCs never use the same number.',
         'No other PC found yet: what to check when the other PCs are not listed.',
         'Sync now: copies changes straight away instead of waiting a few seconds.',
         'Leave the sync group: this PC stops syncing and forgets the code. Its data stays.',
