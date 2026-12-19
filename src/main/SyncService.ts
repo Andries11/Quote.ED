@@ -93,7 +93,7 @@ export class SyncService {
 
   /** @param d what the service works with */
   constructor(private readonly d: SyncDeps) {
-    this.exchange = new SyncExchange(d.repo, d.schema, d.appVersion);
+    this.exchange = new SyncExchange(d.repo, d.schema, d.appVersion, d.now);
     this.net = d.network ?? localNetwork();
     this.now = d.now ?? Date.now;
   }
@@ -306,7 +306,7 @@ export class SyncService {
   }
 
   /**
-   * Pulls once from one PC and records the outcome for the Sync screen.
+   * Pulls once from one PC and records the outcome for the Sync screen; clocks more than 5 minutes apart stay shown on its line (#417).
    * @param p the other PC
    * @returns when done (never throws)
    */
@@ -316,7 +316,7 @@ export class SyncService {
     try {
       const r = await this.exchange.pullFrom(q => a.link.ask(p.address, p.port, q));
       p.lastSync = new Date(this.now()).toISOString();
-      p.problem = null;
+      p.problem = r.clockGap ? `The clocks of this PC and ${p.name} differ by about ${r.clockGap}. Set the right time in Windows: Settings > Time & language > Date & time > Set time automatically.` : null;
       this.received += r.applied;
       for (const m of r.problems) if (!this.problems.includes(m)) { this.problems = [...this.problems, m].slice(-20); this.logOnce(m, 'sync could not copy a record', { problem: m }); }
     } catch (e) {

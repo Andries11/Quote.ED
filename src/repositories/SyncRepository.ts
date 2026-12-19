@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type BetterSqlite3 from 'better-sqlite3';
 import { BaseRepository } from './BaseRepository';
-import { isNewer, type Holdings, type Stamp } from '../domain/SyncRules';
+import { isNewer, isSyncTime, type Holdings, type Stamp } from '../domain/SyncRules';
 
 /** A table of lines that travel inside their parent record (a quote's lines inside the quote). */
 interface LineTable { table: string; parent: string; refs: Record<string, string> }
@@ -34,6 +34,8 @@ const LOCAL_COLUMNS = new Set(['id', 'syncId', 'syncUpdatedAt', 'logoPath']);
 export const NUMBER_LETTERS = 'BCDEFGHJKMNPQRSTUVWXYZ';
 /** Thrown inside one record's savepoint when it points at something this PC does not have yet; the record is tried again next round. */
 class Waiting extends Error {}
+/** Thrown for a record whose time is not in sync's one format (#417): it is not copied, and the Sync screen lists it. */
+class BadTime extends Error {}
 
 /** All SQL of live sync (#383): what this PC holds, the records to send, and applying what another PC sent (newest edit wins). */
 export class SyncRepository extends BaseRepository {
@@ -169,7 +171,7 @@ export class SyncRepository extends BaseRepository {
 
   /**
    * Applies records another PC sent, each in its own savepoint inside one transaction: newest edit wins, a later deletion here wins,
-   * and a record that points at something not here yet waits for the next round.
+   * and a record that points at something not here yet waits for the next round. A record whose time is not in sync's one format is refused (#417).
    * @param kind their kind
    * @param records what the other PC sent
    * @returns what was applied, what waits, and problems in plain words (numbers only, never names)
@@ -196,7 +198,8 @@ export class SyncRepository extends BaseRepository {
    */
   private applyOne(kind: SyncKind, r: unknown): boolean {
     const rec = r as SyncRecord;
-    if (typeof rec !== 'object' || rec === null || typeof rec.id !== 'string' || rec.id.length > 64 || typeof rec.at !== 'string' || rec.at.length > 40) throw new Error('bad record');
+    if (typeof rec !== 'object' || rec === null || typeof rec.id !== 'string' || rec.id.length > 64) throw new Error('bad record');
+    if (!isSyncTime(rec.at)) throw new BadTime();
     if (kind.name === SETTINGS_ID) {
       if (!isNewer(this.versions(kind).rows[0][1], rec.at)) return false;
       const { cols, vals } = this.importRow(kind.name, {}, rec.row);
@@ -243,7 +246,7 @@ export class SyncRepository extends BaseRepository {
     let removed = 0;
     this.database.transaction(() => {
       for (const [id, at] of deletions) {
-        if (typeof id !== 'string' || typeof at !== 'string' || id.length > 64 || at.length > 40) continue;
+        if (typeof id !== 'string' || id.length > 64 || !isSyncTime(at)) continue;   // a deletion with a time in another format is ignored (#417)
         removed += this.db.prepare(`DELETE FROM ${kind.name} WHERE syncId = ?`).run(id).changes;
         this.db.prepare('INSERT OR REPLACE INTO sync_tombstone (tableName, syncId, deletedAt) VALUES (?, ?, ?)').run(kind.name, id, at);
       }
@@ -305,5 +308,6 @@ function problemText(kind: SyncKind, r: unknown, e: unknown): string {
   const row = (r as Partial<SyncRecord> | null)?.row ?? {};
   const what = kind.name === 'quote' ? `Quote ${String(row.quoteNumber ?? '')}` : kind.name === 'invoice' ? `Invoice ${String(row.invoiceNumber ?? '')}`
     : kind.name === 'sync_pc' ? `The PC with letter ${String(row.letter ?? '')}` : `A ${kind.name.replace('_', ' ')}`;
+  if (e instanceof BadTime) return `${what} was not copied: its time of last change is not a valid date and time.`;
   return /UNIQUE/.test(String((e as Error)?.message)) ? `${what} was not copied: this PC already has a different one with the same number or name.` : `${what} could not be copied.`;
 }
