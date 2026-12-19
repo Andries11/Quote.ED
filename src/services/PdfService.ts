@@ -8,6 +8,10 @@ import { InvoicePdfRenderer } from '../pdf/InvoicePdfRenderer';
 import { NotFoundError, ValidationError } from '../domain/errors';
 import type { DocumentViewModel } from '../pdf/DocumentViewModel';
 import { isInsideFolder } from '../infra/insideFolder';
+import { join, win32 } from 'node:path';
+
+/** The names "Choose logo" gives a PC's copy of the logo: "logo" plus the picked PNG or JPEG file's extension (FileActions.pickLogo). */
+const STORED_LOGOS = ['logo.png', 'logo.jpg', 'logo.jpeg'];
 
 /** A rendered document: its default file name, the customer folder it is offered in, whether it is a quote or an invoice, and the PDF bytes. */
 export interface PdfResult { fileName: string; folder: string; kind: 'QUOTE' | 'INVOICE'; data: Buffer }
@@ -46,7 +50,7 @@ export class PdfService {
     if (!q) throw new NotFoundError('Quote', quoteId);
     if (q.customerId == null && !q.customerSnapshot) throw new ValidationError('Select a customer before previewing or saving the PDF.', 'customerId'); // owner decision (#51)
     const live = q.customerId != null ? this.customers.get(q.customerId) : null;
-    return this.safeLogo(this.builder.forQuote(q, this.settings.get(), live));
+    return this.safeLogo(this.builder.forQuote(q, this.settings.get(), live), q.sellerSnapshot != null);   // the builder prints the frozen copy when there is one
   }
 
   /**
@@ -58,17 +62,23 @@ export class PdfService {
   invoiceModel(invoiceId: number): DocumentViewModel {
     const inv = this.invoices.get(invoiceId);
     if (!inv) throw new NotFoundError('Invoice', invoiceId);
-    return this.safeLogo(this.builder.forInvoice(inv));
+    return this.safeLogo(this.builder.forInvoice(inv), true);   // an invoice always prints the copy frozen at issue
   }
 
   /**
-   * Leaves out a logo whose path is not inside the app's logos folder, judged from the text before any file is touched (#320). The frozen copy on
-   * an issued document is not changed; the PDF is simply drawn without the logo.
+   * Chooses the logo file the PDF reads, judged from the path text before any file is touched: only a file in this PC's logos folder (#320).
+   * An issued document keeps the logo path of the PC that issued it, so one issued on another PC of the group uses this PC's file of the same
+   * name (#418). A network or device path, or a name "Choose logo" never gives, means no logo. The frozen copy is not changed.
    * @param model the document as built
-   * @returns the same document, with the logo path emptied when it lies outside the logos folder
+   * @param frozen true when the logo path is the copy frozen on an issued document, false when it is this PC's live setting (a draft)
+   * @returns the same document, with the logo path this PC reads, or an empty one when it prints without a logo
    */
-  private safeLogo(model: DocumentViewModel): DocumentViewModel {
-    return model.logoPath && !isInsideFolder(model.logoPath, this.logosFolder) ? { ...model, logoPath: '' } : model;
+  private safeLogo(model: DocumentViewModel, frozen: boolean): DocumentViewModel {
+    const file = model.logoPath;
+    if (!file || isInsideFolder(file, this.logosFolder)) return model;
+    const name = win32.basename(file);   // Windows rules, as the issuing PC wrote it (they split on / too)
+    const same = frozen && !/^[\\/]{2}/.test(file) && STORED_LOGOS.includes(name);   // \\server\share, \\?\ and \\.\ are never followed (#320)
+    return { ...model, logoPath: same ? join(this.logosFolder, name) : '' };
   }
 
   /**
