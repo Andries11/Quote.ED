@@ -73,7 +73,7 @@
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/pdfkit": "^0.17.7",
     "electron": "^45.6.2",
     "electron-builder": "^26.18.0",
