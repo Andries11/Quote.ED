@@ -15,13 +15,14 @@ Customers, products (with their materials), materials, production units, materia
 ## How it works
 - **Change tracking** (migrations 12, 14, 15): every synced row has a random `syncId` and a `syncUpdatedAt` time, kept by SQLite triggers. A line change moves its parent's time. Deleting a unit leaves a `sync_tombstone` row ("deleted at T"), so the other PCs delete it too instead of sending it back. Lines leave no tombstone (#407).
 - **Pairing code** (`src/infra/SyncCrypto.ts`): 12 characters, 60 random bits, made by the first PC. scrypt turns it into the group key. Every message is AES-256-GCM encrypted and signed with it; a PC with another code can neither read nor change anything.
-- **Finding PCs** (`src/infra/LanDiscovery.ts`): every 5 s each PC sends a small encrypted announcement (UDP port 47826) to each local network's broadcast address.
-- **Exchange** (`src/infra/LanLink.ts`, `src/services/SyncExchange.ts`): every 10 s each PC pulls from each other PC over TCP. It compares a fingerprint per kind, then fetches only newer records, 200 per message. Each answer must repeat the question's random tag. Only private addresses on this PC's own networks are accepted (`src/infra/lanAddresses.ts`).
+- **Finding PCs** (`src/infra/LanDiscovery.ts`): every 5 s each PC sends a small encrypted announcement (UDP port 47826) to each local network's broadcast address. It names the PC's own addresses; a copy that arrives from any other address is ignored, so a device that resends one cannot redirect pulls to itself (#419).
+- **Exchange** (`src/infra/LanLink.ts`, `src/services/SyncExchange.ts`): every 10 s each PC pulls from each other PC over TCP. It compares a fingerprint per kind, then fetches only newer records, 200 per message. Each answer must repeat the question's random tag. Only private addresses on this PC's own networks are accepted (`src/infra/lanAddresses.ts`). The answering PC reads a question of at most 64 KB that arrives whole within 5 s, and closes any other connection; answers may be up to 16 MB (#419).
 - **Applying** (`src/repositories/SyncRepository.ts`): each record in its own savepoint. A record that points at something not here yet waits for the next round. Only this PC's own column names are ever used in SQL. A clash on a unit name keeps the unit with the smaller `syncId` on every PC. A clash on a number is shown on the Sync screen.
 - **Versions:** PCs sync only when they run the same database version. Otherwise the Sync screen asks to update every PC.
 
 ## Limits (known, accepted)
 - Untested on real PCs until the owner tries two PCs (#383). The Windows Firewall asks once to allow Quote.ED on private networks; with a "Public" network profile, guest Wi-Fi isolation or a VPN, PCs cannot see each other.
 - "Newest" uses each PC's clock; Windows keeps clocks right automatically.
+- A PC on a build from before #419 does not name its addresses in its announcements, so newer PCs ignore it until it is updated too.
 - If two PCs invoice the same quote while apart, the second invoice is not copied and is listed on the Sync screen.
 - Restoring a backup on one PC of a group: the other PCs' newer changes come back on the next sync.

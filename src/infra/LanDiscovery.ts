@@ -14,6 +14,8 @@ export interface DiscoveryOptions {
   port: number;
   /** where to send announcements: each local network's broadcast address */
   targets: () => { address: string; port: number }[];
+  /** this PC's own addresses, sent inside each announcement: a copy that arrives from any other address is ignored (#419) */
+  addresses: () => string[];
   /** whether an address is on this PC's local network */
   isLan: (address: string) => boolean;
   onBeacon: (b: Beacon, address: string) => void;
@@ -46,25 +48,26 @@ export class LanDiscovery {
   }
 
   /**
-   * Handles one announcement: ignored unless it comes from the local network and opens with the group key.
+   * Handles one announcement: ignored unless it comes from the local network, opens with the group key and comes from an address it
+   * names, so a device that sends a copy on from its own address cannot redirect pulls to itself (#419).
    * @param msg what arrived
    * @param address who sent it
    */
   private receive(msg: Buffer, address: string): void {
     if (msg.length > 2048 || !this.o.isLan(address)) return;
-    const b = unseal(this.o.key, msg) as Partial<Beacon> | undefined;
-    if (!b || typeof b.pc !== 'string' || typeof b.name !== 'string' || !Number.isInteger(b.port) || typeof b.schema !== 'number' || typeof b.app !== 'string') return;
+    const b = unseal(this.o.key, msg) as Partial<Beacon> & { from?: unknown } | undefined;
+    if (!b || !Array.isArray(b.from) || !b.from.includes(address) || typeof b.pc !== 'string' || typeof b.name !== 'string' || !Number.isInteger(b.port) || typeof b.schema !== 'number' || typeof b.app !== 'string') return;
     this.o.onBeacon({ pc: b.pc.slice(0, 64), name: b.name.slice(0, 64), port: b.port as number, schema: b.schema, app: b.app.slice(0, 20) }, address);
   }
 
   /**
-   * Announces this PC to every local network.
+   * Announces this PC, with its own addresses, to every local network.
    * @param b what to announce
    */
   announce(b: Beacon): void {
     const s = this.socket;
     if (!s) return;
-    const msg = seal(this.o.key, b);
+    const msg = seal(this.o.key, { ...b, from: this.o.addresses() });
     for (const t of this.o.targets()) s.send(msg, t.port, t.address, () => undefined);
   }
 

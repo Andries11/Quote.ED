@@ -1,5 +1,6 @@
 // Shared by the sync tests (#383): PCs of a group on this one machine. The real LanDiscovery and LanLink run over 127.0.0.1 with their real
-// address check; only where announcements go differs (each listening PC's own UDP port instead of a network's broadcast address).
+// address check; only where announcements go differs (each listening PC's own UDP port instead of a network's broadcast address), and each
+// PC names 127.0.0.1 as its own address in its announcements (#419), as a real PC names its local network addresses.
 import { join } from 'node:path';
 import { Database } from '../src/infra/Database';
 import { LanDiscovery } from '../src/infra/LanDiscovery';
@@ -21,7 +22,7 @@ export function loopbackNetwork(): () => SyncNetwork {
   return () => ({
     discovery: (key, onBeacon) => {
       let mine = 0;
-      const d = new LanDiscovery({ key, port: 0, isLan, onBeacon, targets: () => [...ports].filter(p => p !== mine).map(port => ({ address: '127.0.0.1', port })) });
+      const d = new LanDiscovery({ key, port: 0, isLan, onBeacon, targets: () => [...ports].filter(p => p !== mine).map(port => ({ address: '127.0.0.1', port })), addresses: () => ['127.0.0.1'] });
       return {
         start: async () => { mine = await d.start(); ports.add(mine); return mine; },
         announce: b => d.announce(b),
