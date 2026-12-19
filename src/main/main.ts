@@ -82,6 +82,7 @@ class Application {
       backupsDir: dirs.backups,
     });
     sweepAtStart(this.container.backupService, preferences);   // backup check copies hold customer data: removed at start (#263); old temp folders only until gone once (#303)
+    this.container.repositories.tombstones.removeLineTombstones();   // line deletion records v0.6.2 stored on every save are removed at start (#407)
     this.router = new IpcRouter(this.container.ipcServices, IPC_ALLOWLIST, this.logger);
     this.files = new FileActions(dirs, this.container.settingsService, this.container.backupService, this.container.diagnosticsService, this.previews,
       new GuideFiles(app.isPackaged ? join(process.resourcesPath, 'user-guide') : join(app.getAppPath(), 'docs', 'user-guide')));

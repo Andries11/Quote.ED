@@ -5,7 +5,8 @@
 //   S2  every existing row in every syncable table gets a non-empty syncId, all different, and the epoch syncUpdatedAt
 //   S3  a row added later gets its own different syncId and a current syncUpdatedAt
 //   S4  editing a row moves its syncUpdatedAt forward, and keeps its syncId
-//   S5  deleting a row writes a tombstone with the table and syncId; deleting a quote also records its lines (cascade)
+//   S5  deleting a row writes a tombstone with the table and syncId. Its lines leave none: from migration 14 (#407) lines move with their quote,
+//       so only the quote's deletion is recorded (changed from #381, where lines were recorded too and filled the table on every save)
 //   S6  the safety copy of the version-11 file is kept
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -70,7 +71,7 @@ describe('migration 12: unique ids and change tracking (#381)', () => {
     expect(after.syncUpdatedAt > EPOCH).toBe(true);
     n.close();
   });
-  it('S5: deleting rows leaves tombstones, including a quote\'s lines', () => {
+  it('S5: deleting a quote leaves its tombstone, and none for its lines (#407)', () => {
     const { file } = old();
     const n = open(file);
     const quote = n.raw.prepare('SELECT id, syncId FROM quote LIMIT 1').get() as { id: number; syncId: string };
@@ -79,7 +80,8 @@ describe('migration 12: unique ids and change tracking (#381)', () => {
     n.raw.prepare('DELETE FROM quote WHERE id = ?').run(quote.id);
     const t = n.raw.prepare('SELECT tableName, syncId FROM sync_tombstone').all() as { tableName: string; syncId: string }[];
     expect(t).toContainEqual({ tableName: 'quote', syncId: quote.syncId });
-    for (const id of lineIds) expect(t).toContainEqual({ tableName: 'quote_item', syncId: id });
+    expect(lineIds.length).toBeGreaterThan(0);
+    for (const id of lineIds) expect(t).not.toContainEqual({ tableName: 'quote_item', syncId: id });
     n.close();
   });
   it('S6: the safety copy is kept', () => {

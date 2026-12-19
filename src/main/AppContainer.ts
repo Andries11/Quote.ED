@@ -14,6 +14,7 @@ import { MaterialUnitService } from '../services/MaterialUnitService';
 import { QuoteRepository } from '../repositories/QuoteRepository';
 import { InvoiceRepository } from '../repositories/InvoiceRepository';
 import { SequenceRepository } from '../repositories/SequenceRepository';
+import { TombstoneRepository } from '../repositories/TombstoneRepository';
 import { SettingsService } from '../services/SettingsService';
 import { CustomerService } from '../services/CustomerService';
 import { ProductService } from '../services/ProductService';
@@ -55,6 +56,7 @@ export class AppContainer {
   readonly repositories: {
     settings: SettingsRepository; customers: CustomerRepository; products: ProductRepository; materials: MaterialRepository;
     quotes: QuoteRepository; invoices: InvoiceRepository; sequences: SequenceRepository; productionUnits: ProductionUnitRepository; materialUnits: MaterialUnitRepository;
+    tombstones: TombstoneRepository;
   };
   readonly settingsService: SettingsService;
   readonly customerService: CustomerService;
@@ -84,6 +86,7 @@ export class AppContainer {
       settings: new SettingsRepository(database), customers: new CustomerRepository(database), products: new ProductRepository(database),
       materials: new MaterialRepository(database), quotes: new QuoteRepository(database), invoices: new InvoiceRepository(database),
       sequences: new SequenceRepository(database), productionUnits: new ProductionUnitRepository(database), materialUnits: new MaterialUnitRepository(database),
+      tombstones: new TombstoneRepository(database),
     };
     // Known customer names are masked wherever they appear in log text (#158); the list is re-read every 30 s. Every customer, not the
     // first 500 a screen list shows (#315).

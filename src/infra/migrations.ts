@@ -278,6 +278,18 @@ INSERT INTO material_unit (name) VALUES ('each'), ('meter'), ('pair');
 INSERT OR IGNORE INTO material_unit (name) SELECT DISTINCT TRIM(unitOfMeasure) FROM material WHERE TRIM(unitOfMeasure) <> '' ORDER BY TRIM(unitOfMeasure) COLLATE NOCASE;
 `,
   },
+  {
+    version: 14,
+    name: 'quote, invoice and product lines leave no deletion records (ticket #407)',
+    // Drops three triggers only: no table, column or row changes. Every save replaces all lines, so these triggers filled sync_tombstone
+    // without limit; sync moves lines together with their quote, invoice or product (#380), so line deletions need no record. Line records
+    // already stored are removed by the app at start (TombstoneRepository), not here.
+    sql: `
+DROP TRIGGER IF EXISTS quote_item_sync_delete;
+DROP TRIGGER IF EXISTS invoice_item_sync_delete;
+DROP TRIGGER IF EXISTS product_material_sync_delete;
+`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
