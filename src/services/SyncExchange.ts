@@ -1,12 +1,12 @@
 import { randomBytes } from 'node:crypto';
-import { deletionsToApply, idsToFetch, inParts, type Stamp } from '../domain/SyncRules';
+import { clockGap, deletionsToApply, idsToFetch, inParts, type Stamp } from '../domain/SyncRules';
 import { SYNC_KINDS, type SyncRepository } from '../repositories/SyncRepository';
 
 /** The most records asked for in one message, so a first copy of a big shop never builds one huge message. */
 export const RECORDS_PER_MESSAGE = 200;
 
-/** What one pull from another PC did. */
-export interface PullResult { applied: number; waiting: number; problems: string[] }
+/** What one pull from another PC did. `clockGap`: how far apart the two PCs' clocks are, in words, when more than 5 minutes (#417). */
+export interface PullResult { applied: number; waiting: number; problems: string[]; clockGap: string | null }
 
 /** Thrown when the other PC runs a different Quote.ED version: PCs only sync when every PC has the same version. */
 export class SyncVersionError extends Error {
@@ -24,8 +24,10 @@ export class SyncExchange {
    * @param repo this PC's sync data
    * @param schema this PC's database version: PCs sync only when it is the same
    * @param appVersion this PC's app version, told to the other PC when versions differ
+   * @param now this PC's clock in ms since 1970, sent in the summary answer and compared with the other PC's (#417; tests set another)
+   * @param isStarter whether sync was started on this PC: only that PC hands out number letters (#416)
    */
-  constructor(private readonly repo: SyncRepository, private readonly schema: number, private readonly appVersion: string) {}
+  constructor(private readonly repo: SyncRepository, private readonly schema: number, private readonly appVersion: string, private readonly now: () => number = Date.now, private readonly isStarter: () => boolean = () => false) {}
 
   /**
    * Answers one question from another PC in the group. A malformed question gets an error answer; nothing here writes.
@@ -36,8 +38,9 @@ export class SyncExchange {
     const r = (typeof q === 'object' && q !== null ? q : {}) as Record<string, unknown>;
     const c = typeof r.c === 'string' ? r.c.slice(0, 64) : '';
     if (r.schema !== this.schema) return { c, error: 'version', app: this.appVersion };
-    if (r.op === 'summary') return { c, digests: this.repo.digests(), counts: this.repo.counts() };
+    if (r.op === 'summary') return { c, digests: this.repo.digests(), counts: this.repo.counts(), now: new Date(this.now()).toISOString() };
     if (r.op === 'join') {   // the one question that writes here: the joining PC is listed and gets its number letter (#385)
+      if (!this.isStarter()) return { c, error: 'not the first PC' };   // letters come only from the PC where sync was started (#416)
       if (typeof r.pc !== 'string' || !/^[0-9a-f]{16}$/.test(r.pc) || typeof r.name !== 'string') return { c, error: 'bad question' };
       const letter = this.repo.letterFor(r.pc, r.name);
       return letter ? { c, letter } : { c, error: 'no letters' };
@@ -77,15 +80,15 @@ export class SyncExchange {
   }
 
   /**
-   * Asks the PC this one joins through for this PC's number letter (it also lists this PC in the group).
+   * Asks the PC where sync was started for this PC's number letter (it also lists this PC in the group). Any other PC refuses (#416).
    * @param send asks the other PC one question and resolves with its answer
    * @param pcId this PC's id
    * @param name this PC's name
    * @returns the letter
-   * @throws Error when the group has no letters left
+   * @throws Error when the other PC did not start the group, or the group has no letters left
    */
   async letterFrom(send: (q: object) => Promise<unknown>, pcId: string, name: string): Promise<string> {
-    const r = await this.ask(send, { op: 'join', pc: pcId, name }).catch((e: Error) => { throw /could not answer/.test(e.message) ? new Error('This sync group has no number letters left.') : e; });
+    const r = await this.ask(send, { op: 'join', pc: pcId, name }).catch((e: Error) => { throw /could not answer/.test(e.message) ? new Error('The other PC gave no letter: it did not start the group, or no letters are left.') : e; });
     if (typeof r.letter !== 'string' || !/^[A-Z]$/.test(r.letter)) throw new Error('The other PC gave no number letter.');
     return r.letter;
   }
@@ -93,13 +96,15 @@ export class SyncExchange {
   /**
    * Fetches everything that is newer on another PC and applies it here, kind by kind, in the order that puts what a record points at first.
    * @param send asks the other PC one question and resolves with its answer
-   * @returns what was applied, what waits for a later round, and problems to show
+   * @returns what was applied, what waits for a later round, problems to show, and how far apart the clocks are when more than 5 minutes
    * @throws SyncVersionError when the other PC runs another version; Error when it does not answer properly
    */
   async pullFrom(send: (q: object) => Promise<unknown>): Promise<PullResult> {
     const ask = (q: object) => this.ask(send, q);
-    const res: PullResult = { applied: 0, waiting: 0, problems: [] };
-    const theirs = (await ask({ op: 'summary' })).digests as Record<string, unknown> | undefined;
+    const res: PullResult = { applied: 0, waiting: 0, problems: [], clockGap: null };
+    const summary = await ask({ op: 'summary' });
+    res.clockGap = clockGap(summary.now, this.now());   // measured as the answer arrives; the pull still runs (#417)
+    const theirs = summary.digests as Record<string, unknown> | undefined;
     const mine = this.repo.digests();
     for (const kind of SYNC_KINDS) {
       if (!theirs || theirs[kind.name] === mine[kind.name]) continue;

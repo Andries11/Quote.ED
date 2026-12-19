@@ -348,7 +348,7 @@ export default {
         'Sinkroniseer tussen rekenaars: hierdie deel van Besigheidsinstellings.',
         'Begin sinkroniseer op hierdie rekenaar ("Start syncing on this PC"): druk dit op die rekenaar wat jou data het. Dit wys dan \'n kode.',
         'Tik daardie kode hier op elke ander rekenaar.',
-        'Sluit aan ("Join"): vind die eerste rekenaar op jou netwerk (dit neem tot 12 sekondes) en kopieer sy data na hierdie rekenaar. As hierdie rekenaar reeds kwotasies of kliënte het, vra die program eers, stoor hulle in \'n rugsteun in Documents\\QuoteED\\Backups en vervang hulle dan.',
+        'Sluit aan ("Join"): vind die eerste rekenaar op jou netwerk (dit neem tot 12 sekondes) en kopieer sy data na hierdie rekenaar. Die eerste rekenaar moet aan wees, met Quote.ED oop: net dié rekenaar deel die nommerletters uit. As hierdie rekenaar reeds kwotasies of kliënte het, vra die program eers, stoor hulle in \'n rugsteun in Documents\\QuoteED\\Backups en vervang hulle dan.',
       ],
       notes: [
         { kind: 'warning', text: 'Begin sinkronisering op die rekenaar wat jou regte data het. \'n Rekenaar wat aansluit, neem die groep se data.' },
@@ -360,8 +360,9 @@ export default {
       summary: 'Hierdie rekenaar is in \'n sinkroniseergroep. Elke paar sekondes vind dit die ander rekenaars op jou netwerk en kopieer wat verander het. As dieselfde rekord op twee rekenaars verander is, word die nuutste verandering gehou.',
       marks: [
         'Sinkronisering is aan ("Sync is on"): haal die regmerkie af om sinkronisering op hierdie rekenaar te stop. Die groep en sy kode bly.',
-        'Die kode om ander rekenaars te laat aansluit. Hou dit privaat: wie dit het, kan op jou netwerk aansluit.',
-        'Die kwotasienommers van hierdie rekenaar. Die eerste rekenaar hou sy nommers; elke rekenaar wat aansluit, kry sy eie letter, byvoorbeeld QT-B000001, sodat twee rekenaars nooit dieselfde nommer gebruik nie.',
+        'Die kode om ander rekenaars te laat aansluit. Dit bly versteek (••••-••••-••••) totdat jy "Show code" druk. Hou dit privaat: wie dit het, kan op jou netwerk aansluit.',
+        'Wys kode ("Show code"): wys die kode sodat jy dit op \'n ander rekenaar kan tik. "Hide code" versteek dit weer. Wanneer jy later na Besigheidsinstellings terugkeer, is die kode weer versteek.',
+        'Die kwotasienommers van hierdie rekenaar. Die eerste rekenaar hou sy nommers; elke rekenaar wat aansluit, kry sy eie letter van die eerste rekenaar, byvoorbeeld QT-B000001, sodat twee rekenaars nooit dieselfde nommer gebruik nie.',
         'Nog geen ander rekenaar gevind nie: wat om na te gaan as die ander rekenaars nie gelys word nie.',
         'Sinkroniseer nou ("Sync now"): kopieer veranderinge dadelik in plaas daarvan om \'n paar sekondes te wag.',
         'Verlaat die sinkroniseergroep ("Leave the sync group"): hierdie rekenaar hou op sinkroniseer en vergeet die kode. Sy data bly.',
@@ -403,7 +404,7 @@ export default {
       summary: 'Alles word op hierdie rekenaar gestoor. \'n Rugsteun hou \'n veilige kopie van al jou kliënte, produkte, kwotasies en fakture in een lêer.',
       marks: [
         '"Create backup": die program vra eers "Create a backup?". Druk "Choose where to save" om aan te gaan (of Cancel). Dan kies jy waar die lêer heen gaan; die program stel Documents\\QuoteED\\Backups voor. Die naam bevat die datum en tyd.',
-        '"Restore backup": die program vra eers "Replace ALL your current data?". Cancel is die veilige antwoord. As jy "Yes, replace my data" druk, kies jy die rugsteunlêer, en Windows vra nog een keer voordat enigiets vervang word. Die lêer word eers nagegaan, en \'n veiligheidskopie van wat hier was, word bewaar.',
+        '"Restore backup": die program vra eers "Replace ALL your current data?". Cancel is die veilige antwoord. As jy "Yes, replace my data" druk, kies jy die rugsteunlêer, en Windows vra nog een keer voordat enigiets vervang word. Die lêer word eers nagegaan, en \'n veiligheidskopie van wat hier was, word bewaar. As hierdie rekenaar met ander rekenaars sinkroniseer, word sinkronisering hier afgeskakel; "Sync between PCs" in Besigheidsinstellings sê hoekom.',
         '"Open data folder": maak die gids oop waar die program sy inligting hou.',
       ],
       notes: [

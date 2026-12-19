@@ -6,6 +6,7 @@
 //      network (\\server\share) and device (\\?\, \\.\) paths are outside
 //   P2 Settings refuse a logo path outside the logos folder, with a message that says what to do; empty (no logo) and a logo inside are fine
 //   P3 a PDF never reads a logo outside the logos folder, from the live settings or from a document's frozen copy; it prints without it
+//      (#418: a document issued on another PC uses this PC's own logo file of the same name instead; see tests/syncLogo.test.ts)
 import { describe, expect, it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, win32 } from 'node:path';

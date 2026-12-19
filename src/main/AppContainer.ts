@@ -111,7 +111,7 @@ export class AppContainer {
     this.pdfService = new PdfService(r.quotes, r.invoices, r.customers, r.settings, logos);
     this.dashboardService = new DashboardService(r.quotes, r.invoices);
     this.financeService = new FinanceService(new FinanceRepository(database));
-    this.backupService = new BackupService(database, logger);
+    this.backupService = new BackupService(database, logger, undefined, () => this.syncService?.switchOffForRestore());
     const counts = new DiagnosticsRepository(database);
     const storage = new StorageReport({ databaseFile: database.path, logsDir: logger.folder ?? '', backupsDir: platform?.backupsDir ?? null }, DEFAULT_LIMITS);
     this.diagnosticsService = new DiagnosticsService(logger, () => systemFacts({ version: platform?.appVersion ?? 'dev', isPackaged: platform?.isPackaged ?? false, dbFile: database.path, schemaVersion: database.schemaVersion, tableCounts: () => counts.tableCounts() }), Date.now, () => storage.measure());
