@@ -340,6 +340,33 @@ export default {
       ],
       notes: [{ kind: 'tip', text: 'The finish date on a job card is worked out for days, weeks and months. For any other unit the card says "not worked out".' }],
     },
+    'sync-start': {
+      title: 'Sync between PCs: getting started',
+      summary: 'Keep the same customers, products, quotes and invoices on every PC in your shop. Sync uses only your shop\'s own network, never the internet, and stays off until you start it.',
+      marks: [
+        'Sync between PCs: this part of Business settings.',
+        'Start syncing on this PC: press this on the PC that has your data. It then shows a code.',
+        'On each other PC, type that code here.',
+        'Join: finds the first PC on your network (this takes up to 12 seconds) and copies its data to this PC. If this PC already has quotes or customers, the app asks first, saves them in a backup in Documents\\QuoteED\\Backups and then replaces them.',
+      ],
+      notes: [
+        { kind: 'warning', text: 'Start syncing on the PC that has your real data. A PC that joins takes the data of the group.' },
+        { kind: 'note', text: 'The first time, Windows Firewall asks whether Quote.ED may use the network. Allow it on private networks.' },
+      ],
+    },
+    'sync-group': {
+      title: 'Sync between PCs: in a group',
+      summary: 'This PC is in a sync group. Every few seconds it finds the other PCs on your network and copies what changed. If the same record was changed on two PCs, the newest change is kept.',
+      marks: [
+        'Sync is on: untick it to pause sync on this PC. The group and its code are kept.',
+        'The code for joining other PCs. Keep it private: whoever has it can join on your network.',
+        'The quote numbers of this PC. The first PC keeps its numbers; each PC that joins gets its own letter, for example QT-B000001, so two PCs never use the same number.',
+        'No other PC found yet: what to check when the other PCs are not listed.',
+        'Sync now: copies changes straight away instead of waiting a few seconds.',
+        'Leave the sync group: this PC stops syncing and forgets the code. Its data stays.',
+      ],
+      notes: [{ kind: 'tip', text: 'A PC away from the shop keeps working. Its changes are copied when it is back on the shop network.' }],
+    },
     diagnostics: {
       title: 'If something goes wrong: send the diagnostics file',
       summary: 'The app keeps a small activity and error log on this computer. If something goes wrong and you cannot explain it, save one file and send it to your developer. Personal details are masked as far as possible; please glance through the file before you send it. The app never sends it anywhere.',

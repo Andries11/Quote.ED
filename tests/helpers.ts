@@ -17,7 +17,9 @@ const quietUpdater = { autoDownload: false, autoInstallOnAppQuit: false, allowPr
 
 /** The same wiring as production (including the update and what's-new services), with a fake updater and a temp preferences file. */
 export function fakePlatform(over: Partial<PlatformServices> = {}): PlatformServices {
-  return { updater: quietUpdater, preferences: new AppPreferences(join(mkdtempSync(join(tmpdir(), 'lq-prefs-')), 'preferences.json')), appVersion: '0.2.0', isPackaged: false, readChangelog: () => null, isExistingInstall: false, ...over };
+  const dir = mkdtempSync(join(tmpdir(), 'lq-prefs-'));
+  return { updater: quietUpdater, preferences: new AppPreferences(join(dir, 'preferences.json')), appVersion: '0.2.0', isPackaged: false, readChangelog: () => null, isExistingInstall: false,
+    sync: { file: join(dir, 'sync.json'), pcName: 'Test PC' }, ...over };   // sync stays off: no sync.json, so no network piece is ever opened
 }
 
 export function memoryApp(clock: Clock = new FixedClock()) {

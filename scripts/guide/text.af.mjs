@@ -341,6 +341,33 @@ export default {
       ],
       notes: [{ kind: 'tip', text: 'Die voltooiingsdatum op \'n werkkaart word vir dae, weke en maande ("days", "weeks", "months") uitgewerk. Vir enige ander eenheid sê die kaart "not worked out".' }],
     },
+    'sync-start': {
+      title: 'Sinkroniseer tussen rekenaars: begin (Sync between PCs)',
+      summary: 'Hou dieselfde kliënte, produkte, kwotasies en fakture op elke rekenaar in jou winkel. Sinkronisering gebruik net jou winkel se eie netwerk, nooit die internet nie, en bly af totdat jy dit begin.',
+      marks: [
+        'Sinkroniseer tussen rekenaars: hierdie deel van Besigheidsinstellings.',
+        'Begin sinkroniseer op hierdie rekenaar ("Start syncing on this PC"): druk dit op die rekenaar wat jou data het. Dit wys dan \'n kode.',
+        'Tik daardie kode hier op elke ander rekenaar.',
+        'Sluit aan ("Join"): vind die eerste rekenaar op jou netwerk (dit neem tot 12 sekondes) en kopieer sy data na hierdie rekenaar. As hierdie rekenaar reeds kwotasies of kliënte het, vra die program eers, stoor hulle in \'n rugsteun in Documents\\QuoteED\\Backups en vervang hulle dan.',
+      ],
+      notes: [
+        { kind: 'warning', text: 'Begin sinkronisering op die rekenaar wat jou regte data het. \'n Rekenaar wat aansluit, neem die groep se data.' },
+        { kind: 'note', text: 'Die eerste keer vra Windows Firewall of Quote.ED die netwerk mag gebruik. Laat dit toe op private netwerke.' },
+      ],
+    },
+    'sync-group': {
+      title: 'Sinkroniseer tussen rekenaars: in \'n groep',
+      summary: 'Hierdie rekenaar is in \'n sinkroniseergroep. Elke paar sekondes vind dit die ander rekenaars op jou netwerk en kopieer wat verander het. As dieselfde rekord op twee rekenaars verander is, word die nuutste verandering gehou.',
+      marks: [
+        'Sinkronisering is aan ("Sync is on"): haal die regmerkie af om sinkronisering op hierdie rekenaar te stop. Die groep en sy kode bly.',
+        'Die kode om ander rekenaars te laat aansluit. Hou dit privaat: wie dit het, kan op jou netwerk aansluit.',
+        'Die kwotasienommers van hierdie rekenaar. Die eerste rekenaar hou sy nommers; elke rekenaar wat aansluit, kry sy eie letter, byvoorbeeld QT-B000001, sodat twee rekenaars nooit dieselfde nommer gebruik nie.',
+        'Nog geen ander rekenaar gevind nie: wat om na te gaan as die ander rekenaars nie gelys word nie.',
+        'Sinkroniseer nou ("Sync now"): kopieer veranderinge dadelik in plaas daarvan om \'n paar sekondes te wag.',
+        'Verlaat die sinkroniseergroep ("Leave the sync group"): hierdie rekenaar hou op sinkroniseer en vergeet die kode. Sy data bly.',
+      ],
+      notes: [{ kind: 'tip', text: '\'n Rekenaar weg van die winkel werk steeds. Sy veranderinge word gekopieer wanneer dit terug is op die winkel se netwerk.' }],
+    },
     diagnostics: {
       title: 'As iets verkeerd loop: stuur die diagnostiese lêer (diagnostics file)',
       summary: 'Die program hou \'n klein aktiwiteit- en foutlêer op hierdie rekenaar. As iets verkeerd loop en jy dit nie kan verduidelik nie, stoor een lêer en stuur dit aan jou ontwikkelaar. Persoonlike besonderhede word so ver moontlik gemasker; kyk asseblief deur die lêer voordat jy dit stuur. Die program stuur dit nooit êrens heen nie.',

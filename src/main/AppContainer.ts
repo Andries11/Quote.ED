@@ -129,7 +129,7 @@ export class AppContainer {
 
   /**
    * The services the screen may call through the IPC router (the allowlist decides which methods).
-   * @returns the services by name, with the update and what's-new services only when a platform was given
+   * @returns the services by name, with the update, what's-new and sync services only when a platform was given
    */
   get ipcServices(): Record<string, object> {
     return {
@@ -138,6 +138,7 @@ export class AppContainer {
       DashboardService: this.dashboardService, FinanceService: this.financeService, DiagnosticsService: this.diagnosticsService,
       ...(this.updateService ? { UpdateService: this.updateService } : {}),
       ...(this.whatsNewService ? { WhatsNewService: this.whatsNewService } : {}),
+      ...(this.syncService ? { SyncService: this.syncService } : {}),
     };
   }
 }
