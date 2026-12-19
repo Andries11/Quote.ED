@@ -20,6 +20,29 @@ export function isNewer(held: string | undefined, incoming: string): boolean {
 }
 
 /**
+ * Whether a time from another PC has the one format sync uses (#417), as SQLite's strftime('%Y-%m-%dT%H:%M:%fZ') writes it. Only then does
+ * comparing times as text compare them as times. '' stays allowed: it is older than anything, and the group's list of PCs travels with it.
+ * @param at the time as received
+ * @returns true for YYYY-MM-DDTHH:MM:SS.sssZ or ''
+ */
+export function isSyncTime(at: unknown): at is string {
+  return typeof at === 'string' && /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)?$/.test(at);
+}
+
+/**
+ * How far another PC's clock is from this PC's, in plain words, when more than 5 minutes (#417): "newest" is judged by each PC's own clock.
+ * @param theirs the other PC's clock as it sent it
+ * @param mine this PC's clock, in ms since 1970
+ * @returns about how far, such as "12 minutes", "3 hours" or "2 days"; null for 5 minutes or less, or when no time was sent
+ */
+export function clockGap(theirs: unknown, mine: number): string | null {
+  const ms = isSyncTime(theirs) ? Math.abs(Date.parse(theirs) - mine) : NaN;
+  if (!(ms > 5 * 60_000)) return null;   // also when the time cannot be read
+  const m = Math.round(ms / 60_000);
+  return m < 120 ? `${m} minutes` : m < 2880 ? `${Math.round(m / 60)} hours` : `${Math.round(m / 1440)} days`;
+}
+
+/**
  * The records to fetch from another PC: those it has in a newer version than this PC, unless this PC deleted them later than that version.
  * @param theirs the other PC's records as [syncId, time]
  * @param mine what this PC holds of the same kind

@@ -62,7 +62,7 @@ export class AppContainer {
   readonly repositories: {
     settings: SettingsRepository; customers: CustomerRepository; products: ProductRepository; materials: MaterialRepository;
     quotes: QuoteRepository; invoices: InvoiceRepository; sequences: SequenceRepository; productionUnits: ProductionUnitRepository; materialUnits: MaterialUnitRepository;
-    tombstones: TombstoneRepository;
+    tombstones: TombstoneRepository; sync: SyncRepository;
   };
   readonly settingsService: SettingsService;
   readonly customerService: CustomerService;
@@ -93,7 +93,7 @@ export class AppContainer {
       settings: new SettingsRepository(database), customers: new CustomerRepository(database), products: new ProductRepository(database),
       materials: new MaterialRepository(database), quotes: new QuoteRepository(database), invoices: new InvoiceRepository(database),
       sequences: new SequenceRepository(database, () => this.syncService?.letter() ?? ''), productionUnits: new ProductionUnitRepository(database), materialUnits: new MaterialUnitRepository(database),
-      tombstones: new TombstoneRepository(database),
+      tombstones: new TombstoneRepository(database), sync: new SyncRepository(database, ids => this.customerService.refreshDocumentsOf(ids)),   // #414
     };
     // Known customer names are masked wherever they appear in log text (#158); the list is re-read every 30 s. Every customer, not the
     // first 500 a screen list shows (#315).
@@ -111,7 +111,7 @@ export class AppContainer {
     this.pdfService = new PdfService(r.quotes, r.invoices, r.customers, r.settings, logos);
     this.dashboardService = new DashboardService(r.quotes, r.invoices);
     this.financeService = new FinanceService(new FinanceRepository(database));
-    this.backupService = new BackupService(database, logger);
+    this.backupService = new BackupService(database, logger, undefined, () => this.syncService?.switchOffForRestore());
     const counts = new DiagnosticsRepository(database);
     const storage = new StorageReport({ databaseFile: database.path, logsDir: logger.folder ?? '', backupsDir: platform?.backupsDir ?? null }, DEFAULT_LIMITS);
     this.diagnosticsService = new DiagnosticsService(logger, () => systemFacts({ version: platform?.appVersion ?? 'dev', isPackaged: platform?.isPackaged ?? false, dbFile: database.path, schemaVersion: database.schemaVersion, tableCounts: () => counts.tableCounts() }), Date.now, () => storage.measure());
@@ -120,7 +120,7 @@ export class AppContainer {
       this.whatsNewService = new WhatsNewService(platform.preferences, platform.readChangelog, platform.appVersion, platform.isExistingInstall);
       if (platform.sync) {
         this.syncService = new SyncService({
-          repo: new SyncRepository(database), settings: new SyncSettings(platform.sync.file), logger, backup: file => this.backupService.createBackup(file),
+          repo: r.sync, settings: new SyncSettings(platform.sync.file), logger, backup: file => this.backupService.createBackup(file),
           backupsDir: platform.backupsDir ?? null, pcName: platform.sync.pcName, appVersion: platform.appVersion, schema: LATEST_SCHEMA_VERSION, network: platform.sync.network, findMs: platform.sync.findMs,
         });
       }

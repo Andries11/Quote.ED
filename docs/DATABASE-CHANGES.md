@@ -26,3 +26,6 @@ Adds `syncId`/`syncUpdatedAt` and the usual triggers to `material_unit` (it arri
 
 ## Migration 16: the PCs of a sync group (ticket #385)
 Adds the `sync_pc` table (letter, name, joined time; synced like the other lists), so every PC knows which number letters are taken, also while a PC is away. One letter per PC (`UNIQUE`). Additive only. Tested by `tests/migrationSyncPcs.test.ts`.
+
+## Migration 17: new customer details on a document are not an edit of it (ticket #414)
+Re-creates `quote_sync_update` and `invoice_sync_update`: a document's sync time moves only when a column other than the id, the sync columns and `customerSnapshot` really changes. A customer edit puts the new details on all their documents (#376); before 17 that made them "newest", and the next sync replaced a payment recorded on another PC. Owner decision on #414 (refresh quietly): each PC puts its own current customer details on its documents when a customer or document arrives (`SyncRepository.apply`, in the same transaction). A later migration that adds a quote or invoice column must re-create these triggers (`tests/migrationQuietRefresh.test.ts` Q3 fails otherwise). No table, column or row changes.

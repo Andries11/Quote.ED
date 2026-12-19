@@ -4,8 +4,8 @@ import { seal, unseal } from './SyncCrypto';
 /** The UDP port PCs of a sync group announce themselves on (#383). */
 export const DISCOVERY_PORT = 47826;
 
-/** What a PC announces, encrypted with the group key so only PCs of the same group can read it. */
-export interface Beacon { pc: string; name: string; port: number; schema: number; app: string }
+/** What a PC announces, encrypted with the group key so only PCs of the same group can read it. `starter`: sync was started on it (#416). */
+export interface Beacon { pc: string; name: string; port: number; schema: number; app: string; starter?: boolean }
 
 /** Where and how to announce, and what to do with an announcement that opens with the group key. */
 export interface DiscoveryOptions {
@@ -57,7 +57,7 @@ export class LanDiscovery {
     if (msg.length > 2048 || !this.o.isLan(address)) return;
     const b = unseal(this.o.key, msg) as Partial<Beacon> & { from?: unknown } | undefined;
     if (!b || !Array.isArray(b.from) || !b.from.includes(address) || typeof b.pc !== 'string' || typeof b.name !== 'string' || !Number.isInteger(b.port) || typeof b.schema !== 'number' || typeof b.app !== 'string') return;
-    this.o.onBeacon({ pc: b.pc.slice(0, 64), name: b.name.slice(0, 64), port: b.port as number, schema: b.schema, app: b.app.slice(0, 20) }, address);
+    this.o.onBeacon({ pc: b.pc.slice(0, 64), name: b.name.slice(0, 64), port: b.port as number, schema: b.schema, app: b.app.slice(0, 20), starter: b.starter === true }, address);
   }
 
   /**

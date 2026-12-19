@@ -46,8 +46,17 @@ export class CustomerService {
   }
 
   /**
+   * Puts each customer's current details on all their quotes and invoices, as a customer edit does (#376). Sync calls it after a customer,
+   * or a quote or invoice of theirs, arrived from another PC, so every PC shows the current details (owner decision on #414: refresh quietly).
+   * @param ids the customers (one that is not here is skipped)
+   */
+  refreshDocumentsOf(ids: number[]): void {
+    for (const id of ids) { const c = this.repo.get(id); if (c) this.refreshDocuments(c); }
+  }
+
+  /**
    * Copies the customer's current details onto the stored customer details of each of their quotes (drafts have none and show the live customer)
-   * and invoices. A quote keeps its own delivery method.
+   * and invoices. A quote keeps its own delivery method. Quiet for sync (migration 17, #414): it does not count as an edit of those documents.
    * @param c the customer after the change
    */
   private refreshDocuments(c: Customer): void {

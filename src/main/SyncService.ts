@@ -57,10 +57,15 @@ export interface Counts { customers: number; products: number; materials: number
 export interface SyncStatus {
   setUp: boolean; on: boolean; code: string | null; pcName: string; letter: string; received: number; problems: string[]; error: string | null;
   peers: { name: string; online: boolean; lastSync: string | null; problem: string | null }[];
+  /** a restored backup switched sync off here (#415): the screen says so and asks before sync is switched on again */
+  restored: boolean;
 }
-/** What Join found. `confirm` asks the person first, because this PC's own data would be replaced (owner decision on #380). */
+/**
+ * What Join found. `confirm` asks the person first, because this PC's own data would be replaced (owner decision on #380).
+ * `starter-away`: the group was heard, but not the PC where sync was started, the only one that hands out letters (#416).
+ */
 export type JoinAnswer =
-  | { outcome: 'bad-code' } | { outcome: 'not-found' }
+  | { outcome: 'bad-code' } | { outcome: 'not-found' } | { outcome: 'starter-away' }
   | { outcome: 'other-version'; peer: string; app: string }
   | { outcome: 'confirm'; peer: string; here: Counts; there: Record<string, number> }
   | { outcome: 'joined'; backup: string | null };
@@ -83,7 +88,7 @@ export class SyncService {
   private readonly exchange: SyncExchange;
   private readonly net: SyncNetwork;
   private readonly now: () => number;
-  private active: { pcId: string; discovery: ReturnType<SyncNetwork['discovery']>; link: ReturnType<SyncNetwork['link']>; port: number; timer: ReturnType<typeof setInterval> } | null = null;
+  private active: { pcId: string; starter: boolean; discovery: ReturnType<SyncNetwork['discovery']>; link: ReturnType<SyncNetwork['link']>; port: number; timer: ReturnType<typeof setInterval> } | null = null;
   private starting: Promise<void> | null = null;
   private round: Promise<void> | null = null;
   private readonly peers = new Map<string, Peer>();
@@ -94,7 +99,7 @@ export class SyncService {
 
   /** @param d what the service works with */
   constructor(private readonly d: SyncDeps) {
-    this.exchange = new SyncExchange(d.repo, d.schema, d.appVersion);
+    this.exchange = new SyncExchange(d.repo, d.schema, d.appVersion, d.now, () => d.settings.get()?.starter === true);
     this.net = d.network ?? localNetwork();
     this.now = d.now ?? Date.now;
   }
@@ -117,7 +122,7 @@ export class SyncService {
   status(): SyncStatus {
     const s = this.d.settings.get(), t = this.now();
     const peers = [...this.peers.values()].sort((a, b) => a.name.localeCompare(b.name)).map(p => ({ name: p.name, online: t - p.seenAt < ONLINE_MS, lastSync: p.lastSync, problem: p.problem }));
-    return { setUp: !!s, on: !!s?.on, code: s?.code ?? null, pcName: this.d.pcName, letter: this.letter(), peers, received: this.received, problems: [...this.problems], error: this.error };
+    return { setUp: !!s, on: !!s?.on, restored: !!s?.restored, code: s?.code ?? null, pcName: this.d.pcName, letter: this.letter(), peers, received: this.received, problems: [...this.problems], error: this.error };
   }
 
   /**
@@ -133,7 +138,7 @@ export class SyncService {
     if (this.d.settings.get()) throw new ValidationError('This PC is already in a sync group.');
     const pcId = randomBytes(8).toString('hex'), letter = this.letter();
     this.d.repo.register(pcId, letter, this.d.pcName);
-    this.d.settings.save({ code: newPairingCode(), pcId, on: true, letter });
+    this.d.settings.save({ code: newPairingCode(), pcId, on: true, letter, starter: true });
     this.log('sync group started on this PC');
     await this.activate();
     return this.status();
@@ -153,6 +158,7 @@ export class SyncService {
     const key = await keyFromCode(c);
     const found = await this.find(key);
     if (!found) return { outcome: 'not-found' };
+    if (found === 'away') return { outcome: 'starter-away' };
     if (found.b.schema !== this.d.schema) return { outcome: 'other-version', peer: found.b.name, app: found.b.app };
     const link = this.net.link(key, () => ({ error: 'not ready' }));
     const there = await this.exchange.countsFrom(q => link.ask(found.address, found.b.port, q));
@@ -169,21 +175,21 @@ export class SyncService {
     const pcId = randomBytes(8).toString('hex');
     const letter = await this.exchange.letterFrom(q => link.ask(found.address, found.b.port, q), pcId, this.d.pcName);   // before anything here is cleared
     this.d.repo.clearForJoin();
-    this.d.settings.save({ code: c, pcId, on: true, letter });
+    this.d.settings.save({ code: c, pcId, on: true, letter, starter: false });
     this.log('joined a sync group', { replacedData: hasData });
     await this.activate();
     return { outcome: 'joined', backup };
   }
 
   /**
-   * Switches sync on or off on this PC; the group and its code are kept.
+   * Switches sync on or off on this PC; the group and its code are kept. Switching on clears the restore notice (#415; the screen asks first).
    * @param on true to switch on
    * @returns the status
    */
   async setOn(on: boolean): Promise<SyncStatus> {
     const s = this.d.settings.get();
     if (!s) throw new ValidationError('This PC is not in a sync group yet.');
-    this.d.settings.save({ ...s, on: on === true });
+    this.d.settings.save({ ...s, on: on === true, restored: s.restored && on !== true });
     if (on === true) await this.activate(); else await this.deactivate();
     return this.status();
   }
@@ -202,26 +208,39 @@ export class SyncService {
   }
 
   /**
+   * A backup is about to replace this PC's data: sync is switched off (the group and code are kept) so that data is not copied to the other
+   * PCs, and the Sync screen says why until sync is switched on again or this PC leaves (#415, owner decision). Nothing happens outside a group.
+   * @returns when sync is off and no other PC can read from this one any more
+   */
+  async switchOffForRestore(): Promise<void> {
+    const s = this.d.settings.get();
+    if (!s) return;
+    this.d.settings.save({ ...s, on: false, restored: true });
+    await this.deactivate();
+    this.log('sync switched off: a backup is being restored');
+  }
+
+  /**
    * Announces this PC and pulls from every PC heard recently, now (the "Sync now" button; the timer does the same for PCs that are due).
    * @returns when the round is done
    */
   syncNow(): Promise<void> { return this.tick(true); }
 
   /**
-   * Listens for a PC of the group for up to FIND_MS (Join).
+   * Listens for up to FIND_MS for the PC where sync was started (Join): only that PC hands out number letters (#416).
    * @param key the group key from the typed code
-   * @returns the first PC heard and its address, or null
+   * @returns that PC and its address; 'away' when only other PCs of the group were heard; null when no PC of the group was heard
    */
-  private async find(key: Buffer): Promise<{ b: Beacon; address: string } | null> {
-    let settle: (v: { b: Beacon; address: string } | null) => void = () => undefined;
+  private async find(key: Buffer): Promise<{ b: Beacon; address: string } | 'away' | null> {
+    let settle: (v: { b: Beacon; address: string } | null) => void = () => undefined, heard = false;
     const result = new Promise<{ b: Beacon; address: string } | null>(r => { settle = r; });
-    const disc = this.net.discovery(key, (b, address) => settle({ b, address }));
+    const disc = this.net.discovery(key, (b, address) => { heard = true; if (b.starter) settle({ b, address }); });
     try { await disc.start(); } catch { return null; }
     const timer = setTimeout(() => settle(null), this.d.findMs ?? FIND_MS);
     const found = await result;
     clearTimeout(timer);
     await disc.stop();
-    return found;
+    return found ?? (heard ? 'away' : null);
   }
 
   /**
@@ -241,7 +260,7 @@ export class SyncService {
         await discovery.start();
         const timer = setInterval(() => void this.tick(false), ANNOUNCE_MS);
         timer.unref?.();
-        this.active = { pcId: s.pcId, discovery, link, port, timer };
+        this.active = { pcId: s.pcId, starter: s.starter, discovery, link, port, timer };
         this.error = null;
         this.log('sync on');
       } catch (e) {
@@ -292,7 +311,7 @@ export class SyncService {
   private async tick(all: boolean): Promise<void> {
     const a = this.active;
     if (!a) return;
-    a.discovery.announce({ pc: a.pcId, name: this.d.pcName, port: a.port, schema: this.d.schema, app: this.d.appVersion });
+    a.discovery.announce({ pc: a.pcId, name: this.d.pcName, port: a.port, schema: this.d.schema, app: this.d.appVersion, starter: a.starter });
     if (this.round) { await this.round; if (!all) return; }
     this.round = (async () => {
       for (const p of this.peers.values()) {
@@ -307,7 +326,7 @@ export class SyncService {
   }
 
   /**
-   * Pulls once from one PC and records the outcome for the Sync screen.
+   * Pulls once from one PC and records the outcome for the Sync screen; clocks more than 5 minutes apart stay shown on its line (#417).
    * @param p the other PC
    * @returns when done (never throws)
    */
@@ -317,7 +336,7 @@ export class SyncService {
     try {
       const r = await this.exchange.pullFrom(q => a.link.ask(p.address, p.port, q));
       p.lastSync = new Date(this.now()).toISOString();
-      p.problem = null;
+      p.problem = r.clockGap ? `The clocks of this PC and ${p.name} differ by about ${r.clockGap}. Set the right time in Windows: Settings > Time & language > Date & time > Set time automatically.` : null;
       this.received += r.applied;
       for (const m of r.problems) if (!this.problems.includes(m)) { this.problems = [...this.problems, m].slice(-20); this.logOnce(m, 'sync could not copy a record', { problem: m }); }
     } catch (e) {
