@@ -16,5 +16,6 @@ export const IPC_ALLOWLIST: Readonly<Record<string, readonly string[]>> = {
   FinanceService: ['sales'],
   UpdateService: ['status', 'checkNow', 'setEnabled'],
   WhatsNewService: ['pending', 'acknowledge'],
+  SyncService: ['status', 'startGroup', 'join', 'setOn', 'leave', 'syncNow'],
   DiagnosticsService: ['recordEvent', 'recent', 'summary', 'clear', 'storage'],
 };
