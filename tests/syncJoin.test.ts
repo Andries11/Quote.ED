@@ -9,7 +9,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { acceptedQuote, seedQuote } from './helpers';
-import { loopbackNetwork, syncPc } from './syncTestNetwork';
+import { loopbackNetwork, pull, syncPc } from './syncTestNetwork';
 
 const stops: (() => Promise<void>)[] = [];
 afterEach(async () => { while (stops.length) await stops.pop()!(); });
@@ -55,8 +55,7 @@ describe('joining with data of its own (#383, owner decision #380)', () => {
     const saved = new Sqlite(answer.backup!, { readonly: true });
     expect(saved.prepare('SELECT name FROM customer').all()).toEqual([{ name: 'Sipho Dlamini' }]);
     saved.close();
-    await a.sync.syncNow();
-    await b.sync.syncNow();
+    await pull(a, b);
     expect(b.app.customerService.search('').map(c => c.name)).toEqual(['Thandi Nkosi']);
     expect(b.sync.status()).toMatchObject({ setUp: true, on: true, code });
   });
