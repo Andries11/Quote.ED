@@ -43,6 +43,9 @@ export class SettingsView extends View {
     if (!settings) return;
     let logoPath = settings.logoPath;
     const form = new FormBuilder(FIELDS, settings as unknown as Record<string, unknown>);
+    // A PC that joined a sync group shows the main PC's business settings read-only; only the logo (its own file) can be changed here (#458).
+    const locked = (await this.attempt(() => this.s.sync.status()))?.settingsLocked === true;
+    if (locked) form.setDisabled(true);
     /** @returns the settings as the form holds them now */
     const collect = () => ({ ...form.read<Record<string, string>>(), defaultExpiryDays: Number(form.read<Record<string, string>>().defaultExpiryDays), logoPath }) as unknown as Settings;
     this.quietSave = async () => {
@@ -57,6 +60,7 @@ export class SettingsView extends View {
     root.append(
       h('header', { class: 'page-head' }, h('h1', {}, 'Business settings')),
       h('p', { class: 'muted' }, 'These details appear on every quote and invoice PDF.'),
+      ...(locked ? [h('p', { id: 'settings-locked', class: 'warn' }, 'These settings are set on the main PC (the one where sync was started). Change them there; they reach this PC by themselves. The logo is each PC\'s own and can be changed here.')] : []),
       form.element,
       h('div', { class: 'logo-row' }, h('button', { class: 'btn', type: 'button', onclick: async () => {
         const p = await this.attempt(() => this.s.api.pickLogo());
@@ -67,10 +71,10 @@ export class SettingsView extends View {
       new SyncPanel(this.ctx).render(),
       new UpdatesPanel(this.ctx).render(),
       new DiagnosticsPanel(this.ctx).render(),
-      h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => {
+      ...(locked ? [] : [h('div', { class: 'actions' }, h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => {
         const saved = await this.attempt(() => this.s.settings.update(collect()));
         if (saved) { this.dirty = false; this.ctx.notify.success('Settings saved.'); }
-      } }, 'Save settings')),
+      } }, 'Save settings'))]),
     );
   }
 

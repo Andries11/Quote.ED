@@ -98,6 +98,7 @@ export class SyncRepository extends BaseRepository {
     for (const k of SYNC_KINDS) {
       const v = this.versions(k);
       const h = createHash('sha256');
+      if (k.name === SETTINGS_ID) h.update(`${this.settingsContent()}\n`);   // the wording too, not only its time: equal times with different wording must show as different (#458)
       for (const [id, at] of sorted(v.rows)) h.update(`${id} ${at}\n`);
       h.update('#\n');
       for (const [id, at] of sorted(v.tombs)) h.update(`${id} ${at}\n`);
@@ -105,6 +106,14 @@ export class SyncRepository extends BaseRepository {
     }
     this.digestCache = { conn: this.db, changes, value };
     return value;
+  }
+
+  /**
+   * @returns this PC's shared business settings as one text (all but the local columns), so two PCs can tell when their wording differs
+   */
+  private settingsContent(): string {
+    const row = this.db.prepare('SELECT * FROM seller_settings WHERE id = 1').get() as Record<string, unknown>;
+    return JSON.stringify(this.columns('seller_settings').filter(c => !LOCAL_COLUMNS.has(c)).sort().map(c => [c, row[c]]));
   }
 
   /**
@@ -184,14 +193,15 @@ export class SyncRepository extends BaseRepository {
    * current customer details (owner decision on #414).
    * @param kind their kind
    * @param records what the other PC sent
+   * @param fromMain true when the records come from the main PC and are business settings: they replace this PC's copy whatever the times say (#458)
    * @returns what was applied, what waits, and problems in plain words (numbers only, never names)
    */
-  apply(kind: SyncKind, records: unknown[]): ApplyResult {
+  apply(kind: SyncKind, records: unknown[], fromMain = false): ApplyResult {
     const res: ApplyResult = { applied: 0, waiting: 0, problems: [] };
     const customers = new Set<number>();
     this.database.transaction(() => {
       for (const r of records) {
-        try { if (this.database.transaction(() => this.applyOne(kind, r, customers))) res.applied++; }
+        try { if (this.database.transaction(() => this.applyOne(kind, r, customers, fromMain))) res.applied++; }
         catch (e) {
           if (e instanceof Waiting) res.waiting++;
           else res.problems.push(problemText(kind, r, e));
@@ -207,15 +217,21 @@ export class SyncRepository extends BaseRepository {
    * @param kind its kind
    * @param r the record as sent
    * @param customers collects the customer this record is or points at, once it is applied, for the refresh (#414)
+   * @param fromMain true for the main PC's business settings: taken whatever the times say, unless they are already the same (#458)
    * @returns true when this PC's data changed
    */
-  private applyOne(kind: SyncKind, r: unknown, customers: Set<number>): boolean {
+  private applyOne(kind: SyncKind, r: unknown, customers: Set<number>, fromMain = false): boolean {
     const rec = r as SyncRecord;
     if (typeof rec !== 'object' || rec === null || typeof rec.id !== 'string' || rec.id.length > 64) throw new Error('bad record');
     if (!isSyncTime(rec.at)) throw new BadTime();
     if (kind.name === SETTINGS_ID) {
-      if (!isNewer(this.versions(kind).rows[0][1], rec.at)) return false;
       const { cols, vals } = this.importRow(kind.name, {}, rec.row);
+      if (fromMain) {
+        const mine = this.db.prepare('SELECT * FROM seller_settings WHERE id = 1').get() as Record<string, unknown>;
+        if (mine.syncUpdatedAt === rec.at && cols.every((c, i) => mine[c] === vals[i])) return false;   // already the same: nothing to do
+        // The settings trigger re-stamps a change that leaves the time as it was (the 1970 tie, #453); moving the time first stops that, so the copy keeps the main PC's time.
+        this.db.prepare("UPDATE seller_settings SET syncUpdatedAt = '' WHERE id = 1").run();
+      } else if (!isNewer(this.versions(kind).rows[0][1], rec.at)) return false;
       this.db.prepare(`UPDATE seller_settings SET ${cols.map(c => `${c} = ?`).join(', ')}, syncUpdatedAt = ? WHERE id = 1`).run(...vals, rec.at);
       return true;
     }
