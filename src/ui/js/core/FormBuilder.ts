@@ -36,5 +36,11 @@ export class FormBuilder {
     return out as T;
   }
 
+  /**
+   * Makes every box read-only (greyed out) or editable again.
+   * @param on true to disable all boxes
+   */
+  setDisabled(on: boolean): void { for (const el of this.inputs.values()) el.disabled = on; }
+
   focus(): void { this.inputs.values().next().value?.focus(); }
 }

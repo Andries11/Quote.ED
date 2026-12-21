@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { clockGap, deletionsToApply, idsToFetch, inParts, type Stamp } from '../domain/SyncRules';
-import { SYNC_KINDS, type SyncRepository } from '../repositories/SyncRepository';
+import { SETTINGS_ID, SYNC_KINDS, type SyncRepository } from '../repositories/SyncRepository';
 
 /** The most records asked for in one message, so a first copy of a big shop never builds one huge message. */
 export const RECORDS_PER_MESSAGE = 200;
@@ -41,7 +41,7 @@ export class SyncExchange {
     const r = (typeof q === 'object' && q !== null ? q : {}) as Record<string, unknown>;
     const c = typeof r.c === 'string' ? r.c.slice(0, 64) : '';
     if (r.schema !== this.schema) return { c, error: 'version', app: this.appVersion };
-    if (r.op === 'summary') return { c, digests: this.repo.digests(), counts: this.repo.counts(), now: new Date(this.now()).toISOString() };
+    if (r.op === 'summary') return { c, digests: this.repo.digests(), counts: this.repo.counts(), now: new Date(this.now()).toISOString(), starter: this.isStarter() };   // starter: the main PC, whose settings the others take (#458)
     if (r.op === 'join') {   // the one question that writes here: the joining PC is listed and gets its number letter (#385)
       if (!this.isStarter()) return { c, error: 'not the first PC' };   // letters come only from the PC where sync was started (#416)
       if (typeof r.pc !== 'string' || !/^[0-9a-f]{16}$/.test(r.pc) || typeof r.name !== 'string') return { c, error: 'bad question' };
@@ -109,8 +109,18 @@ export class SyncExchange {
     res.clockGap = clockGap(summary.now, this.now());   // measured as the answer arrives; the pull still runs (#417)
     const theirs = summary.digests as Record<string, unknown> | undefined;
     const mine = this.repo.digests();
+    const fromMain = summary.starter === true;   // business settings follow the main PC only (#458)
     for (const kind of SYNC_KINDS) {
       if (!theirs || theirs[kind.name] === mine[kind.name]) continue;
+      if (kind.name === SETTINGS_ID) {
+        if (this.isStarter()) continue;   // the main PC never takes business settings from another PC (#458)
+        if (fromMain) {                   // any other PC takes the main PC's, whatever the times say (#458)
+          const got = await ask({ op: 'records', kind: kind.name, ids: [SETTINGS_ID] });
+          const done = this.repo.apply(kind, Array.isArray(got.records) ? got.records : [], true);
+          res.applied += done.applied; res.waiting += done.waiting; res.problems.push(...done.problems);
+          continue;
+        }
+      }
       const v = await ask({ op: 'versions', kind: kind.name });
       const rows = stamps(v.rows), tombs = stamps(v.tombs);
       const held = this.repo.holdings(kind);

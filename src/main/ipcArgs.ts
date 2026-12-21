@@ -15,7 +15,7 @@ const LIST_MAX = 200;
 /**
  * The argument rule of EVERY allowlisted method, reviewed one by one (ticket #120). Position n of the call must satisfy kind n; extra arguments are refused.
  * Limits: search text (kind `searchText`) 200 characters (TEXT_MAX), status names and amounts 40 (STATUS_MAX). A new allowlisted method must be added here
- * (tests/ipcArgRules.test.ts fails otherwise). Services still validate their own business rules.
+ * (tests/ipcArgRules.test.ts fails otherwise). This table is also the allowlist: ipcAllowlist.ts is derived from it (#450). Services still validate their own business rules.
  */
 export const ARG_RULES: Readonly<Record<string, readonly Kind[]>> = {
   'SettingsService.load': [], 'SettingsService.update': ['object'],

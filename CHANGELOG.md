@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.7.1 - 2026-12-21
+
+- Sync: business settings follow the main PC; read-only on the other PCs (#459)
+- Business settings: autosave edits (like the customer, product and material windows) (#455)
+- Derive the IPC allowlist from the argument rules (no behaviour change) (#452)
+- Split the sync polling loop out of SyncService (no behaviour change) (#449)
+- Sync dev with master after v0.7.0 (#442)
+
 ## v0.7.0 - 2026-12-19
 
 **What's new for you**
