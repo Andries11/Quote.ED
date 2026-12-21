@@ -100,7 +100,7 @@ export class AppContainer {
     logger.setTermMasker(new SensitiveTerms(() => r.customers.maskingTerms()).mask);
     const calc = new QuoteCalculator();
     const logos = logosFolderOf(database.path);                    // a logo is only ever read from the app's own logos folder (#320)
-    this.settingsService = new SettingsService(r.settings, logos);
+    this.settingsService = new SettingsService(r.settings, logos, () => this.syncService?.settingsLocked() ?? false);
     this.customerService = new CustomerService(r.customers, r.quotes, r.invoices, database);
     this.materialService = new MaterialService(r.materials);
     this.productService = new ProductService(r.products, r.materials, database, r.productionUnits);

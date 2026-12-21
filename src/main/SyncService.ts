@@ -54,6 +54,8 @@ export interface SyncStatus {
   peers: { name: string; online: boolean; lastSync: string | null; problem: string | null }[];
   /** a restored backup switched sync off here (#415): the screen says so and asks before sync is switched on again */
   restored: boolean;
+  /** this PC is in a sync group and did not start it: its shared business settings are read-only and follow the main PC (#458) */
+  settingsLocked: boolean;
 }
 /**
  * What Join found. `confirm` asks the person first, because this PC's own data would be replaced (owner decision on #380).
@@ -115,8 +117,13 @@ export class SyncService {
    */
   status(): SyncStatus {
     const s = this.d.settings.get();
-        return { setUp: !!s, on: !!s?.on, restored: !!s?.restored, code: s?.code ?? null, pcName: this.d.pcName, letter: this.letter(), peers: this.peers.list(), received: this.peers.received, problems: this.peers.problems, error: this.error };
+        return { setUp: !!s, on: !!s?.on, restored: !!s?.restored, code: s?.code ?? null, pcName: this.d.pcName, letter: this.letter(), settingsLocked: this.settingsLocked(), peers: this.peers.list(), received: this.peers.received, problems: this.peers.problems, error: this.error };
   }
+
+  /**
+   * @returns true when this PC is in a sync group and did not start it: the shared business settings come from the main PC and cannot be changed here (#458)
+   */
+  settingsLocked(): boolean { const s = this.d.settings.get(); return !!s && !s.starter; }
 
   /**
    * @returns the letter this PC puts in its quote and invoice numbers ('' for none), kept even after leaving a group (#385)
