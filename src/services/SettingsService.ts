@@ -14,8 +14,9 @@ export class SettingsService {
   /**
    * @param repo where the settings are stored
    * @param logosFolder the app's own logos folder: "Choose logo" copies the picked file there, and no other logo path is accepted (#320)
+   * @param locked says whether this PC may not change the shared business settings because the main PC of its sync group decides them (#458); the logo stays free
    */
-  constructor(private readonly repo: SettingsRepository, private readonly logosFolder: string) {}
+  constructor(private readonly repo: SettingsRepository, private readonly logosFolder: string, private readonly locked: () => boolean = () => false) {}
 
   /** @returns the saved settings */
   load(): SellerSettings { return this.repo.get(); }
@@ -24,9 +25,10 @@ export class SettingsService {
    * Saves the settings after trimming and checking them (account type, account number, branch code, currency, expiry days and logo).
    * @param input the settings as the screen sent them
    * @returns the settings as saved
-   * @throws ValidationError naming the field that is not valid
+   * @throws ValidationError naming the field that is not valid, or saying the main PC decides them when this PC may not change them (#458)
    */
   update(input: SellerSettings): SellerSettings {
+    if (this.locked()) this.assertSharedUnchanged(input);
     const s: SellerSettings = {
       ...input,
       businessName: input.businessName.trim(),
@@ -51,6 +53,20 @@ export class SettingsService {
     if (s.logoPath) this.assertLogo(s.logoPath);
     this.repo.update(s);
     return this.repo.get();
+  }
+
+  /**
+   * On a PC that joined a sync group the shared business settings come from the main PC; only the logo (each PC's own file) may differ.
+   * @param input the settings as the screen sent them
+   * @throws ValidationError when any shared value differs from what is saved
+   */
+  private assertSharedUnchanged(input: SellerSettings): void {
+    const saved = this.repo.get() as unknown as Record<string, unknown>;
+    const sent = input as unknown as Record<string, unknown>;
+    for (const key of Object.keys(saved)) {
+      if (key === 'id' || key === 'logoPath' || key === 'syncUpdatedAt') continue;
+      if (String(sent[key] ?? '') !== String(saved[key] ?? '')) throw new ValidationError('These settings are set on the main PC (the one where sync was started). Change them there; they reach this PC by themselves.', key);
+    }
   }
 
   /**

@@ -9,8 +9,9 @@ import { LanLink } from '../infra/LanLink';
 import { isLanPeer, lanInterfaces } from '../infra/lanAddresses';
 import { keyFromCode, newPairingCode, normaliseCode } from '../infra/SyncCrypto';
 import type { SyncRepository } from '../repositories/SyncRepository';
-import { SyncAnswerError, SyncExchange, SyncVersionError } from '../services/SyncExchange';
+import { SyncExchange } from '../services/SyncExchange';
 import { backupFileName } from './backupName';
+import { SyncPeers } from './SyncPeers';
 import type { SyncSettings } from './SyncSettings';
 
 /** The two network pieces sync needs, made for a group key. The real ones use the local network; tests use this PC itself (127.0.0.1). */
@@ -43,15 +44,8 @@ export function localNetwork(): SyncNetwork {
 }
 
 const ANNOUNCE_MS = 5_000;   // how often this PC announces itself and looks for work
-const PULL_MS = 10_000;      // how often it pulls from each other PC
-const ONLINE_MS = 20_000;    // another PC not heard for this long shows as not online
 const FIND_MS = 12_000;      // how long Join looks for a PC of the group (the group announces every 5 s)
-const MAX_PEERS = 25;        // the list of other PCs never grows beyond this
-const REACH_PROBLEM = 'Could not reach this PC. Check that Quote.ED is open on it and that Windows Firewall allows Quote.ED on private networks.';
-const ANSWER_PROBLEM = 'The other PC could not answer. Restart Quote.ED on it, and if it keeps happening, save the diagnostics file there.';
 
-/** Another PC of the group, as last heard. */
-interface Peer { pc: string; name: string; address: string; port: number; schema: number; app: string; seenAt: number; pulledAt: number; lastSync: string | null; problem: string | null; waits?: number }
 /** Counts of what a PC holds. */
 export interface Counts { customers: number; products: number; materials: number; quotes: number; invoices: number }
 /** What the Sync screen shows. `received` counts records copied in from other PCs since the app started, so screens know to refresh. */
@@ -60,6 +54,8 @@ export interface SyncStatus {
   peers: { name: string; online: boolean; lastSync: string | null; problem: string | null }[];
   /** a restored backup switched sync off here (#415): the screen says so and asks before sync is switched on again */
   restored: boolean;
+  /** this PC is in a sync group and did not start it: its shared business settings are read-only and follow the main PC (#458) */
+  settingsLocked: boolean;
 }
 /**
  * What Join found. `confirm` asks the person first, because this PC's own data would be replaced (owner decision on #380).
@@ -91,11 +87,8 @@ export class SyncService {
   private readonly now: () => number;
   private active: { pcId: string; starter: boolean; discovery: ReturnType<SyncNetwork['discovery']>; link: ReturnType<SyncNetwork['link']>; port: number; timer: ReturnType<typeof setInterval> } | null = null;
   private starting: Promise<void> | null = null;
-  private round: Promise<void> | null = null;
-  private readonly peers = new Map<string, Peer>();
+  private readonly peers: SyncPeers;
   private readonly logged = new Set<string>();
-  private received = 0;
-  private problems: string[] = [];
   private error: string | null = null;
   private settingUp = false;   // true while Start or Join runs (#420)
 
@@ -104,6 +97,7 @@ export class SyncService {
     this.exchange = new SyncExchange(d.repo, d.schema, d.appVersion, d.now, () => d.settings.get()?.starter === true);
     this.net = d.network ?? localNetwork();
     this.now = d.now ?? Date.now;
+    this.peers = new SyncPeers({ exchange: this.exchange, active: () => this.active, pcName: d.pcName, appVersion: d.appVersion, schema: d.schema, now: this.now, logOnce: (k, m, c) => this.logOnce(k, m, c) });
   }
 
   /**
@@ -122,10 +116,14 @@ export class SyncService {
    * @returns what the Sync screen shows
    */
   status(): SyncStatus {
-    const s = this.d.settings.get(), t = this.now();
-    const peers = [...this.peers.values()].sort((a, b) => a.name.localeCompare(b.name)).map(p => ({ name: p.name, online: t - p.seenAt < ONLINE_MS, lastSync: p.lastSync, problem: p.problem }));
-    return { setUp: !!s, on: !!s?.on, restored: !!s?.restored, code: s?.code ?? null, pcName: this.d.pcName, letter: this.letter(), peers, received: this.received, problems: [...this.problems], error: this.error };
+    const s = this.d.settings.get();
+        return { setUp: !!s, on: !!s?.on, restored: !!s?.restored, code: s?.code ?? null, pcName: this.d.pcName, letter: this.letter(), settingsLocked: this.settingsLocked(), peers: this.peers.list(), received: this.peers.received, problems: this.peers.problems, error: this.error };
   }
+
+  /**
+   * @returns true when this PC is in a sync group and did not start it: the shared business settings come from the main PC and cannot be changed here (#458)
+   */
+  settingsLocked(): boolean { const s = this.d.settings.get(); return !!s && !s.starter; }
 
   /**
    * @returns the letter this PC puts in its quote and invoice numbers ('' for none), kept even after leaving a group (#385)
@@ -229,7 +227,6 @@ export class SyncService {
     await this.deactivate();
     this.d.settings.forgetGroup();
     this.peers.clear();
-    this.problems = [];
     this.log('left the sync group');
     return this.status();
   }
@@ -251,7 +248,7 @@ export class SyncService {
    * Announces this PC and pulls from every PC heard recently, now (the "Sync now" button; the timer does the same for PCs that are due).
    * @returns when the round is done
    */
-  syncNow(): Promise<void> { return this.tick(true); }
+  syncNow(): Promise<void> { return this.peers.tick(true); }
 
   /**
    * Listens for up to FIND_MS for the PC where sync was started (Join): only that PC hands out number letters (#416).
@@ -281,11 +278,11 @@ export class SyncService {
     this.starting = (async () => {
       const key = await keyFromCode(s.code);
       const link = this.net.link(key, q => this.exchange.answer(q));
-      const discovery = this.net.discovery(key, (b, address) => this.heard(b, address, s.pcId));
+      const discovery = this.net.discovery(key, (b, address) => this.peers.heard(b, address, s.pcId));
       try {
         const port = await link.start();
         await discovery.start();
-        const timer = setInterval(() => void this.tick(false), ANNOUNCE_MS);
+        const timer = setInterval(() => void this.peers.tick(false), ANNOUNCE_MS);
         timer.unref?.();
         this.active = { pcId: s.pcId, starter: s.starter, discovery, link, port, timer };
         this.error = null;
@@ -298,7 +295,7 @@ export class SyncService {
       }
     })();
     try { await this.starting; } finally { this.starting = null; }
-    void this.tick(false);
+    void this.peers.tick(false);
   }
 
   /**
@@ -312,66 +309,6 @@ export class SyncService {
     clearInterval(a.timer);
     await Promise.all([a.discovery.stop(), a.link.stop()]);
     this.log('sync off');
-  }
-
-  /**
-   * Notes an announcement from another PC of the group (this PC's own announcements come back too and are ignored).
-   * @param b what it announced
-   * @param address where it came from
-   * @param me this PC's own id
-   */
-  private heard(b: Beacon, address: string, me: string): void {
-    if (b.pc === me) return;
-    const p = this.peers.get(b.pc);
-    if (!p && this.peers.size >= MAX_PEERS) {
-      const oldest = [...this.peers.values()].sort((x, y) => x.seenAt - y.seenAt)[0];
-      this.peers.delete(oldest.pc);
-    }
-    this.peers.set(b.pc, { pulledAt: 0, lastSync: null, problem: null, ...p, pc: b.pc, name: b.name, address, port: b.port, schema: b.schema, app: b.app, seenAt: this.now() });
-  }
-
-  /**
-   * Announces this PC, then pulls from the PCs that are online and due (or all online PCs when `all`). Rounds never overlap.
-   * @param all true to pull from every online PC now
-   * @returns when the round is done
-   */
-  private async tick(all: boolean): Promise<void> {
-    const a = this.active;
-    if (!a) return;
-    a.discovery.announce({ pc: a.pcId, name: this.d.pcName, port: a.port, schema: this.d.schema, app: this.d.appVersion, starter: a.starter });
-    if (this.round) { await this.round; if (!all) return; }
-    this.round = (async () => {
-      for (const p of this.peers.values()) {
-        const t = this.now();
-        if (!this.active || t - p.seenAt >= ONLINE_MS || (!all && t - p.pulledAt < PULL_MS)) continue;
-        p.pulledAt = t;
-        if (p.schema !== this.d.schema) { p.problem = `This PC runs Quote.ED ${p.app}. Update every PC to the same version to sync.`; continue; }
-        await this.pull(p);
-      }
-    })().finally(() => { this.round = null; });
-    await this.round;
-  }
-
-  /**
-   * Pulls once from one PC and records the outcome for the Sync screen; clocks more than 5 minutes apart stay shown on its line (#417).
-   * @param p the other PC
-   * @returns when done (never throws)
-   */
-  private async pull(p: Peer): Promise<void> {
-    const a = this.active;
-    if (!a) return;
-    try {
-      const r = await this.exchange.pullFrom(q => a.link.ask(p.address, p.port, q));
-      p.lastSync = new Date(this.now()).toISOString();
-      p.waits = r.waiting > 0 ? (p.waits ?? 0) + 1 : 0;   // records waiting 3 pulls in a row are shown (#420)
-      p.problem = [p.waits >= 3 ? `${r.waiting} record${r.waiting === 1 ? ' is' : 's are'} waiting for other records that have not arrived yet.` : '', r.clockGap ? `The clocks of this PC and ${p.name} differ by about ${r.clockGap}. Set the right time in Windows: Settings > Time & language > Date & time > Set time automatically.` : ''].filter(Boolean).join(' ') || null;   // both when both apply
-      this.received += r.applied;
-      for (const m of r.problems) if (!this.problems.includes(m)) { this.problems = [...this.problems, m].slice(-20); this.logOnce(m, 'sync could not copy a record', { problem: m }); }
-    } catch (e) {
-      const version = e instanceof SyncVersionError;
-      p.problem = version ? `This PC runs Quote.ED ${(e as SyncVersionError).theirs}. Update every PC to the same version to sync.` : e instanceof SyncAnswerError ? ANSWER_PROBLEM : REACH_PROBLEM;
-      this.logOnce(`${p.pc}:${version}`, 'sync could not pull from another PC', { reason: (e as Error).message });
-    }
   }
 
   /**
