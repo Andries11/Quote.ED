@@ -2,6 +2,14 @@
 
 ## v0.7.1 - 2026-12-21
 
+**What's new for you**
+
+- **Business settings save by themselves.** A moment after you stop typing, or when you leave the screen, your changes are saved. The Save settings button is still there.
+- **One main PC for business settings.** The PC where sync was started decides the business settings (name, address, bank details, default wording). The other PCs show them but cannot change them; they get any change by themselves. The logo stays each PC's own.
+- After an update, wait a few seconds before opening the app again.
+
+**Technical changes**
+
 - Sync: business settings follow the main PC; read-only on the other PCs (#459)
 - Business settings: autosave edits (like the customer, product and material windows) (#455)
 - Derive the IPC allowlist from the argument rules (no behaviour change) (#452)
