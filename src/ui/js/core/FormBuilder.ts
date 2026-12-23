@@ -42,5 +42,21 @@ export class FormBuilder {
    */
   setDisabled(on: boolean): void { for (const el of this.inputs.values()) el.disabled = on; }
 
+  /**
+   * Puts new values into the boxes that are already on the screen, without rebuilding the form (#473).
+   * A box the person is typing in right now is left alone, and a box whose text is already the same is not touched.
+   * @param values the new values by field name (fields not named are left as they are)
+   * @param keep a box that must not be changed, for example the one with the cursor in it
+   */
+  setValues(values: Record<string, unknown>, keep: Element | null = null): void {
+    for (const [k, el] of this.inputs) {
+      if (!(k in values) || el === keep) continue;
+      const next = String(values[k] ?? '');
+      if (el.value === next) continue;
+      if (el instanceof HTMLSelectElement && ![...el.options].some(o => o.value === next)) el.append(h('option', { value: next }, next));
+      el.value = next;
+    }
+  }
+
   focus(): void { this.inputs.values().next().value?.focus(); }
 }

@@ -56,6 +56,13 @@ export class SettingsView extends View {
     const changed = () => { this.dirty = true; this.auto?.touch(); };
     form.element.addEventListener('input', changed);
     form.element.addEventListener('change', changed);
+    // Settings that arrive by sync show here by themselves (#473): the boxes are filled in place, so the screen never goes blank,
+    // and nothing is touched while the person has unsaved typing or the cursor is in a box.
+    const timer = window.setInterval(() => {
+      if (!form.element.isConnected) { window.clearInterval(timer); return; }
+      if (this.dirty) return;
+      void this.s.settings.load().then(fresh => { if (!this.dirty && form.element.isConnected) form.setValues(fresh as unknown as Record<string, unknown>, document.activeElement); }).catch(() => undefined);
+    }, 3000);
     const logoLabel = h('span', { class: 'muted' }, logoPath || 'No logo chosen');
     root.append(
       h('header', { class: 'page-head' }, h('h1', {}, 'Business settings')),
