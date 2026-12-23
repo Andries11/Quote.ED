@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 
 // Ticket #62: helper scripts for repeated steps. The rules they must keep come from CLAUDE.md (owner's standing rules):
 // REST API only (gh issue create is blocked), PRs target dev, never push/merge to master/main/dev, never force-push, no merge script.
-const SCRIPTS = ['new-ticket', 'open-pr', 'pr-status', 'sync-branch', 'check-all', 'sync-after-release', 'check-authors'];
+const SCRIPTS = ['new-ticket', 'open-pr', 'pr-status', 'sync-branch', 'check-all', 'sync-after-release', 'check-authors', 'review-branch'];
 const read = (n: string) => readFileSync(`scripts/dev/${n}.sh`, 'utf8').replace(/\r\n/g, '\n');
 const code = (n: string) => read(n).split('\n').filter(l => !/^\s*#/.test(l)).join('\n'); // comments may mention forbidden commands
 
