@@ -10,6 +10,7 @@ import { isLanPeer, lanInterfaces } from '../infra/lanAddresses';
 import { keyFromCode, newPairingCode, normaliseCode } from '../infra/SyncCrypto';
 import type { SyncRepository } from '../repositories/SyncRepository';
 import { SyncExchange } from '../services/SyncExchange';
+import type { LogoSharing } from '../services/LogoSharing';
 import { backupFileName } from './backupName';
 import { SyncPeers } from './SyncPeers';
 import type { SyncSettings } from './SyncSettings';
@@ -75,6 +76,8 @@ export interface SyncDeps {
   network?: SyncNetwork; now?: () => number;
   /** how long Join listens for a PC of the group (default 12 s: the group announces every 5 s) */
   findMs?: number;
+  /** this PC's logo file: offered to the other PCs, and replaced by the main PC's (#475) */
+  logos?: LogoSharing;
 }
 
 /**
@@ -94,7 +97,7 @@ export class SyncService {
 
   /** @param d what the service works with */
   constructor(private readonly d: SyncDeps) {
-    this.exchange = new SyncExchange(d.repo, d.schema, d.appVersion, d.now, () => d.settings.get()?.starter === true);
+    this.exchange = new SyncExchange(d.repo, d.schema, d.appVersion, d.now, () => d.settings.get()?.starter === true, d.logos ?? null);
     this.net = d.network ?? localNetwork();
     this.now = d.now ?? Date.now;
     this.peers = new SyncPeers({ exchange: this.exchange, active: () => this.active, pcName: d.pcName, appVersion: d.appVersion, schema: d.schema, now: this.now, logOnce: (k, m, c) => this.logOnce(k, m, c) });

@@ -26,6 +26,7 @@ import { MaterialService } from '../services/MaterialService';
 import { QuoteService } from '../services/QuoteService';
 import { InvoiceService } from '../services/InvoiceService';
 import { PdfService } from '../services/PdfService';
+import { LogoSharing } from '../services/LogoSharing';
 import { DashboardService } from '../services/DashboardService';
 import { FinanceService } from '../services/FinanceService';
 import { FinanceRepository } from '../repositories/FinanceRepository';
@@ -121,7 +122,7 @@ export class AppContainer {
       if (platform.sync) {
         this.syncService = new SyncService({
           repo: r.sync, settings: new SyncSettings(platform.sync.file), logger, backup: file => this.backupService.createBackup(file),
-          backupsDir: platform.backupsDir ?? null, pcName: platform.sync.pcName, appVersion: platform.appVersion, schema: LATEST_SCHEMA_VERSION, network: platform.sync.network, findMs: platform.sync.findMs,
+          backupsDir: platform.backupsDir ?? null, pcName: platform.sync.pcName, appVersion: platform.appVersion, schema: LATEST_SCHEMA_VERSION, network: platform.sync.network, findMs: platform.sync.findMs, logos: new LogoSharing(r.settings, logos),
         });
       }
     }
