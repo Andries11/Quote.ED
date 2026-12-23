@@ -90,6 +90,18 @@ export class QuoteRepository extends BaseRepository {
   }
 
   /**
+   * The quotes the Job cards board shows (#346): every job still to do or in production, and only the newest `doneLimit` finished ones.
+   * @param doneLimit how many Completed and Invoiced jobs to return (newest first)
+   * @returns the open jobs (newest first), the newest finished jobs, and how many finished jobs there are in all
+   */
+  jobBoard(doneLimit: number): { open: Quote[]; done: Quote[]; doneTotal: number } {
+    const open = this.db.prepare(`SELECT * FROM quote WHERE status IN ('ACCEPTED', 'IN_PRODUCTION') ORDER BY id DESC`).all() as Row[];
+    const done = this.db.prepare(`SELECT * FROM quote WHERE status IN ('COMPLETED', 'INVOICED') ORDER BY id DESC LIMIT ?`).all(doneLimit) as Row[];
+    const total = this.db.prepare(`SELECT COUNT(*) AS n FROM quote WHERE status IN ('COMPLETED', 'INVOICED')`).get() as { n: number };
+    return { open: this.hydrateAll(open), done: this.hydrateAll(done), doneTotal: total.n };
+  }
+
+  /**
    * Every quote of one customer, for the customer's history (no list limit).
    * @param customerId the customer
    * @returns the customer's quotes with their items, newest first

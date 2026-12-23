@@ -26,6 +26,8 @@ export interface Invoice {
   customerSnapshot: { name: string; companyName: string }; items: DocItem[];
 }
 export interface Totals { subtotal: string; discountAmount: string; finalTotal: string; lineTotals: string[] }
+/** What the Job cards board shows: the open jobs, the newest finished jobs, how many finished jobs there are, and the invoices of the finished ones shown. */
+export interface JobBoard { open: Quote[]; done: Quote[]; doneTotal: number; invoices: Invoice[] }
 export interface Dashboard { quoteCounts: Record<string, number>; invoiceCounts: Record<string, number>; recentQuotes: Quote[]; recentInvoices: Invoice[] }
 export interface UpdateStatus { state: string; enabled: boolean; currentVersion: string; availableVersion: string | null; progressPercent: number | null; message: string }
 /** What the Sync section shows (#384). `received` counts records copied in from other PCs since the app started. */

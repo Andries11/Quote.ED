@@ -2,7 +2,7 @@ import { View, AppContext } from '../core/View.js';
 import { liveCustomerNames } from '../core/CustomerNames.js';
 import { h, todayIso } from '../core/dom.js';
 import { Modal } from '../core/Modal.js';
-import { BOARD_STATUSES, COMPLETED_LIMIT, JOB_COLUMNS, buildJobCard, columnFor, newestCards, type JobCard, type JobColumn, type JobInvoice, type JobQuote } from './job-cards/jobCard.js';
+import { COMPLETED_LIMIT, JOB_COLUMNS, buildJobCard, columnFor, newestCards, type JobCard, type JobColumn, type JobInvoice, type JobQuote } from './job-cards/jobCard.js';
 
 /**
  * The Job cards screen (ticket #199): a Kanban board of accepted quotes in three columns, To do, In production and Completed.
@@ -15,6 +15,8 @@ export class JobCardsView extends View {
   readonly title = 'Job cards';
   private board!: HTMLElement;
   private dragging: JobCard | null = null;
+  /** How many Completed and Invoiced jobs there are in all (the board only loads the newest ones). */
+  private doneTotal = 0;
 
   /** @param ctx what every screen shares (services, notices, the router) */
   constructor(ctx: AppContext) { super(ctx); }
@@ -34,13 +36,12 @@ export class JobCardsView extends View {
 
   /** Loads the jobs and draws the three columns again. */
   private async reload(): Promise<void> {
-    // The jobs and the invoices made from them do not depend on each other, so both are loaded at once (#208).
-    const [lists, found] = await Promise.all([
-      this.attempt(() => Promise.all(BOARD_STATUSES.map(status => this.s.quotes.search('', status)))),
-      this.attempt(() => this.s.invoices.search(''))]);
-    if (!lists) return;
-    const quotes = lists.flat() as unknown as JobQuote[];
-    const invoices = new Map<number, JobInvoice>((found ?? []).map(i => [i.sourceQuoteId, i]));   // by the quote each came from
+    // One call returns what the board shows: the open jobs, the newest finished jobs and only their invoices (#346).
+    const data = await this.attempt(() => this.s.dashboard.jobBoard());
+    if (!data) return;
+    const quotes = [...data.open, ...data.done] as unknown as JobQuote[];
+    this.doneTotal = data.doneTotal;
+    const invoices = new Map<number, JobInvoice>(data.invoices.map(i => [i.sourceQuoteId, i]));   // by the quote each came from
     // Accepted quotes carry their own copy of the customer; for old data without one the live name is read by id (the customer list stops at 500, #316).
     const names = (await this.attempt(() => liveCustomerNames(id => this.s.customers.get(id), quotes))) ?? new Map<number, string>();
     const cards = quotes.map(q => buildJobCard(q, q.customerId != null ? names.get(q.customerId) : undefined, invoices.get(q.id), todayIso()));
@@ -58,9 +59,11 @@ export class JobCardsView extends View {
       const from = this.dragging && columnFor(this.dragging.column);
       return !!from && (from.next === col.status || from.back === col.status);
     };
-    const { shown, hidden } = col.status === 'COMPLETED' ? newestCards(cards, COMPLETED_LIMIT) : { shown: cards, hidden: 0 };
-    const el = h('section', { class: 'board-col', 'data-status': col.status, 'aria-label': `${col.title}, ${cards.length} jobs` },
-      h('h2', {}, col.title, ' ', h('span', { class: 'board-count' }, String(cards.length))),
+    const total = col.status === 'COMPLETED' ? this.doneTotal : cards.length;   // the Completed column loads only its newest cards
+    const { shown } = col.status === 'COMPLETED' ? newestCards(cards, COMPLETED_LIMIT) : { shown: cards };
+    const hidden = Math.max(0, total - shown.length);
+    const el = h('section', { class: 'board-col', 'data-status': col.status, 'aria-label': `${col.title}, ${total} jobs` },
+      h('h2', {}, col.title, ' ', h('span', { class: 'board-count' }, String(total))),
       ...(shown.length ? shown.map(c => this.card(c)) : [h('p', { class: 'muted board-empty' }, 'Nothing here.')]),
       hidden ? h('p', { class: 'muted board-more' }, `Showing the newest ${shown.length}. ${hidden} older ${hidden === 1 ? 'job is' : 'jobs are'} on the Quotes page.`) : null);
     el.addEventListener('dragover', e => { if (allows()) { e.preventDefault(); el.classList.add('drop-ok'); } });
