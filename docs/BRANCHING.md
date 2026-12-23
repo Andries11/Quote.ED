@@ -119,3 +119,4 @@ Repo → **Settings**:
 - Runtime is **Node 26 (LTS)** (`.nvmrc`, `engines`, CI). The packaged app uses Electron's own bundled Node/Chromium: keep `electron` current.
 - CI runs `npm audit` and fails on any known vulnerability. Dependabot opens weekly update PRs against `dev`.
 - `overrides` in `package.json` pin `minimatch` to a patched version inside electron-builder's tooling; remove the overrides once electron-builder ships the fix itself.
+- `overrides` also pin `plist` to 6.0.2 (#469): electron-builder 26.18.x still depends on `plist` 3.1.0, which has an open high-severity advisory (GHSA-rwwr-mcmf-whxp, binary parser) and fails `npm audit`. Only the macOS signing code uses it; the app builds for Windows. Remove the override once electron-builder ships `plist` 5.0.1 or newer.
