@@ -95,6 +95,7 @@
       "semver": "7.8.6"
     },
     "tar": "8.1.0",
+    "plist": "6.0.2",
     "@electron/asar": {
       ".": "4.3.4",
       "minimatch": "11.0.12"
