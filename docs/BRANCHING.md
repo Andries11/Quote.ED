@@ -30,7 +30,9 @@ npm run typecheck && npm test
 git push -u origin 12-fix-discount-rounding                              # then open a PR with base = dev, body ends 'Closes #12'
 ```
 The PR runs the full CI (type-check, audit, tests, e2e on Windows). The owner reviews and merges it into `dev`. AI assistants never merge PRs (see `CLAUDE.md`).
-Closing the PR closes the issue, so the closed-issue list is a readable history of what changed and why.
+A `Closes #N` line only fires when a PR merges into the default branch (`master`), so a PR into `dev` does **not** close its ticket.
+Tickets close when the release ships: `scripts/prepare-release.sh` prints the `Closes #N` lines of every commit since the last release
+(each ticket once, without the release ticket); paste them into the release PR body. Set `EXCLUDE_TICKETS="264,315"` to leave out tickets that are not finished.
 
 ## Releasing
 
