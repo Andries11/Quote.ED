@@ -9,7 +9,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { commitFile, git, makeRepo, remoteRefs, remoteTip, run, show, squashMerge } from './releaseFlowHelpers';
+import { commitFile, git, makeRepo, remoteRefs, remoteTip, run, show } from './releaseFlowHelpers';
 
 // OWNER-APPROVED EXCEPTION to the "do not raise timeouts" testing rule (PR #22, option 1), as in the other release-script test files.
 vi.setConfig({ testTimeout: 120_000 });
