@@ -9,6 +9,7 @@ import { NotFoundError, ValidationError } from '../domain/errors';
 import type { DocumentViewModel } from '../pdf/DocumentViewModel';
 import { isInsideFolder } from '../infra/insideFolder';
 import { STORED_LOGOS } from './LogoSharing';
+import { existsSync } from 'node:fs';
 import { join, win32 } from 'node:path';
 
 
@@ -67,7 +68,7 @@ export class PdfService {
   /**
    * Chooses the logo file the PDF reads, judged from the path text before any file is touched: only a file in this PC's logos folder (#320).
    * An issued document keeps the logo path of the PC that issued it, so one issued on another PC of the group uses this PC's file of the same
-   * name (#418). A network or device path, or a name "Choose logo" never gives, means no logo. The frozen copy is not changed.
+   * name (#418); when this PC has no file of that name it prints its own logo of another type (#428). A network or device path, or a name "Choose logo" never gives, means no logo. The frozen copy is not changed.
    * @param model the document as built
    * @param frozen true when the logo path is the copy frozen on an issued document, false when it is this PC's live setting (a draft)
    * @returns the same document, with the logo path this PC reads, or an empty one when it prints without a logo
@@ -77,7 +78,9 @@ export class PdfService {
     if (!file || isInsideFolder(file, this.logosFolder)) return model;
     const name = win32.basename(file);   // Windows rules, as the issuing PC wrote it (they split on / too)
     const same = frozen && !/^[\\/]{2}/.test(file) && STORED_LOGOS.includes(name);   // \\server\share, \\?\ and \\.\ are never followed (#320)
-    return { ...model, logoPath: same ? join(this.logosFolder, name) : '' };
+    if (!same) return { ...model, logoPath: '' };
+    const own = [name, ...STORED_LOGOS].find(n => existsSync(join(this.logosFolder, n)));   // #428: the PCs chose different file types, so print this PC's own logo rather than none
+    return { ...model, logoPath: join(this.logosFolder, own ?? name) };
   }
 
   /**
