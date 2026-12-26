@@ -21,12 +21,21 @@ export interface UpdaterPort {
    * @returns the updater, for chaining
    */
   on(event: string, listener: (...args: any[]) => void): unknown;
+  /**
+   * Closes the app, runs the downloaded installer and starts the app again (#495). Absent on stand-ins that never install.
+   * @param isSilent true to run the installer without its own windows
+   * @param isForceRunAfter true to start the app again when the installer is done
+   */
+  quitAndInstall?(isSilent?: boolean, isForceRunAfter?: boolean): void;
 }
+
+/** After the user presses Install, wait this long before closing the app, so the screen can draw the "installing" bar (#495). */
+export const INSTALL_DELAY_MS = 1500;
 
 /** A check that has not finished after this long is treated as offline, so a hung network can never leave the app "checking" forever (#75). */
 export const UPDATE_CHECK_TIMEOUT_MS = 60_000;
 
-export type UpdateState = 'unavailable' | 'disabled' | 'idle' | 'checking' | 'downloading' | 'ready' | 'up-to-date' | 'offline';
+export type UpdateState = 'unavailable' | 'disabled' | 'idle' | 'checking' | 'downloading' | 'ready' | 'installing' | 'up-to-date' | 'offline';
 
 export interface UpdateStatus {
   state: UpdateState;
@@ -55,6 +64,7 @@ export class UpdateService {
   private inFlight: Promise<void> | null = null;
   private shown: Promise<void> = Promise.resolve();   // what callers wait for: the real check or the display timeout, whichever comes first
   private started = false;
+  private installing = false;                    // the user pressed Install: the app is about to close and restart (#495)
   private checkedOnce = false;
   private manualCheck = false;                    // the user pressed "Check now" while automatic updates are off
 
@@ -115,12 +125,28 @@ export class UpdateService {
   setEnabled(enabled: unknown): UpdateStatus {
     if (typeof enabled !== 'boolean') throw new ValidationError('Invalid setting.');
     this.attach();
+    if (this.installing) return this.status();   // the user already pressed Install: the app is closing, nothing can change that now
     const was = this.enabled();
     this.prefs.update({ autoUpdate: enabled });
     if (this.opts.isPackaged) {
       if (!enabled) this.discardPending();
       else if (!was) { this.manualCheck = false; this.updater.autoInstallOnAppQuit = true; this.base = 'idle'; void this.check(); }
     }
+    return this.status();
+  }
+
+  /**
+   * The user pressed Install (#495): after a short pause the app closes, the downloaded version is installed silently and the app starts again by itself.
+   * Pressing it again does nothing more. Only the installed app can do this, and only once a download has finished.
+   * @returns the status, now "installing"
+   * @throws ValidationError("There is no downloaded update to install.") when no update has finished downloading
+   */
+  install(): UpdateStatus {
+    if (this.installing) return this.status();
+    if (!this.opts.isPackaged || this.downloaded === null || !this.updater.quitAndInstall) throw new ValidationError('There is no downloaded update to install.');
+    this.installing = true;
+    this.logger.info('installing the downloaded update', { version: this.downloaded });
+    setTimeout(() => { try { this.updater.quitAndInstall?.(true, true); } catch (e) { this.installing = false; this.fail(e); } }, INSTALL_DELAY_MS);
     return this.status();
   }
 
@@ -159,6 +185,7 @@ export class UpdateService {
    */
   private state(): UpdateState {
     if (!this.opts.isPackaged) return 'unavailable';
+    if (this.installing) return 'installing';
     if (this.downloading) return 'downloading';
     if (this.downloaded !== null) return 'ready';
     return this.base;
@@ -267,6 +294,7 @@ export class UpdateService {
       case 'checking': return 'Checking for updates…';
       case 'up-to-date': return `You have the latest version (v${v}).`;
       case 'downloading': return `Downloading version ${this.available ?? ''}${this.progress !== null ? ` (${this.progress}%)` : ''}…`.replace(/\s+…/, '…');
+      case 'installing': return `Installing version ${this.downloaded}… The app will close and open again by itself. Please wait.`;
       case 'ready': return `Version ${this.downloaded} is ready. It will be installed when you close the app.`;
       case 'offline': return 'Could not check for updates. This is normal when you are offline.';
     }

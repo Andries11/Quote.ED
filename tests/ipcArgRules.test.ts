@@ -69,7 +69,7 @@ describe('R3 the calls the screens really make', () => {
     ['ProductionUnitService', 'list', []], ['ProductionUnitService', 'add', ['weeks']], ['ProductionUnitService', 'rename', [1, 'working days']], ['ProductionUnitService', 'remove', [1]],
     ['MaterialUnitService', 'list', []], ['MaterialUnitService', 'add', ['pair']], ['MaterialUnitService', 'rename', [1, 'metre']], ['MaterialUnitService', 'remove', [1]],
     ['SettingsService', 'load', []], ['SettingsService', 'update', [{ businessName: 'X' }]], ['DashboardService', 'load', []], ['DashboardService', 'jobBoard', []], ['FinanceService', 'sales', ['2026-03-01', '2026-03-31']],
-    ['UpdateService', 'status', []], ['UpdateService', 'checkNow', []], ['UpdateService', 'setEnabled', [true]],
+    ['UpdateService', 'status', []], ['UpdateService', 'checkNow', []], ['UpdateService', 'install', []], ['UpdateService', 'setEnabled', [true]],
     ['WhatsNewService', 'pending', []], ['WhatsNewService', 'acknowledge', []],
     ['SyncService', 'status', []], ['SyncService', 'startGroup', []], ['SyncService', 'join', ['k7qm 3xrd 9pwa', false]], ['SyncService', 'join', ['K7QM-3XRD-9PWA', true]],   // #384
     ['SyncService', 'setOn', [true]], ['SyncService', 'leave', []], ['SyncService', 'syncNow', []],
