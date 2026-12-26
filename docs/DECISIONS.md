@@ -118,3 +118,6 @@ Owner decision, 26 Dec 2026: "button and progress bar". The Install now and rest
 
 ## A new invoice prints today's banking details (ticket #319)
 Owner decision, 26 Dec 2026: "use today's details from Settings". When a quote is converted, the invoice's frozen seller copy keeps the quote's details except the banking details (free text and the five structured fields), which are taken from Settings at that moment. After that the invoice is frozen like any issued document. The quote keeps the banking details it was issued with. Changes the wording of #238 ("documents issued before print exactly as before"): that still holds for existing invoices; only invoices created from now on take current banking details.
+
+## Payment history on an invoice (ticket #178)
+Owner decision, 26 Dec 2026: "add history". Each payment is kept with its date, amount, method (EFT, Cash, Card, Other or blank) and a note, and can be corrected or removed; the amount paid, balance and status always follow the list. Old invoices keep their total as an "Earlier payments" line. The PDF is unchanged (total only).

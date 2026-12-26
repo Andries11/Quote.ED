@@ -24,12 +24,18 @@ export interface Quote {
   productionValue: string; productionUnit: string; deliveryMethod: 'COLLECTION' | 'COURIER'; startedAt: string | null; promisedDate: string | null; discountType: DiscountType; discountValue: string; discountAmount: string;
   subtotal: string; finalTotal: string; currencyCode: string; notes: string; terms: string; customerSnapshot: { name: string; companyName: string } | null; items: DocItem[];
 }
+/** One payment on an invoice (#178). */
+export interface Payment { id: string; date: string; amount: string; method: string; note: string }
+/** What the user types for a payment. */
+export interface PaymentInput { date: string; amount: string; method: string; note: string }
 export interface Invoice {
   id: number; invoiceNumber: string; sourceQuoteId: number; invoiceDate: string; dueDate: string; status: string; paymentTerms: string; subject: string;
   discountAmount: string; subtotal: string; paymentMade: string; finalTotal: string; balanceDue: string; currencyCode: string;
   customerSnapshot: { name: string; companyName: string }; items: DocItem[];
   /** Set when sync replaced a higher amount paid with a lower one on this PC (#513). */
   syncCheck?: { keptPaid: string; replacedPaid: string } | null;
+  /** The payments one by one; empty on an invoice whose amount paid was entered before the list existed (#178). */
+  payments: Payment[];
 }
 export interface Totals { subtotal: string; discountAmount: string; finalTotal: string; lineTotals: string[] }
 /** What the Job cards board shows: the open jobs, the newest finished jobs, how many finished jobs there are, and the invoices of the finished ones shown. */
