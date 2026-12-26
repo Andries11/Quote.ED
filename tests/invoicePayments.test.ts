@@ -6,6 +6,8 @@
 //   H4 An amount of 0 or less, a bad date, or payments adding up to more than the invoice total are refused, and nothing changes.
 //   H5 An invoice that already had R1,000 paid before this feature shows it as one "Earlier payments" entry once the list is first changed:
 //      adding R500 gives two entries and paid 1500.00.
+//   H7 (#562, owner: "Balance please") A payment that would take the total above the invoice is refused with a message that says the payments
+//      add up to more than the invoice total and names the balance still due (R4,500 - R1,000 = R3,500.00), not "Payment made cannot exceed".
 //   H6 A draft or cancelled invoice takes no payments; an unknown payment id is refused.
 import { describe, expect, it } from 'vitest';
 import { acceptedQuote, memoryApp } from './helpers';
@@ -68,5 +70,12 @@ describe('invoice payment history (#178)', () => {
     expect(() => app.invoiceService.removePayment(inv.id, 'nope')).toThrow();
     app.invoiceService.changeStatus(inv.id, 'CANCELLED');
     expect(() => app.invoiceService.addPayment(inv.id, pay('100'))).toThrow(/cancel/i);
+  });
+  it('H7 an over-limit payment says so in words that fit a list of payments, with the balance', () => {
+    const { app, id } = issued();
+    app.invoiceService.addPayment(id, pay('1000'));
+    expect(() => app.invoiceService.addPayment(id, pay('3500.01'))).toThrow(/more than the invoice total/i);
+    expect(() => app.invoiceService.addPayment(id, pay('3500.01'))).toThrow(/3\D?500\.00/);
+    expect(() => app.invoiceService.addPayment(id, pay('3500.01'))).not.toThrow(/Payment made cannot exceed/);
   });
 });
