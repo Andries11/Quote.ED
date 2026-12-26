@@ -51,8 +51,7 @@
       "icon": "build/icon.ico"
     },
     "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
+      "oneClick": true,
       "artifactName": "Quote.ED-Setup-${version}.${ext}"
     },
     "npmRebuild": false,
