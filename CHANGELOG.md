@@ -1,5 +1,39 @@
 # Changelog
 
+## v0.9.0 - 2026-12-26
+
+**What's new for you**
+
+- **See who is editing a record.** If a customer, quote, invoice, material or product is already open for editing on another PC, you now get a "being edited on another PC, try again later" message and can open it view-only. The lock covers only that one record, never the whole screen. It is a polite warning, not a guarantee: a PC that is switched off or offline cannot be asked, and a lock lets go after 10 idle minutes.
+- **Nothing is lost silently when two PCs clash.** If two PCs change the same record, the newest save still wins, but the older version is now kept in a "Replaced edits" list on the Sync screen, so you can re-apply it by hand.
+- **Payment history on an invoice.** Each invoice now lists the payments made against it.
+- **Invoices are more accurate.** A cancelled invoice prints CANCELLED and no balance due. A payment set back to 0 returns the invoice to Issued. A new invoice prints today's banking details. Expired and Overdue quotes are rechecked automatically.
+- **Safer saving.** The app asks before saving changes to a customer who already has quotes or invoices.
+- **Sync is steadier.** When two PCs make a change at exactly the same time, they now agree on one winner.
+- Many small fixes found by a full test sweep, and a better Install now window when updating.
+- After an update, wait a few seconds before opening the app again.
+
+**Technical changes**
+
+- Docs: guide and decisions for the record edit lock and replaced edits (part 2b) (#555)
+- Sync: "Replaced edits" list keeps the version that lost a clash (#547) (#552)
+- Docs: guide and decisions for #317 and #318 (part 2a) (#554)
+- Record edit lock: a record being edited on one PC is read-only on the others (#546) (#550)
+- Docs: user guide (EN/AF) and docs up to date with the changes since v0.8.0, part 1 (#553)
+- Sync: equal-time edits converge on one winner (#536) (#549)
+- Payment set back to 0 returns the invoice to Issued (#318) (#542)
+- Cancelled invoice prints CANCELLED, no Balance Due (#317) (#541)
+- Payment history on an invoice (#178) (#548)
+- Stress test U4 follows the visible installer (#471) (#545)
+- New invoice prints today's banking details (#319) (#543)
+- Recheck Expired and Overdue automatically (#179) (#537)
+- Fix bugs found by the pre-handover stress sweep, with 300+ new regression tests (#534)
+- Release build read-only, small publish job (#150) (#538)
+- Ask before saving a customer with quotes or invoices (#177) (#539)
+- Fix smoke scenario S13 (#48 first run) (#540)
+- Update button runs the installer with a progress window (#471) (#535)
+- Sync dev with master after v0.8.2 (#512)
+
 ## v0.8.2 - 2026-12-26
 
 **What's new for you**

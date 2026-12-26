@@ -2,6 +2,7 @@ import { h, clear } from '../core/dom.js';
 import { Modal } from '../core/Modal.js';
 import type { AppContext } from '../core/View.js';
 import { attempt } from '../core/attempt.js';
+import { lockForEdit, makeReadOnly } from '../core/EditLock.js';
 import type { MaterialUnit } from '../types.js';
 
 /**
@@ -46,7 +47,7 @@ export class MaterialUnitsPanel {
    */
   private row(u: MaterialUnit): HTMLElement {
     return h('li', { class: 'unit-row', 'data-material-unit': u.name }, h('span', { class: 'unit-name' }, u.name),
-      h('button', { class: 'btn btn-small', type: 'button', onclick: () => this.renameDialog(u) }, 'Rename'),
+      h('button', { class: 'btn btn-small', type: 'button', onclick: () => void this.renameDialog(u) }, 'Rename'),
       h('button', { class: 'btn btn-small', type: 'button', onclick: () => void this.remove(u) }, 'Remove'));
   }
 
@@ -63,12 +64,15 @@ export class MaterialUnitsPanel {
   }
 
   /**
-   * Opens the dialog that renames a unit.
+   * Opens the dialog that renames a unit. The unit is claimed first so no other PC renames it at the same time (#546): if another PC has it the user
+   * chooses Try again or View only, and View only shows the name read-only with no Rename button. The name is read again after the claim.
    * @param u the unit to rename
    */
-  private renameDialog(u: MaterialUnit): void {
-    const name = h('input', { type: 'text', name: 'unit', maxlength: '30', value: u.name, 'aria-label': 'Unit name' }) as HTMLInputElement;
-    Modal.open('Rename unit', h('div', { class: 'field' }, h('label', {}, 'Unit name'), name), [
+  private async renameDialog(u: MaterialUnit): Promise<void> {
+    const hold = await lockForEdit(this.ctx, 'material_unit', u.id, `"${u.name}"`);
+    const fresh = hold.viewOnly ? undefined : (await this.attempt(() => this.ctx.services.materialUnits.list()))?.find(x => x.id === u.id);   // what the other PCs saved
+    const name = h('input', { type: 'text', name: 'unit', maxlength: '30', value: fresh?.name ?? u.name, 'aria-label': 'Unit name' }) as HTMLInputElement;
+    const modal = Modal.open(hold.viewOnly ? 'View unit' : 'Rename unit', h('div', { class: 'field' }, h('label', {}, 'Unit name'), name), hold.viewOnly ? [{ label: 'Close', onClick: () => undefined }] : [
       { label: 'Cancel', onClick: () => undefined },
       { label: 'Rename', primary: true, onClick: async () => {
         const ok = await this.attempt(async () => { await this.ctx.services.materialUnits.rename(u.id, name.value); return true; });
@@ -77,6 +81,8 @@ export class MaterialUnitsPanel {
         await this.refresh();
       } },
     ]);
+    if (hold.viewOnly) makeReadOnly(modal.element);
+    modal.onClose = () => hold.release();
   }
 
   /**

@@ -6,17 +6,22 @@
 /** One record's id and its last-changed (or deleted) time, as [syncId, time]. */
 export type Stamp = [string, string];
 
-/** What one PC holds of one kind of record: the records it has and the deletions it remembers, each by syncId. */
-export interface Holdings { rows: Map<string, string>; tombs: Map<string, string> }
+/** What one PC holds of one kind of record: the records it has and the deletions it remembers, each by syncId. `hashes` is the content hash of each record (#536). */
+export interface Holdings { rows: Map<string, string>; tombs: Map<string, string>; hashes?: Map<string, string> }
 
 /**
- * Whether a change made at `incoming` replaces what is held from `held` (newest edit wins; an equal time is the same version).
+ * Whether a change made at `incoming` replaces what is held from `held`. Newest edit wins. On an equal time (two PCs edited in the same
+ * millisecond, #536) the version with the larger content hash wins, so every PC picks the same one; the same content is the same version.
+ * Without both hashes an equal time is the same version.
  * @param held the time of the version this PC has, or undefined when it has none
  * @param incoming the time of the other PC's version
- * @returns true when the other PC's version is newer
+ * @param heldHash the content hash of this PC's version, when known
+ * @param incomingHash the content hash of the other PC's version, when known
+ * @returns true when the other PC's version should replace this PC's
  */
-export function isNewer(held: string | undefined, incoming: string): boolean {
-  return held === undefined || incoming > held;
+export function isNewer(held: string | undefined, incoming: string, heldHash?: string, incomingHash?: string): boolean {
+  if (held === undefined || incoming > held) return true;
+  return incoming === held && heldHash !== undefined && incomingHash !== undefined && incomingHash > heldHash;
 }
 
 /**
@@ -26,7 +31,10 @@ export function isNewer(held: string | undefined, incoming: string): boolean {
  * @returns true for YYYY-MM-DDTHH:MM:SS.sssZ or ''
  */
 export function isSyncTime(at: unknown): at is string {
-  return typeof at === 'string' && /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)?$/.test(at);
+  if (typeof at !== 'string' || !/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)?$/.test(at)) return false;
+  if (at === '') return true;
+  const t = Date.parse(at);   // an impossible time such as month 13 or hour 25 would sort after every real edit and win for ever
+  return Number.isFinite(t);
 }
 
 /**
@@ -46,10 +54,11 @@ export function clockGap(theirs: unknown, mine: number): string | null {
  * The records to fetch from another PC: those it has in a newer version than this PC, unless this PC deleted them later than that version.
  * @param theirs the other PC's records as [syncId, time]
  * @param mine what this PC holds of the same kind
+ * @param theirHashes the content hash of each of the other PC's records, which breaks a tie on an equal time (#536); none for an older answer
  * @returns the syncIds to fetch, in the other PC's order
  */
-export function idsToFetch(theirs: Stamp[], mine: Holdings): string[] {
-  return theirs.filter(([id, at]) => isNewer(mine.rows.get(id), at) && isNewer(mine.tombs.get(id), at)).map(([id]) => id);
+export function idsToFetch(theirs: Stamp[], mine: Holdings, theirHashes?: Map<string, string>): string[] {
+  return theirs.filter(([id, at]) => isNewer(mine.rows.get(id), at, mine.hashes?.get(id), theirHashes?.get(id)) && isNewer(mine.tombs.get(id), at)).map(([id]) => id);
 }
 
 /**
@@ -72,4 +81,17 @@ export function inParts<T>(items: T[], size: number): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
   return out;
+}
+
+/**
+ * Whether an incoming newer version replaces an edit made on both PCs (#547): this PC changed the record since it last got a version from
+ * another PC, and the other PC had not seen that change when it made its own. Only called when the incoming version is already newer.
+ * Two PCs that take turns (A edits, B pulls and edits on top, A pulls) are not a clash: B's version carries A's time as its base.
+ * @param localAt the time of the version this PC holds
+ * @param receivedAt the version time this PC last got from another PC for this record ('' when it never did)
+ * @param senderBase the version time the sending PC last got from another PC for this record ('' when it never did)
+ * @returns true when this PC's edit is about to be replaced without the other PC having seen it
+ */
+export function isClash(localAt: string, receivedAt: string, senderBase: string): boolean {
+  return localAt !== receivedAt && senderBase !== localAt;
 }

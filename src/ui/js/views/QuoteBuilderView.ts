@@ -1,10 +1,11 @@
 import { View, AppContext } from '../core/View.js';
 import { unsavedQuotes } from '../core/UnsavedQuotes.js';
 import { withoutEmptyLines, worthSaving } from '../core/DraftCheck.js';
-import { AutoSave } from './quote-builder/AutoSave.js';
+import { AutoSave, SaveQueue } from './quote-builder/AutoSave.js';
 import { DraftPrompt } from './quote-builder/DraftPrompt.js';
 import { h, debounce, todayIso } from '../core/dom.js';
 import { Modal } from '../core/Modal.js';
+import { lockForEdit, makeReadOnly, type EditHold } from '../core/EditLock.js';
 import { CustomerField } from './quote-builder/CustomerField.js';
 import { ItemRows } from './quote-builder/ItemRows.js';
 import { TotalsPanel } from './quote-builder/TotalsPanel.js';
@@ -21,12 +22,12 @@ import type { Product, Quote, Settings } from '../types.js';
 export class QuoteBuilderView extends View {
   readonly title: string;
   private quoteId: number | null;
-  private settings!: Settings;
-  private products: Product[] = [];
+  private settings!: Settings; private products: Product[] = [];
+  private hold: EditHold | null = null;   // the claim on this quote while it is open, so no other PC edits it too (#546)
   /** True once the quote was issued, or the user chose to carry on with another draft: leaving must then not save this form (#242). */
   private finished = false;
   private readonly autoSave = new AutoSave(() => !this.finished && !this.amending && this.dirty && !this.prompt.pending && this.worth(), () => this.save(true)); // quiet save after a pause in typing (#393)
-  private amending = false; private dirty = false;   // amending: an In production quote is being edited (#378), saved only by Save changes; dirty: changed since last saved
+  private readonly saves = new SaveQueue(); private amending = false; private dirty = false;   // amending: an In production quote is being edited (#378), saved only by Save changes; dirty: changed since last saved
   private readonly prompt = new DraftPrompt(() => this.attempt(() => this.s.quotes.search('', 'DRAFT')), id => { this.finished = true; unsavedQuotes.drop('new'); this.ctx.router.go(`/quotes/${id}/edit`); });
   private customerField!: CustomerField;
   private itemRows!: ItemRows;
@@ -51,11 +52,11 @@ export class QuoteBuilderView extends View {
    * @param root the element to build the page in
    */
   async render(root: HTMLElement): Promise<void> {
+    if (this.quoteId) { const q = await this.attempt(() => this.s.quotes.get(this.quoteId!)); this.hold = await lockForEdit(this.ctx, 'quote', this.quoteId, q?.quoteNumber ?? 'This quote', () => { this.finished = true; makeReadOnly(root); }); }   // then the quote is loaded below, fresh from the other PCs (#546)
     const [settings, products, listed, existing, productionUnits] = await Promise.all([
-      this.s.settings.load(), this.s.products.search(''), this.s.customers.search('', true), this.quoteId ? this.s.quotes.get(this.quoteId) : Promise.resolve(null), this.s.productionUnits.list(),
-    ]);
+      this.s.settings.load(), this.s.products.search(''), this.s.customers.search('', true), this.quoteId ? this.s.quotes.get(this.quoteId) : Promise.resolve(null), this.s.productionUnits.list()]);
     this.settings = settings; this.products = products; this.amending = existing?.status === 'IN_PRODUCTION' || existing?.status === 'ACCEPTED';
-    if (existing && existing.status !== 'DRAFT' && !this.amending) { this.ctx.notify.error('Only draft quotes, quotes in To do, or quotes in production, can be edited.'); this.ctx.router.go(`/quotes/${existing.id}`); return; }
+    if (existing && existing.status !== 'DRAFT' && !this.amending) { this.hold?.release(); this.ctx.notify.error('Only draft quotes, quotes in To do, or quotes in production, can be edited.'); this.ctx.router.go(`/quotes/${existing.id}`); return; }
     // The customer list stops at 500 (#316): a draft's own customer past it is read by id and added, so the draft never shows blank and
     // leaving the screen can never save it without its customer (the same loss #52 fixed for inactive customers).
     const ownId = existing?.customerId ?? null;
@@ -69,8 +70,7 @@ export class QuoteBuilderView extends View {
       typed: () => this.recalc(), changed: () => { this.remember(); void this.updateTotals(); },
     });
 
-    const date = todayIso();
-    const q = existing;
+    const date = todayIso(), q = existing;
     const field = (key: string, label: string, el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, wide = false) => {
       this.f[key] = el; el.id = `qb-${key}`;
       return h('div', { class: `field${wide ? ' field-wide' : ''}` }, h('label', { for: el.id }, label), el);
@@ -105,16 +105,15 @@ export class QuoteBuilderView extends View {
         h('button', { class: 'btn', onclick: () => void this.pdf('save') }, 'Download PDF'),
         this.amending ? null : h('button', { class: 'btn btn-primary', onclick: () => void this.issue() }, 'Issue quote')),
     );
-    this.f.discountType.addEventListener('change', this.recalc);
-    if (q && q.items.length) for (const it of q.items) this.itemRows.add(it);
+    this.f.discountType.addEventListener('change', this.recalc); if (q && q.items.length) for (const it of q.items) this.itemRows.add(it);
     else this.itemRows.add();
     const kept = unsavedQuotes.get(this.key);
     if (kept) { this.restore(kept); this.ctx.notify.success('Your unsaved quote was restored.'); }
-    // Remember every edit, so leaving this screen does not lose the quote (#46).
-    root.addEventListener('input', () => this.remember());
+    root.addEventListener('input', () => this.remember());   // remember every edit, so leaving this screen does not lose the quote (#46)
     root.addEventListener('change', () => this.remember());
     this.customerField.element.addEventListener('change', () => { if (!this.quoteId) void this.prompt.check(this.customerField.value, this.customerField.element.selectedOptions[0]?.textContent?.split(' — ')[0] ?? 'This customer'); });
     void this.updateTotals();
+    if (this.hold?.viewOnly) { this.finished = true; makeReadOnly(root); }   // View only (#546): nothing can be typed or saved, and leaving saves nothing
   }
 
   /**
@@ -134,6 +133,7 @@ export class QuoteBuilderView extends View {
    * and "New quote" opens blank next time (#242). A form with no complete item is simply forgotten.
    */
   override async leave(): Promise<void> {
+    this.hold?.release();
     if (this.finished || !this.dirty || this.amending) return; // an amended quote is saved only when the user presses Save changes (#378)
     this.autoSave.stop();
     if (this.worth()) await this.save();
@@ -210,7 +210,7 @@ export class QuoteBuilderView extends View {
   private async save(silent = false): Promise<Quote | undefined> {
     const dto = { ...this.collect(), items: withoutEmptyLines(this.itemRows.toInput()) };
     const run = () => this.quoteId ? (this.amending ? this.s.quotes.amend(this.quoteId, dto) : this.s.quotes.update(this.quoteId, dto)) : this.s.quotes.create(dto);
-    const saved = silent ? await run().catch(() => undefined) : await this.attempt(run); // a silent save never shows errors: the quote may simply be unfinished
+    const saved = await this.saves.run(() => (silent ? run().catch(() => undefined) : this.attempt(run))); // a silent save never shows errors: the quote may simply be unfinished
     if (saved) {
       if (!this.quoteId && location.hash === '#/quotes/new') history.replaceState(null, '', `#/quotes/${saved.id}/edit`); // still on this screen: its address becomes the draft's (not when leaving saved it, #341)
       unsavedQuotes.drop('new', `edit:${saved.id}`); // the saved draft is now the truth (#46)

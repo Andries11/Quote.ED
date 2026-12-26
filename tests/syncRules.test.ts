@@ -17,6 +17,17 @@ describe('sync rules (#383, newest edit wins #380)', () => {
     expect(isNewer(undefined, EPOCH)).toBe(true);
     expect(isNewer('', EPOCH)).toBe(true);
   });
+  it('R1b (#536) on an equal time the larger content hash wins, the same on every PC; the same content is the same version; no hashes means the same version', () => {
+    expect(isNewer(T1, T1, 'aaaa', 'bbbb')).toBe(true);
+    expect(isNewer(T1, T1, 'bbbb', 'aaaa')).toBe(false);
+    expect(isNewer(T1, T1, 'aaaa', 'aaaa')).toBe(false);
+    expect(isNewer(T1, T1, undefined, 'bbbb')).toBe(false);
+    expect(isNewer(T2, T1, 'aaaa', 'bbbb'), 'a hash never beats a newer time').toBe(false);
+  });
+  it('R2b (#536) an equal-time record with the larger hash is fetched, one with the smaller is not, and a record is not fetched back over a deletion of the same time', () => {
+    const mine = { ...holds([['a', T1], ['b', T1]], [['d', T1]]), hashes: new Map([['a', '1111'], ['b', '9999']]) };
+    expect(idsToFetch([['a', T1], ['b', T1], ['d', T1]], mine, new Map([['a', '2222'], ['b', '2222'], ['d', 'ffff']]))).toEqual(['a']);
+  });
   it('R2 fetches what is missing or newer, never what this PC deleted later', () => {
     const mine = holds([['a', T2], ['b', T1]], [['d', T2]]);
     expect(idsToFetch([['a', T1], ['b', T2], ['c', EPOCH], ['d', T1]], mine)).toEqual(['b', 'c']);

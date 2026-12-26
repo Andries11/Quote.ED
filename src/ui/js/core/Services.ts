@@ -1,5 +1,5 @@
 import { ApiClient } from './ApiClient.js';
-import type { ProductionUnit, MaterialUnit, LogRow, LogSummary, StorageSummary, Customer, Dashboard, DuplicateGroup, Invoice, JobBoard, Material, Product, ProductMaterial, SalesReport, Quote, Settings, SyncJoinAnswer, SyncStatus, Totals, UpdateStatus, WhatsNew } from '../types.js';
+import type { LockAnswer, ProductionUnit, MaterialUnit, LogRow, LogSummary, StorageSummary, Customer, Dashboard, DuplicateGroup, Invoice, JobBoard, Material, PaymentInput, Product, ProductMaterial, SalesReport, Quote, ReplacedEditList, Settings, SyncJoinAnswer, SyncStatus, Totals, UpdateStatus, WhatsNew } from '../types.js';
 
 export type QuoteInputDto = {
   customerId: number | null; quoteDate: string; expiryDate: string | null; subject: string; productionValue: string; productionUnit: string; deliveryMethod?: string;
@@ -68,6 +68,10 @@ export class Services {
     search: (q = '', status?: string) => this.c<Invoice[]>('InvoiceService', 'search', q, status || undefined),
     setStatus: (id: number, s: string) => this.c<Invoice>('InvoiceService', 'changeStatus', id, s),
     recordPayment: (id: number, amount: string) => this.c<Invoice>('InvoiceService', 'recordPayment', id, amount),
+    addPayment: (id: number, p: PaymentInput) => this.c<Invoice>('InvoiceService', 'addPayment', id, p),
+    editPayment: (id: number, paymentId: string, p: PaymentInput) => this.c<Invoice>('InvoiceService', 'editPayment', id, paymentId, p),
+    removePayment: (id: number, paymentId: string) => this.c<Invoice>('InvoiceService', 'removePayment', id, paymentId),
+    dismissSyncCheck: (id: number) => this.c<Invoice>('InvoiceService', 'dismissSyncCheck', id),
   };
   finance = { sales: (from = '', to = '') => this.c<SalesReport>('FinanceService', 'sales', from, to) };
   dashboard = { load: () => this.c<Dashboard>('DashboardService', 'load'), jobBoard: () => this.c<JobBoard>('DashboardService', 'jobBoard') };
@@ -90,6 +94,14 @@ export class Services {
     setOn: (on: boolean) => this.c<SyncStatus>('SyncService', 'setOn', on),
     leave: () => this.c<SyncStatus>('SyncService', 'leave'),
     syncNow: () => this.c<void>('SyncService', 'syncNow'),
+    replacedEdits: () => this.c<ReplacedEditList>('SyncService', 'replacedEdits'),
+    markReplacedEdit: (id: number, dealtWith: boolean) => this.c<ReplacedEditList>('SyncService', 'markReplacedEdit', id, dealtWith),
+    clearReplacedNote: () => this.c<ReplacedEditList>('SyncService', 'clearReplacedNote'),
+  };
+  locks = {
+    acquire: (kind: string, id: number) => this.c<LockAnswer>('RecordLockService', 'acquire', kind, id),
+    renew: (kind: string, id: number) => this.c<LockAnswer>('RecordLockService', 'renew', kind, id),
+    release: (kind: string, id: number) => this.c<void>('RecordLockService', 'release', kind, id),
   };
   whatsNew = {
     pending: () => this.c<WhatsNew | null>('WhatsNewService', 'pending'),

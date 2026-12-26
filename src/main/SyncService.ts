@@ -9,7 +9,9 @@ import { LanLink } from '../infra/LanLink';
 import { isLanPeer, lanInterfaces } from '../infra/lanAddresses';
 import { keyFromCode, newPairingCode, normaliseCode } from '../infra/SyncCrypto';
 import type { SyncRepository } from '../repositories/SyncRepository';
-import { SyncExchange } from '../services/SyncExchange';
+import type { ReplacedEditList } from '../repositories/ReplacedEditRepository';
+import { SyncExchange, type ClaimOutcome } from '../services/SyncExchange';
+import { RecordClaims, type ClaimRequest } from '../services/RecordClaims';
 import type { LogoSharing } from '../services/LogoSharing';
 import { backupFileName } from './backupName';
 import { SyncPeers } from './SyncPeers';
@@ -86,6 +88,8 @@ export interface SyncDeps {
  */
 export class SyncService {
   private readonly exchange: SyncExchange;
+  /** the claims on records being edited (#546): this PC's own and those other PCs announced, in memory only */
+  readonly claims: RecordClaims;
   private readonly net: SyncNetwork;
   private readonly now: () => number;
   private active: { pcId: string; starter: boolean; discovery: ReturnType<SyncNetwork['discovery']>; link: ReturnType<SyncNetwork['link']>; port: number; timer: ReturnType<typeof setInterval> } | null = null;
@@ -97,7 +101,8 @@ export class SyncService {
 
   /** @param d what the service works with */
   constructor(private readonly d: SyncDeps) {
-    this.exchange = new SyncExchange(d.repo, d.schema, d.appVersion, d.now, () => d.settings.get()?.starter === true, d.logos ?? null);
+    this.claims = new RecordClaims(d.now);
+    this.exchange = new SyncExchange(d.repo, d.schema, d.appVersion, d.now, () => d.settings.get()?.starter === true, d.logos ?? null, this.claims);
     this.net = d.network ?? localNetwork();
     this.now = d.now ?? Date.now;
     this.peers = new SyncPeers({ exchange: this.exchange, active: () => this.active, pcName: d.pcName, appVersion: d.appVersion, schema: d.schema, now: this.now, logOnce: (k, m, c) => this.logOnce(k, m, c) });
@@ -121,6 +126,35 @@ export class SyncService {
   status(): SyncStatus {
     const s = this.d.settings.get();
         return { setUp: !!s, on: !!s?.on, restored: !!s?.restored, code: s?.code ?? null, pcName: this.d.pcName, letter: this.letter(), settingsLocked: this.settingsLocked(), peers: this.peers.list(), received: this.peers.received, problems: this.peers.problems, error: this.error };
+  }
+
+  /**
+   * Who this PC is for the record edit lock (#546).
+   * @returns this PC's id and name, and whether sync is on; null when this PC is in no sync group
+   */
+  lockIdentity(): { pc: string; name: string; on: boolean } | null {
+    const s = this.d.settings.get();
+    return s ? { pc: s.pcId, name: this.d.pcName, on: s.on } : null;
+  }
+
+  /**
+   * Asks every other PC to grant a claim on a record, which also tells them (#546).
+   * @param key the record, kind and sync id
+   * @param req who claims and when
+   * @returns one outcome per known PC; a PC that is not online is 'unreachable'
+   */
+  claimOnPeers(key: string, req: ClaimRequest): Promise<ClaimOutcome[]> {
+    return this.peers.askAll(send => this.exchange.claimFrom(send, key, req), { outcome: 'unreachable' });
+  }
+
+  /**
+   * Tells every other PC that a record is no longer claimed (#546).
+   * @param key the record
+   * @param pc the PC that held the claim
+   * @returns when asked
+   */
+  async releaseOnPeers(key: string, pc: string): Promise<void> {
+    await this.peers.askAll(send => this.exchange.releaseFrom(send, key, pc), undefined);
   }
 
   /**
@@ -246,6 +280,28 @@ export class SyncService {
     await this.deactivate();
     this.log('sync switched off: a backup is being restored');
   }
+
+  /**
+   * @returns the edits sync replaced on this PC because another PC changed the same record (#547), newest first, with how many old ones were dropped
+   */
+  replacedEdits(): ReplacedEditList { return this.d.repo.replaced.list(); }
+
+  /**
+   * Marks a replaced edit as dealt with, or brings it back (#547).
+   * @param id the entry
+   * @param dealtWith false to bring it back; anything else marks it dealt with
+   * @returns the list after the change
+   */
+  markReplacedEdit(id: number, dealtWith?: boolean): ReplacedEditList {
+    this.d.repo.replaced.markDealtWith(id, dealtWith !== false);
+    return this.replacedEdits();
+  }
+
+  /**
+   * Clears the notice that old replaced edits were dropped (#547).
+   * @returns the list after the change
+   */
+  clearReplacedNote(): ReplacedEditList { this.d.repo.replaced.clearDropped(); return this.replacedEdits(); }
 
   /**
    * Announces this PC and pulls from every PC heard recently, now (the "Sync now" button; the timer does the same for PCs that are due).

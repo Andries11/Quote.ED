@@ -17,6 +17,8 @@ import { SequenceRepository } from '../repositories/SequenceRepository';
 import { TombstoneRepository } from '../repositories/TombstoneRepository';
 import { SyncRepository } from '../repositories/SyncRepository';
 import { SyncService, type SyncNetwork } from './SyncService';
+import { RecordLockService } from './RecordLockService';
+import { RecordClaims } from '../services/RecordClaims';
 import { SyncSettings } from './SyncSettings';
 import { LATEST_SCHEMA_VERSION } from '../infra/migrations';
 import { SettingsService } from '../services/SettingsService';
@@ -28,6 +30,7 @@ import { InvoiceService } from '../services/InvoiceService';
 import { PdfService } from '../services/PdfService';
 import { LogoSharing } from '../services/LogoSharing';
 import { DashboardService } from '../services/DashboardService';
+import { StatusSweepService } from '../services/StatusSweepService';
 import { FinanceService } from '../services/FinanceService';
 import { FinanceRepository } from '../repositories/FinanceRepository';
 import { UpdateService, UpdaterPort } from './UpdateService';
@@ -75,12 +78,15 @@ export class AppContainer {
   readonly invoiceService: InvoiceService;
   readonly pdfService: PdfService;
   readonly dashboardService: DashboardService;
+  readonly statusSweepService: StatusSweepService;
   readonly financeService: FinanceService;
   readonly backupService: BackupService;
   readonly updateService?: UpdateService;
   readonly whatsNewService?: WhatsNewService;
   readonly diagnosticsService: DiagnosticsService;
   readonly syncService?: SyncService;
+  /** the record edit lock (#546): claims a record while one PC edits it; always there, but only asks other PCs when sync runs */
+  readonly recordLockService: RecordLockService;
 
   /**
    * Builds every repository and service around one database.
@@ -111,6 +117,7 @@ export class AppContainer {
     this.invoiceService = new InvoiceService(database, r.quotes, r.invoices, r.sequences, r.settings, calc, clock);
     this.pdfService = new PdfService(r.quotes, r.invoices, r.customers, r.settings, logos);
     this.dashboardService = new DashboardService(r.quotes, r.invoices);
+    this.statusSweepService = new StatusSweepService(r.quotes, r.invoices, clock);
     this.financeService = new FinanceService(new FinanceRepository(database));
     this.backupService = new BackupService(database, logger, undefined, () => this.syncService?.switchOffForRestore());
     const counts = new DiagnosticsRepository(database);
@@ -126,6 +133,7 @@ export class AppContainer {
         });
       }
     }
+    this.recordLockService = new RecordLockService(r.sync, this.syncService?.claims ?? new RecordClaims(), this.syncService ?? null);
   }
 
   /**
@@ -136,7 +144,7 @@ export class AppContainer {
     return {
       SettingsService: this.settingsService, CustomerService: this.customerService, ProductService: this.productService,
       MaterialService: this.materialService, ProductionUnitService: this.productionUnitService, MaterialUnitService: this.materialUnitService, QuoteService: this.quoteService, InvoiceService: this.invoiceService,
-      DashboardService: this.dashboardService, FinanceService: this.financeService, DiagnosticsService: this.diagnosticsService,
+      DashboardService: this.dashboardService, FinanceService: this.financeService, DiagnosticsService: this.diagnosticsService, RecordLockService: this.recordLockService,
       ...(this.updateService ? { UpdateService: this.updateService } : {}),
       ...(this.whatsNewService ? { WhatsNewService: this.whatsNewService } : {}),
       ...(this.syncService ? { SyncService: this.syncService } : {}),

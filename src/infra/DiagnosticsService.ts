@@ -50,7 +50,8 @@ export class DiagnosticsService {
     if (e.detail !== undefined && (typeof e.detail !== 'string' || e.detail.length > 300)) throw new ValidationError('Bad event.');
     const detail = typeof e.detail === 'string' ? redactText(e.detail, 120) : undefined;   // text from the screen: masked and short (#121)
     const t = this.now();
-    if (t - this.windowStart >= 1000) { this.windowStart = t; this.inWindow = 0; }
+    if (t < this.windowStart || t - this.windowStart >= 1000)   // also restart when the PC clock went backwards
+      { this.windowStart = t; this.inWindow = 0; }
     if (++this.inWindow > MAX_PER_SECOND) return;
     const name = `${e.type}:${e.name}`;
     if (e.type === 'error') this.logger.warn(name, { source: 'screen', detail });

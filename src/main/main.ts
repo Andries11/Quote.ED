@@ -85,6 +85,10 @@ class Application {
     });
     sweepAtStart(this.container.backupService, preferences);   // backup check copies hold customer data: removed at start (#263); old temp folders only until gone once (#303)
     this.container.repositories.tombstones.removeLineTombstones();   // line deletion records v0.6.2 stored on every save are removed at start (#407)
+    this.container.repositories.sync.sweepReceived();   // what sync remembers of records that are gone is removed at start (#547)
+    this.container.repositories.sync.replaced.prune();   // replaced edits past their size or age cap are dropped at start (#547)
+    this.sweepStatuses();                                        // Expired and Overdue are rechecked at start (#179) and then every hour while the app stays open
+    setInterval(() => this.sweepStatuses(), 60 * 60 * 1000).unref();
     this.router = new IpcRouter(this.container.ipcServices, IPC_ALLOWLIST, this.logger);
     this.files = new FileActions(dirs, this.container.settingsService, this.container.backupService, this.container.diagnosticsService, this.previews,
       new GuideFiles(app.isPackaged ? join(process.resourcesPath, 'user-guide') : join(app.getAppPath(), 'docs', 'user-guide')));
@@ -94,6 +98,14 @@ class Application {
     if (crashed) { const m = previousRunCrashedMessage(); void dialog.showMessageBox({ type: 'info', buttons: ['OK'], title: m.title, message: m.message, detail: m.detail }).catch(() => undefined); }   // #99: never blocks start-up
     this.container.updateService?.start();                       // checks once if enabled; never blocks startup and never throws
     void this.container.syncService?.start();                    // only when this PC is in a sync group with sync on (#383); never throws
+  }
+
+  /** Marks expired quotes and overdue invoices (#179). Never throws: a failed sweep only means the statuses are rechecked next time. */
+  private sweepStatuses(): void {
+    try {
+      const r = this.container.statusSweepService.run();
+      if (r.quotesExpired || r.invoicesOverdue) this.logger.info('statuses updated', { ...r });
+    } catch (e) { this.logger.warn('status check failed', { error: String(e) }); }
   }
 
   /**

@@ -5,6 +5,8 @@ export interface ModalButton { label: string; primary?: boolean; onClick: () => 
 /** Accessible dialog (Esc closes, focus moves in). Buttons returning false keep the dialog open. */
 export class Modal {
   private overlay!: HTMLElement;
+  /** @returns the dialog's element, so a screen can make its fields read-only (#546) */
+  get element(): HTMLElement { return this.overlay; }
   /** Called whenever the dialog closes, however it was closed. */
   onClose?: () => void;
   private readonly previousFocus = document.activeElement as HTMLElement | null;
@@ -18,7 +20,14 @@ export class Modal {
     for (const b of buttons) {
       footer.append(h('button', {
         class: b.primary ? 'btn btn-primary' : 'btn', type: 'button',
-        onclick: async () => { if ((await b.onClick()) !== false) this.close(); },
+        onclick: async (ev: Event) => {
+          const btn = ev.currentTarget as HTMLButtonElement;
+          if (btn.disabled) return;
+          btn.disabled = true;   // a double-click must not run the action twice (#533)
+          let keep = false;
+          try { keep = (await b.onClick()) === false; } finally { if (keep || this.overlay.isConnected) btn.disabled = false; }
+          if (!keep) this.close();
+        },
       }, b.label));
     }
     const dialog = h('div', { class: `modal${wide ? ' modal-wide' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },

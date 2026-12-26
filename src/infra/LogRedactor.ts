@@ -10,11 +10,13 @@ const MAX_DEPTH = 4;
  * @returns the text with e-mail addresses, long digit runs (phone / account numbers) and the Windows or Unix home folder masked
  */
 export function redactText(text: string, limit: number = MAX_STRING): string {
-  const masked = maskPaths(text)
+  // Work on a bounded head only: the patterns below are slow on a huge unbroken text, and only the first `limit` characters are kept anyway.
+  const keep = limit * 8 + 1000;
+  const masked = maskPaths(text.length > keep ? text.slice(0, keep) : text)
     .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '[email]')
     .replace(/\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b/g, '[account]')
     .replace(/\d[\d\s-]{5,}\d/g, '[number]');
-  return masked.length > limit ? `${masked.slice(0, limit)}…[cut]` : masked;
+  return masked.length > limit || text.length > keep ? `${masked.slice(0, limit)}…[cut]` : masked;
 }
 
 /**
