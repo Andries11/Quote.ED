@@ -7,6 +7,8 @@ import { SyncWatch } from './core/SyncWatch.js';
 import { h } from './core/dom.js';
 import { ThemeButton } from './core/ThemeButton.js';
 import { ThemeStore } from './core/ThemeChoice.js';
+import { OverdueView } from './views/OverdueView.js';
+import { OverdueCustomerView } from './views/OverdueCustomerView.js';
 import { DashboardView } from './views/DashboardView.js';
 import { CustomersView } from './views/CustomersView.js';
 import { ProductsView } from './views/ProductsView.js';
@@ -37,6 +39,8 @@ class App {
     Tracker.watchErrors();
     router
       .add('/dashboard', 'dashboard', c => new DashboardView(c))
+      .add('/overdue', 'dashboard', c => new OverdueView(c))
+      .add('/overdue/:id', 'dashboard', (c, [id]) => new OverdueCustomerView(c, Number(id)))
       .add('/quotes', 'quotes', c => new QuotesView(c))
       .add('/quotes/new', 'quotes', c => new QuoteBuilderView(c))
       .add('/quotes/:id/edit', 'quotes', (c, [id]) => new QuoteBuilderView(c, Number(id)))
