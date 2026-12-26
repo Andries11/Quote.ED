@@ -85,6 +85,8 @@ class Application {
     });
     sweepAtStart(this.container.backupService, preferences);   // backup check copies hold customer data: removed at start (#263); old temp folders only until gone once (#303)
     this.container.repositories.tombstones.removeLineTombstones();   // line deletion records v0.6.2 stored on every save are removed at start (#407)
+    this.container.repositories.sync.sweepReceived();   // what sync remembers of records that are gone is removed at start (#547)
+    this.container.repositories.sync.replaced.prune();   // replaced edits past their size or age cap are dropped at start (#547)
     this.sweepStatuses();                                        // Expired and Overdue are rechecked at start (#179) and then every hour while the app stays open
     setInterval(() => this.sweepStatuses(), 60 * 60 * 1000).unref();
     this.router = new IpcRouter(this.container.ipcServices, IPC_ALLOWLIST, this.logger);
