@@ -28,6 +28,7 @@ import { InvoiceService } from '../services/InvoiceService';
 import { PdfService } from '../services/PdfService';
 import { LogoSharing } from '../services/LogoSharing';
 import { DashboardService } from '../services/DashboardService';
+import { StatusSweepService } from '../services/StatusSweepService';
 import { FinanceService } from '../services/FinanceService';
 import { FinanceRepository } from '../repositories/FinanceRepository';
 import { UpdateService, UpdaterPort } from './UpdateService';
@@ -75,6 +76,7 @@ export class AppContainer {
   readonly invoiceService: InvoiceService;
   readonly pdfService: PdfService;
   readonly dashboardService: DashboardService;
+  readonly statusSweepService: StatusSweepService;
   readonly financeService: FinanceService;
   readonly backupService: BackupService;
   readonly updateService?: UpdateService;
@@ -111,6 +113,7 @@ export class AppContainer {
     this.invoiceService = new InvoiceService(database, r.quotes, r.invoices, r.sequences, r.settings, calc, clock);
     this.pdfService = new PdfService(r.quotes, r.invoices, r.customers, r.settings, logos);
     this.dashboardService = new DashboardService(r.quotes, r.invoices);
+    this.statusSweepService = new StatusSweepService(r.quotes, r.invoices, clock);
     this.financeService = new FinanceService(new FinanceRepository(database));
     this.backupService = new BackupService(database, logger, undefined, () => this.syncService?.switchOffForRestore());
     const counts = new DiagnosticsRepository(database);
