@@ -33,6 +33,10 @@ export interface Customer {
   createdDate: string; updatedDate: string;
 }
 export interface Customer extends CustomerAddress {}
+/** A customer in a duplicate group (#483): with how many quotes and invoices they have, to help choose which one to keep. */
+export type DuplicateCustomer = Customer & { quoteCount: number; invoiceCount: number };
+/** Customers that are the same person: the same cell and email (#483). The oldest customer is first. */
+export interface DuplicateGroup { customers: DuplicateCustomer[] }
 export type CustomerInput = Omit<Customer, 'id' | 'createdDate' | 'updatedDate' | 'active' | 'deliveryMethod' | keyof CustomerAddress> & Partial<CustomerAddress> & { active?: boolean; deliveryMethod?: DeliveryMethod | string };
 
 export interface Product {

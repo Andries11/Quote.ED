@@ -39,6 +39,15 @@ export class InvoiceRepository extends BaseRepository {
   }
 
   /**
+   * Moves every invoice of one customer to another, whatever its status (#483, merging duplicate customers).
+   * @param fromId the customer being merged away
+   * @param toId the customer that is kept
+   */
+  reassignCustomer(fromId: number, toId: number): void {
+    this.db.prepare('UPDATE invoice SET customerId = ? WHERE customerId = ?').run(toId, fromId);
+  }
+
+  /**
    * The invoices made from the given quotes (for the Job cards board, #346).
    * @param quoteIds the source quotes
    * @returns their invoices, newest first

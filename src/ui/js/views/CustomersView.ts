@@ -4,6 +4,7 @@ import { addressFields } from '../core/AddressFields.js';
 import { h, money, statusBadge } from '../core/dom.js';
 import type { Customer } from '../types.js';
 import { CustomerHistoryDialog } from './CustomerHistoryDialog.js';
+import { DuplicatesDialog } from './DuplicatesDialog.js';
 
 export const CUSTOMER_FIELDS: FieldDef[] = [
   { key: 'name', label: 'Name', required: true }, { key: 'companyName', label: 'Company' },
@@ -25,6 +26,14 @@ export class CustomersView extends MasterDataView<Customer> {
   protected create(v: Record<string, unknown>) { return this.s.customers.create(v); }
   protected update(id: number, v: Record<string, unknown>) { return this.s.customers.update(id, v); }
   protected setActive(id: number, a: boolean) { return this.s.customers.setActive(id, a); }
+
+  /**
+   * The "Find duplicates" button (#483): opens the review list of customers with the same cell and email.
+   * @returns the button
+   */
+  protected override headerActions(): Node[] {
+    return [h('button', { class: 'btn', type: 'button', onclick: () => void DuplicatesDialog.open({ services: this.s, attempt: f => this.attempt(f), success: m => this.ctx.notify.success(m), changed: () => this.reload() }) }, 'Find duplicates')];
+  }
 
   /**
    * Clicking a customer's name or row opens the read-only history dialog (#400, #402).
