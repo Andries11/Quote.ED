@@ -3,7 +3,8 @@ import type BetterSqlite3 from 'better-sqlite3';
 import { BaseRepository } from './BaseRepository';
 import type { Database } from '../infra/Database';
 import { Money } from '../domain/Money';
-import { isNewer, isSyncTime, type Holdings, type Stamp } from '../domain/SyncRules';
+import { isClash, isNewer, isSyncTime, type Holdings, type Stamp } from '../domain/SyncRules';
+import { ReplacedEditRepository, type LostField } from './ReplacedEditRepository';
 
 /** A table of lines that travel inside their parent record (a quote's lines inside the quote). */
 interface LineTable { table: string; parent: string; refs: Record<string, string> }
@@ -14,7 +15,15 @@ interface NumberColumns { number: string; date: string }
 /** A value as it travels: text, a number or nothing. */
 export type SyncValue = string | number | null;
 /** One record as it travels: its syncId, its last-changed time, its values (references as syncIds) and, for a quote, invoice or product, its lines. */
-export interface SyncRecord { id: string; at: string; row: Record<string, SyncValue>; lines?: Record<string, SyncValue>[] }
+export interface SyncRecord { id: string; at: string; row: Record<string, SyncValue>; lines?: Record<string, SyncValue>[]; base?: string }
+/** The kinds whose losing version is kept when two PCs changed the same record (#547): not the settings, the unit lists or the PC list. */
+export const REPLACEABLE = ['customer', 'product', 'material', 'quote', 'invoice'] as const;
+/** Columns that never count as an edit of a record in a clash: this PC's quiet refreshes and the date of the last save (#414, #547). */
+const NOT_AN_EDIT = new Set(['customerSnapshot', 'sellerSnapshot', 'updatedDate']);
+/** The words that start a replaced edit's name, and the column that holds the record's own name or number. */
+const LABELS: Record<string, [string, string]> = { customer: ['Customer', 'name'], product: ['Product', 'name'], material: ['Material', 'name'], quote: ['Quote', 'quoteNumber'], invoice: ['Invoice', 'invoiceNumber'] };
+/** The longest one value is kept in a replaced edit, in characters. */
+const MAX_VALUE = 2000;
 /** What applying a batch did: records changed here, records waiting for something they point at, and problems to show. */
 export interface ApplyResult { applied: number; waiting: number; problems: string[] }
 
@@ -46,6 +55,8 @@ class BadTime extends Error {}
 /** All SQL of live sync (#383): what this PC holds, the records to send, and applying what another PC sent (newest edit wins). */
 export class SyncRepository extends BaseRepository {
   private readonly columnCache = new Map<string, string[]>();
+  /** The replaced edits kept on this PC (#547). */
+  readonly replaced: ReplacedEditRepository;
   private digestCache: { conn: BetterSqlite3.Database; changes: number; value: Record<string, string> } | null = null;
 
   /**
@@ -53,7 +64,7 @@ export class SyncRepository extends BaseRepository {
    * @param refresh puts this PC's current customer details on all quotes and invoices of the customers given (#414); called inside the
    *   transaction that applied a customer or document of theirs, so the records and the details are saved together
    */
-  constructor(database: Database, private readonly refresh: (customerIds: number[]) => void = () => undefined) { super(database); }
+  constructor(database: Database, private readonly refresh: (customerIds: number[]) => void = () => undefined) { super(database); this.replaced = new ReplacedEditRepository(database); }
 
   /**
    * @param name a kind's name as another PC sent it
@@ -143,7 +154,12 @@ export class SyncRepository extends BaseRepository {
     }
     const pick = this.db.prepare(`SELECT * FROM ${kind.name} WHERE syncId = ?`);
     const found = ids.map(id => pick.get(id) as Record<string, unknown> | undefined).filter((r): r is Record<string, unknown> => !!r).sort((a, b) => Number(a.id) - Number(b.id));
-    return found.map(r => this.recordOf(kind, r));
+    return found.map(r => {
+      const rec = this.recordOf(kind, r);
+      const base = this.receivedAt(kind.name, rec.id);
+      if (base) rec.base = base;   // the version this PC last got for it: the other PC tells a clash from taking turns (#547)
+      return rec;
+    });
   }
 
   /**
@@ -227,14 +243,15 @@ export class SyncRepository extends BaseRepository {
    * @param kind their kind
    * @param records what the other PC sent
    * @param fromMain true when the records come from the main PC and are business settings: they replace this PC's copy whatever the times say (#458)
+   * @param from the name of the PC the records come from, kept with a replaced edit (#547)
    * @returns what was applied, what waits, and problems in plain words (numbers only, never names)
    */
-  apply(kind: SyncKind, records: unknown[], fromMain = false): ApplyResult {
+  apply(kind: SyncKind, records: unknown[], fromMain = false, from = 'another PC'): ApplyResult {
     const res: ApplyResult = { applied: 0, waiting: 0, problems: [] };
     const customers = new Set<number>();
     this.database.transaction(() => {
       for (const r of records) {
-        try { if (this.database.transaction(() => this.applyOne(kind, r, customers, fromMain))) res.applied++; }
+        try { if (this.database.transaction(() => this.applyOne(kind, r, customers, fromMain, from))) res.applied++; }
         catch (e) {
           if (e instanceof Waiting) res.waiting++;
           else res.problems.push(problemText(kind, r, e));
@@ -255,9 +272,10 @@ export class SyncRepository extends BaseRepository {
    * @param r the record as sent
    * @param customers collects the customer this record is or points at, once it is applied, for the refresh (#414)
    * @param fromMain true for the main PC's business settings: taken whatever the times say, unless they are already the same (#458)
+   * @param from the name of the PC the record comes from (#547)
    * @returns true when this PC's data changed
    */
-  private applyOne(kind: SyncKind, r: unknown, customers: Set<number>, fromMain = false): boolean {
+  private applyOne(kind: SyncKind, r: unknown, customers: Set<number>, fromMain = false, from = 'another PC'): boolean {
     const rec = r as SyncRecord;
     if (typeof rec !== 'object' || rec === null || typeof rec.id !== 'string' || rec.id.length > 64) throw new Error('bad record');
     if (!isSyncTime(rec.at)) throw new BadTime();
@@ -284,6 +302,12 @@ export class SyncRepository extends BaseRepository {
     if (!isNewer(local?.syncUpdatedAt, rec.at, held, incoming)) return false;
     const { cols, vals } = this.importRow(t, kind.refs, rec.row);
     const replacedPaid = t === 'invoice' && local ? this.paidBefore(local.id, vals[cols.indexOf('paymentMade')]) : null;
+    const tracked = (REPLACEABLE as readonly string[]).includes(t);
+    // A clash: this PC's own unseen edit is about to be replaced by a version its sender made without seeing it. A lower amount paid is flagged
+    // on the invoice already (#513) and is not listed twice (#547 requirement 7).
+    const lost = tracked && local && replacedPaid === null && isClash(local.syncUpdatedAt, this.receivedAt(t, rec.id), isSyncTime(rec.base) ? rec.base : '')
+      ? this.lostFields(kind, rec) : [];
+    const lostLabel = lost.length > 0 && local ? this.labelOf(t, local.id) : '';   // the name before the incoming version replaces it
     let at = rec.at;
     if (kind.numbered) at = this.settleNumber(t, kind.numbered, cols, vals, rec);
     if (kind.uniqueName) {
@@ -295,6 +319,7 @@ export class SyncRepository extends BaseRepository {
     let id: number;
     if (local) { this.db.prepare(`UPDATE ${t} SET ${cols.map(c => `${c} = ?`).join(', ')}, syncUpdatedAt = ? WHERE id = ?`).run(...vals, at, local.id); id = local.id; }
     else id = Number(this.db.prepare(`INSERT INTO ${t} (${cols.join(', ')}, syncId, syncUpdatedAt) VALUES (${cols.map(() => '?').join(', ')}, ?, ?)`).run(...vals, rec.id, at).lastInsertRowid);
+    if (lost.length > 0) this.replaced.add({ tableName: t, syncId: rec.id, label: lostLabel, byPc: from, fields: lost });
     if (replacedPaid !== null) this.db.prepare('INSERT OR REPLACE INTO invoice_sync_check (invoiceId, keptPaid, replacedPaid, flaggedAt) VALUES (?, ?, ?, ?)')
       .run(id, String(vals[cols.indexOf('paymentMade')]), replacedPaid, new Date().toISOString());
     const l = kind.lines;
@@ -309,9 +334,82 @@ export class SyncRepository extends BaseRepository {
       // update trigger, which then stamps "now" (it treats an unchanged time as an edit by the app).
       this.db.prepare(`UPDATE ${t} SET syncUpdatedAt = ? WHERE id = ? AND syncUpdatedAt <> ?`).run(at, id, at);
     }
+    if (tracked) this.db.prepare('INSERT OR REPLACE INTO sync_received (tableName, syncId, at) VALUES (?, ?, ?)').run(t, rec.id, at);
     const customer = t === 'customer' ? id : kind.refs.customerId ? vals[cols.indexOf('customerId')] : null;
     if (typeof customer === 'number') customers.add(customer);
     return true;
+  }
+
+  /**
+   * @param t a table
+   * @param syncId a record's syncId
+   * @returns the version time this PC last got from another PC for that record, or '' when it never did (#547)
+   */
+  private receivedAt(t: string, syncId: string): string {
+    return (this.db.prepare('SELECT at FROM sync_received WHERE tableName = ? AND syncId = ?').get(t, syncId) as { at: string } | undefined)?.at ?? '';
+  }
+
+  /**
+   * Removes what this PC remembers about versions of records it no longer has (#547). Safe to run at every start.
+   * @returns how many rows were removed
+   */
+  sweepReceived(): number {
+    let n = 0;
+    for (const t of REPLACEABLE) n += this.db.prepare(`DELETE FROM sync_received WHERE tableName = ? AND syncId NOT IN (SELECT syncId FROM ${t})`).run(t).changes;
+    return n + this.db.prepare(`DELETE FROM sync_received WHERE tableName NOT IN (${REPLACEABLE.map(() => '?').join(', ')})`).run(...REPLACEABLE).changes;
+  }
+
+  /**
+   * @param t the table
+   * @param id this PC's row id
+   * @returns the record's name in words, such as "Customer Thandi Nkosi" or "Quote QT-000125"
+   */
+  private labelOf(t: string, id: number): string {
+    const [word, column] = LABELS[t];
+    const v = (this.db.prepare(`SELECT ${column} AS v FROM ${t} WHERE id = ?`).get(id) as { v: string } | undefined)?.v ?? '';
+    return `${word} ${v}`.trim();
+  }
+
+  /**
+   * What differs between the version held here and the one that arrives, in plain words (#547). Called before the incoming record is written.
+   * References are shown as the name or number of what they point at; this PC's own quiet refreshes are not an edit.
+   * @param kind the record's kind
+   * @param rec the incoming record
+   * @returns one entry per differing field (a quote's or invoice's lines count as one field); empty when the content is the same
+   */
+  private lostFields(kind: SyncKind, rec: SyncRecord): LostField[] {
+    const mine = this.records(kind, [rec.id])[0];
+    if (!mine) return [];
+    const show = (refs: Record<string, string>, c: string, v: unknown): string => {
+      if (v === null || v === undefined) return '';
+      if (c in refs) return this.nameOfRef(refs[c], String(v));
+      return String(v).slice(0, MAX_VALUE);
+    };
+    const out: LostField[] = [];
+    for (const c of Object.keys(mine.row).sort()) {
+      if (NOT_AN_EDIT.has(c)) continue;
+      const lost = show(kind.refs, c, mine.row[c]), kept = show(kind.refs, c, rec.row?.[c]);
+      if (lost !== kept) out.push({ name: plainName(c), lost, kept });
+    }
+    const l = kind.lines;
+    if (l) {
+      const text = (lines: Record<string, SyncValue>[] | undefined): string => (Array.isArray(lines) ? lines : []).map(x =>
+        Object.keys(x).sort().map(c => show(l.refs, c, x[c])).filter(v => v !== '').join(' · ')).join('\n').slice(0, MAX_VALUE * 5);
+      const lost = text(mine.lines), kept = text(rec.lines);
+      if (lost !== kept) out.push({ name: 'Lines', lost, kept });
+    }
+    return out;
+  }
+
+  /**
+   * @param table the table a reference points at
+   * @param syncId the syncId it holds
+   * @returns the name or number of that record, or an empty text when this PC does not have it
+   */
+  private nameOfRef(table: string, syncId: string): string {
+    const column = LABELS[table]?.[1];
+    if (!column) return '';
+    return (this.db.prepare(`SELECT ${column} AS v FROM ${table} WHERE syncId = ?`).get(syncId) as { v: string } | undefined)?.v ?? '';
   }
 
   /**
@@ -453,4 +551,13 @@ function problemText(kind: SyncKind, r: unknown, e: unknown): string {
     : kind.name === 'sync_pc' ? `The PC with letter ${String(row.letter ?? '')}` : `A ${kind.name.replace('_', ' ')}`;
   if (e instanceof BadTime) return `${what} was not copied: its time of last change is not a valid date and time.`;
   return /UNIQUE/.test(String((e as Error)?.message)) ? `${what} was not copied: this PC already has a different one with the same number or name.` : `${what} could not be copied.`;
+}
+
+/**
+ * @param column a column name such as "customerPhone"
+ * @returns it in words, such as "Customer phone"
+ */
+function plainName(column: string): string {
+  const words = column.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }

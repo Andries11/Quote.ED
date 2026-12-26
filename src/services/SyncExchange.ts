@@ -168,10 +168,11 @@ export class SyncExchange {
   /**
    * Fetches everything that is newer on another PC and applies it here, kind by kind, in the order that puts what a record points at first.
    * @param send asks the other PC one question and resolves with its answer
+   * @param from the other PC's name, kept with an edit of this PC that its version replaced (#547)
    * @returns what was applied, what waits for a later round, problems to show, and how far apart the clocks are when more than 5 minutes
    * @throws SyncVersionError when the other PC runs another version; Error when it does not answer properly
    */
-  async pullFrom(send: (q: object) => Promise<unknown>): Promise<PullResult> {
+  async pullFrom(send: (q: object) => Promise<unknown>, from = 'another PC'): Promise<PullResult> {
     const ask = (q: object) => this.ask(send, q);
     const res: PullResult = { applied: 0, waiting: 0, problems: [], clockGap: null };
     const summary = await ask({ op: 'summary' });
@@ -199,7 +200,7 @@ export class SyncExchange {
         while (todo.length > 0) {   // an answer holds only what fits (#532): ask again for the rest until nothing more comes
           const got = await ask({ op: 'records', kind: kind.name, ids: todo });
           const recs: { id?: unknown }[] = Array.isArray(got.records) ? got.records : [];
-          const done = this.repo.apply(kind, recs as never);
+          const done = this.repo.apply(kind, recs as never, false, from);
           res.applied += done.applied; res.waiting += done.waiting; res.problems.push(...done.problems);
           const gotIds = new Set(recs.map(x => x.id));
           const rest = todo.filter(i => !gotIds.has(i));
