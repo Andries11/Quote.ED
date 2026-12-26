@@ -23,7 +23,7 @@ export class OverdueCustomerView extends View {
     const group = groupOverdue(quotes, today).find(g => g.customerId === this.customerId);
     const text = new Map(warningsFor(group?.quotes ?? [], today).map(w => [w.quote.id, w.state.text]));
     root.append(
-      h('header', { class: 'page-head' }, h('h1', {}, `Overdue quotes: ${group?.name ?? 'none'}`), h('a', { class: 'btn', href: '#/overdue' }, 'Back to all people')),
+      h('header', { class: 'page-head' }, h('h1', {}, group ? `${group.name} has ${group.quotes.length} overdue ${group.quotes.length === 1 ? 'quote' : 'quotes'}` : 'Overdue quotes'), h('a', { class: 'btn', href: '#/overdue' }, 'Back to all people')),
       group
         ? h('ul', { class: 'promise-list' }, ...group.quotes.map(q => h('li', { class: 'promise promise-overdue' },
           h('a', { href: `#/quotes/${q.id}` }, q.quoteNumber), `: ${text.get(q.id) ?? ''}`)))
