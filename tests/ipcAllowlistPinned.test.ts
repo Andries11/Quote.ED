@@ -18,7 +18,7 @@ const REVIEWED: Record<string, string[]> = {
   InvoiceService: ['convertFromQuote', 'get', 'search', 'changeStatus', 'recordPayment'],
   DashboardService: ['load', 'jobBoard'],
   FinanceService: ['sales'],
-  UpdateService: ['status', 'checkNow', 'setEnabled'],
+  UpdateService: ['status', 'checkNow', 'install', 'setEnabled'],
   WhatsNewService: ['pending', 'acknowledge'],
   SyncService: ['status', 'startGroup', 'join', 'setOn', 'leave', 'syncNow'],
   DiagnosticsService: ['recordEvent', 'recent', 'summary', 'clear', 'storage'],
