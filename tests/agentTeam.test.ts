@@ -1,6 +1,7 @@
 // Requirement under test: ticket #491 "Add agent team workflow" and docs/AGENT-TEAM.md.
 //   T1  The six role agents exist in .claude/agents, each with front-matter name = file name, a description, and a tools line.
 //   T2  Agents hold instructions only (no scripts) and each states that it never merges or pushes (CLAUDE.md rule).
+//   T4  (#499) Only senior-dev may edit code; the BA may close tickets on evidence; the order is Architect, BA, Dev, Tester, BA.
 //   T3  The team-workflow skill exists, names every role, and docs/AGENT-TEAM.md lists each role.
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -50,5 +51,26 @@ describe('T3 workflow skill and doc cover every role', () => {
   });
   it('states that the PM never merges', () => {
     expect(skill).toMatch(/You never merge/);
+  });
+});
+
+describe('T4 handoff order and who may edit (ticket #499, owner decision 26 Dec 2026)', () => {
+  const skill = readFileSync('.claude/skills/team-workflow/SKILL.md', 'utf8');
+  const tools = (role: string) => /^tools: (.*)$/m.exec(readFileSync(join(DIR, `${role}.md`), 'utf8'))![1];
+  it('only senior-dev has Edit or Write tools', () => {
+    for (const r of ROLES) {
+      const canEdit = /\b(Edit|Write)\b/.test(tools(r));
+      expect(canEdit, r).toBe(r === 'senior-dev');
+    }
+  });
+  it('states the order Architect, BA, dev, tester, BA closes, PM reports', () => {
+    expect(skill).toMatch(/Architect designs -> BA writes tickets -> senior-dev builds[\s\S]*-> senior-tester verifies -> BA reviews the test evidence and closes the ticket/);
+  });
+  it('lets the BA close tickets and senior-dev open PRs', () => {
+    expect(readFileSync(join(DIR, 'business-analyst.md'), 'utf8')).toContain('state=closed');
+    expect(readFileSync(join(DIR, 'senior-dev.md'), 'utf8')).toContain('open-pr.sh');
+  });
+  it('documents the closing-rule exception in CLAUDE.md', () => {
+    expect(readFileSync('CLAUDE.md', 'utf8')).toContain('BA role may close a ticket');
   });
 });

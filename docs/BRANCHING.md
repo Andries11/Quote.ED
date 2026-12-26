@@ -31,7 +31,7 @@ git push -u origin 12-fix-discount-rounding                              # then 
 ```
 The PR runs the full CI (type-check, audit, tests, e2e on Windows). The owner reviews and merges it into `dev`. AI assistants never merge PRs (see `CLAUDE.md`).
 A `Closes #N` line only fires when a PR merges into the default branch (`master`), so a PR into `dev` does **not** close its ticket.
-Tickets close when the release ships: `scripts/prepare-release.sh` prints the `Closes #N` lines of every commit since the last release
+Tickets close when the release ships, except team tickets the BA role closes on the Tester's evidence (#499): `scripts/prepare-release.sh` prints the `Closes #N` lines of every commit since the last release
 (each ticket once, without the release ticket); paste them into the release PR body. Set `EXCLUDE_TICKETS="264,315"` to leave out tickets that are not finished.
 
 ## Releasing

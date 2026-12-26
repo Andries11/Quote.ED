@@ -13,6 +13,7 @@
 - Sync: joining a group merges the PC's own data instead of replacing it (#498)
 - Sync dev with master after v0.8.0 (#493)
 - Add agent team (orchestrator + 6 roles) workflow (#494)
+- Agent team: new handoff order, BA closes on test evidence (#500)
 
 ## v0.8.0 - 2026-12-26
 
