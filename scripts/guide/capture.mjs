@@ -64,6 +64,18 @@ const setups = {
     await win.click('#sync-start'); await win.click('.modal button:has-text("Start syncing")');
     await win.waitForSelector('#sync-code-shown'); await win.waitForSelector('#sync-help');
   },
+  // The demo data has no job past its promised date, so three accepted demo quotes are started (real status changes) and the screen's clock is then moved 120 days on.
+  // This runs after the other pictures that show jobs, because it changes the demo data.
+  async overdueDemo(win) {
+    await win.evaluate(async () => {
+      const found = await window.lq.call('QuoteService', 'search', '', 'ACCEPTED');
+      for (const q of found.value.slice(0, 3)) await window.lq.call('QuoteService', 'changeStatus', q.id, 'IN_PRODUCTION');
+    });
+    await win.clock.install({ time: new Date(Date.now() + 120 * 86400000) });
+    await win.evaluate(() => { location.hash = '#/dashboard'; }); await win.waitForSelector('h1:has-text("Dashboard")');
+    await win.evaluate(() => { location.hash = '#/overdue'; });
+    await win.waitForSelector('#overdue-table');
+  },
   async paymentDialog(win) { await win.click('button:has-text("Record payment")'); await win.waitForSelector('.modal input[type=number]'); },
   async customerDialog(win) { await win.click('button:has-text("New customer")'); await win.waitForSelector('.modal input[name=name]'); },
 };
