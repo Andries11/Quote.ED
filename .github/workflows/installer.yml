@@ -51,7 +51,7 @@ jobs:
     steps:
       - name: Download the build's files (no project code is run here)
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}   # the built-in per-run token, not a stored secret
         run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name installer --dir release
       - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
