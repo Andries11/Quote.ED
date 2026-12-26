@@ -17,6 +17,9 @@ A lean set of AI roles for building a ticket, with the owner able to watch and c
 
 The PM is a skill, not an agent, because Claude Code subagents cannot start other subagents.
 
+## Naming: who did the work
+Titles of work items and handoff messages end with the role tag so the owner can tell roles apart: `[PM]`, `[BA]`, `[Architect]`, `[SNR Tester]`, `[SNR Dev]`, `[Security]`, `[DevOps]` (example: `Fix discount rounding [SNR Dev]`). Roles put the tag on the first line of their report; the PM puts it on every handoff message it posts and on any thread it opens for a role.
+
 ## Flow
 ```
 ticket -> BA -> [Architect || Security] -> G1 (owner, only if needed) -> Tester (tests first) -> Dev -> [Tester verify || Security review] -> PR -> G2 (owner merges)

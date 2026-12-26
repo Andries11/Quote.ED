@@ -40,6 +40,10 @@ describe('T3 workflow skill and doc cover every role', () => {
     expect(skill).toContain(role);
     expect(doc).toContain(`${role}.md`);
   });
+  it.each(['[PM]', '[BA]', '[Architect]', '[SNR Tester]', '[SNR Dev]', '[Security]', '[DevOps]'])('names the role tag %s (owner: tell roles apart)', (tag) => {
+    expect(skill).toContain(tag);
+    expect(doc).toContain(tag);
+  });
   it('states that the PM never merges', () => {
     expect(skill).toMatch(/You never merge/);
   });
