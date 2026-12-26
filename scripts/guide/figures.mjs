@@ -45,7 +45,8 @@ export const FIGURES = [
     { sel: 'button:has-text("Preview PDF")' }, { sel: 'button:has-text("Download PDF")' }, { sel: 'table' },
   ] },
   { id: 'payment-dialog', route: '/invoices/3', setup: 'paymentDialog', covers: [], size: [1200, 820], marks: [
-    { sel: '.modal' }, { sel: '.modal input[type=number]' }, { sel: '.modal button:has-text("Save")' }, { sel: '.modal button:has-text("Cancel")' },
+    { sel: '.modal' }, { sel: '.modal input[name=date]' }, { sel: '.modal input[name=amount]' }, { sel: '.modal select[name=method]' }, { sel: '.modal input[name=note]' },
+    { sel: '.modal button:has-text("Save")' }, { sel: '.modal button:has-text("Cancel")' },
   ] },
   { id: 'customers', route: '/customers', covers: ['/customers'], size: [1200, 640], marks: [
     { sel: 'button:has-text("New customer")' }, { sel: 'input[aria-label="Search customers"]' }, { sel: 'label:has-text("Show inactive")' },
