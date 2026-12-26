@@ -1,5 +1,5 @@
 import { View } from '../core/View.js';
-import { liveCustomerNames } from '../core/CustomerNames.js';
+import { liveCustomerNames, quoteCustomerName } from '../core/CustomerNames.js';
 import { h, clear, debounce, money, statusBadge } from '../core/dom.js';
 
 const STATUSES = ['DRAFT', 'ISSUED', 'ACCEPTED', 'REJECTED', 'EXPIRED', 'IN_PRODUCTION', 'COMPLETED', 'INVOICED'];
@@ -31,7 +31,7 @@ export class QuotesView extends View {
     if (!quotes.length) this.tbody.append(h('tr', {}, h('td', { colspan: 6, class: 'empty' }, 'No quotes found.')));
     for (const q of quotes) {
       this.tbody.append(h('tr', { tabindex: 0, onclick: () => this.ctx.router.go(`/quotes/${q.id}`), onkeydown: (e: Event) => { if ((e as KeyboardEvent).key === 'Enter') this.ctx.router.go(`/quotes/${q.id}`); } },
-        h('td', {}, h('strong', {}, q.quoteNumber)), h('td', {}, q.customerSnapshot?.name ?? (q.customerId != null ? names.get(q.customerId) : undefined) ?? ''), h('td', {}, q.subject), h('td', {}, q.quoteDate), h('td', {}, statusBadge(q.status)), h('td', { class: 'num' }, money(q.finalTotal, q.currencyCode))));
+        h('td', {}, h('strong', {}, q.quoteNumber)), h('td', {}, quoteCustomerName(q, names)), h('td', {}, q.subject), h('td', {}, q.quoteDate), h('td', {}, statusBadge(q.status)), h('td', { class: 'num' }, money(q.finalTotal, q.currencyCode))));
     }
   }
 }
