@@ -1,8 +1,9 @@
 // Ticket #383 with the owner decision on #380 (19 Dec 2026): when a PC that already has its own data joins a group, that data is first
-// saved in a backup and then replaced by the group's data. The person is asked before anything changes. Real backup files, so this file
+// saved in a backup and then merged with the group's data (#497, owner decision 26 Dec 2026: additive, nothing wiped; it was "replaced" before).
+// The person is asked before anything changes. Real backup files, so this file
 // runs in the database-file pool (tests/db-file-tests.json, #311).
 //   J1  a PC with its own customer and quote is asked first, with both PCs' counts; nothing changes and it does not join yet
-//   J2  after "yes": a backup holding its old data is in its Backups folder, and after one sync its data is the group's
+//   J2  after "yes": a backup holding its old data is in its Backups folder, and after one sync it has its own data and the group's
 //   J3  switching sync off keeps the group; leaving forgets the code but keeps the data
 import Sqlite from 'better-sqlite3';
 import { existsSync } from 'node:fs';
@@ -36,7 +37,7 @@ describe('joining with data of its own (#383, owner decision #380)', () => {
     expect(b.app.customerService.search('').map(c => c.name)).toEqual(['Sipho Dlamini']);
   });
 
-  it('J2 after yes: the old data is in a backup, and the group\'s data replaces it', async () => {
+  it('J2 after yes: the old data is in a backup, and the group\'s data is added to it (#497)', async () => {
     const { a, b, code } = await twoPcs();
     const answer = await whileWaiting(b.sync.join(code, true), () => a.sync.syncNow());
     if (answer.outcome !== 'joined') throw new Error(`expected joined, got ${answer.outcome}`);
@@ -48,7 +49,7 @@ describe('joining with data of its own (#383, owner decision #380)', () => {
     expect(saved.prepare('SELECT name FROM customer').all()).toEqual([{ name: 'Sipho Dlamini' }]);
     saved.close();
     await pull(a, b);
-    expect(b.app.customerService.search('').map(c => c.name)).toEqual(['Thandi Nkosi']);
+    expect(b.app.customerService.search('').map(c => c.name).sort()).toEqual(['Sipho Dlamini', 'Thandi Nkosi']);   // #497: nothing wiped
     expect(b.sync.status()).toMatchObject({ setUp: true, on: true, code });
   });
 

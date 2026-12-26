@@ -53,7 +53,7 @@ describe('wrong clocks and malformed times in sync (#417)', () => {
   it('C1 a PC whose clock is a day fast still wins over a later correction, and both pulls find the clocks about 24 hours apart', async () => {
     const a = pc(), b = pc({ ms: DAY });
     const customer = a.app.customerService.create(customerInput());
-    b.repo.clearForJoin();
+    b.repo.prepareForJoin();
     await b.ex.pullFrom(via(a));
     const onB = b.app.customerService.search('Thandi')[0];
     b.app.customerService.update(onB.id, { ...onB, phone: '082 555 0002' });
@@ -103,7 +103,7 @@ describe('wrong clocks and malformed times in sync (#417)', () => {
     for (const t of ['9999', 'zzz', '2026-12-19 08:00:00', '2026-12-19T08:00:00Z', '2026-12-19T10:00:00.000+02:00', '2026-12-19T08:00:00.000Z ', 20261219, null]) expect(isSyncTime(t), String(t)).toBe(false);
     const a = pc(), b = pc();
     const { customer, quote } = acceptedQuote(a.app);
-    b.repo.clearForJoin();
+    b.repo.prepareForJoin();
     await b.ex.pullFrom(via(a));
     a.app.customerService.update(customer.id, { ...customer, phone: '082 555 0001' });
     setTime(a, 'customer', customer.id, '9999');   // damaged: as text, '9999' sorts after every real time, so it would win every conflict
@@ -116,7 +116,7 @@ describe('wrong clocks and malformed times in sync (#417)', () => {
   it('C5 a deletion with another time is ignored; with a proper time it is applied', async () => {
     const a = pc(), b = pc();
     const hours = a.app.productionUnitService.add('Hours');
-    b.repo.clearForJoin();
+    b.repo.prepareForJoin();
     await b.ex.pullFrom(via(a));
     const onB = () => b.app.productionUnitService.list().map(u => u.name);
     expect(onB()).toContain('Hours');
@@ -137,7 +137,7 @@ describe('wrong clocks and malformed times in sync (#417)', () => {
     expect(a.repo.letterFor('b'.repeat(16), 'Laptop')).toBe('B');
     const listed = (p: Pc) => p.repo.versions(kind('sync_pc')).rows;
     expect(listed(a).map(r => r[1]), 'the list of PCs is written with the time \'\' (older than anything)').toEqual(['', '']);
-    b.repo.clearForJoin();
+    b.repo.prepareForJoin();
     expect((await b.ex.pullFrom(via(a))).problems).toEqual([]);
     expect(listed(b).map(r => r[0]).sort(), 'so the PC that joined knows which letters are taken').toEqual(['a'.repeat(16), 'b'.repeat(16)]);
   });

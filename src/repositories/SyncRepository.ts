@@ -7,7 +7,9 @@ import { isNewer, isSyncTime, type Holdings, type Stamp } from '../domain/SyncRu
 /** A table of lines that travel inside their parent record (a quote's lines inside the quote). */
 interface LineTable { table: string; parent: string; refs: Record<string, string> }
 /** One kind of record that sync copies between PCs (#383). `refs` maps a column to the table it points at. */
-export interface SyncKind { name: string; refs: Record<string, string>; lines?: LineTable; uniqueName?: boolean; deletable?: boolean }
+export interface SyncKind { name: string; refs: Record<string, string>; lines?: LineTable; uniqueName?: boolean; deletable?: boolean; numbered?: NumberColumns }
+/** The columns of a document that carries a unique number: the number itself and the date that says which of two documents is older (#497). */
+interface NumberColumns { number: string; date: string }
 /** A value as it travels: text, a number or nothing. */
 export type SyncValue = string | number | null;
 /** One record as it travels: its syncId, its last-changed time, its values (references as syncIds) and, for a quote, invoice or product, its lines. */
@@ -24,8 +26,8 @@ export const SYNC_KINDS: SyncKind[] = [
   { name: 'customer', refs: {} },
   { name: 'material', refs: {} },
   { name: 'product', refs: {}, lines: { table: 'product_material', parent: 'productId', refs: { materialId: 'material' } } },
-  { name: 'quote', refs: { customerId: 'customer' }, lines: { table: 'quote_item', parent: 'quoteId', refs: { productId: 'product' } } },
-  { name: 'invoice', refs: { sourceQuoteId: 'quote', customerId: 'customer' }, lines: { table: 'invoice_item', parent: 'invoiceId', refs: { productId: 'product' } } },
+  { name: 'quote', refs: { customerId: 'customer' }, numbered: { number: 'quoteNumber', date: 'quoteDate' }, lines: { table: 'quote_item', parent: 'quoteId', refs: { productId: 'product' } } },
+  { name: 'invoice', refs: { sourceQuoteId: 'quote', customerId: 'customer' }, numbered: { number: 'invoiceNumber', date: 'invoiceDate' }, lines: { table: 'invoice_item', parent: 'invoiceId', refs: { productId: 'product' } } },
 ];
 /** The business settings are one record with this id on every PC. */
 export const SETTINGS_ID = 'seller_settings';
@@ -240,6 +242,8 @@ export class SyncRepository extends BaseRepository {
     const local = this.db.prepare(`SELECT id, syncUpdatedAt FROM ${t} WHERE syncId = ?`).get(rec.id) as { id: number; syncUpdatedAt: string } | undefined;
     if (!isNewer(tomb?.deletedAt, rec.at) || !isNewer(local?.syncUpdatedAt, rec.at)) return false;
     const { cols, vals } = this.importRow(t, kind.refs, rec.row);
+    let at = rec.at;
+    if (kind.numbered) at = this.settleNumber(t, kind.numbered, cols, vals, rec);
     if (kind.uniqueName) {
       // Two PCs added the same unit name: every PC keeps the one with the smaller syncId, so all end up with the same list.
       const clash = this.db.prepare(`SELECT id, syncId FROM ${t} WHERE name = ? AND syncId <> ?`).get(vals[cols.indexOf('name')], rec.id) as { id: number; syncId: string } | undefined;
@@ -247,8 +251,8 @@ export class SyncRepository extends BaseRepository {
       if (clash) this.db.prepare(`DELETE FROM ${t} WHERE id = ?`).run(clash.id);
     }
     let id: number;
-    if (local) { this.db.prepare(`UPDATE ${t} SET ${cols.map(c => `${c} = ?`).join(', ')}, syncUpdatedAt = ? WHERE id = ?`).run(...vals, rec.at, local.id); id = local.id; }
-    else id = Number(this.db.prepare(`INSERT INTO ${t} (${cols.join(', ')}, syncId, syncUpdatedAt) VALUES (${cols.map(() => '?').join(', ')}, ?, ?)`).run(...vals, rec.id, rec.at).lastInsertRowid);
+    if (local) { this.db.prepare(`UPDATE ${t} SET ${cols.map(c => `${c} = ?`).join(', ')}, syncUpdatedAt = ? WHERE id = ?`).run(...vals, at, local.id); id = local.id; }
+    else id = Number(this.db.prepare(`INSERT INTO ${t} (${cols.join(', ')}, syncId, syncUpdatedAt) VALUES (${cols.map(() => '?').join(', ')}, ?, ?)`).run(...vals, rec.id, at).lastInsertRowid);
     const l = kind.lines;
     if (l) {
       if (!Array.isArray(rec.lines)) throw new Error('bad record');
@@ -259,11 +263,47 @@ export class SyncRepository extends BaseRepository {
       }
       // The line triggers moved the time to now: put the sender's time back. Only when it moved: setting the same time would fire the
       // update trigger, which then stamps "now" (it treats an unchanged time as an edit by the app).
-      this.db.prepare(`UPDATE ${t} SET syncUpdatedAt = ? WHERE id = ? AND syncUpdatedAt <> ?`).run(rec.at, id, rec.at);
+      this.db.prepare(`UPDATE ${t} SET syncUpdatedAt = ? WHERE id = ? AND syncUpdatedAt <> ?`).run(at, id, at);
     }
     const customer = t === 'customer' ? id : kind.refs.customerId ? vals[cols.indexOf('customerId')] : null;
     if (typeof customer === 'number') customers.add(customer);
     return true;
+  }
+
+  /**
+   * Two different documents with the same number (#497, owner decision 26 Dec 2026: nothing may be lost): the older one (by its date, then the
+   * smaller syncId) keeps the number and the other gets the next free "<number>-2", "-3" and so on. Every PC takes the same decision, and the
+   * change travels as a newer edit of the document that was renamed, so all PCs end with the same numbers.
+   * @param t the table (quote or invoice)
+   * @param n its number and date columns
+   * @param cols the columns of the incoming record, as importRow gave them
+   * @param vals the incoming values; the number is changed here when the incoming document is the one renamed
+   * @param rec the incoming record
+   * @returns the time to store the incoming record with: its own, or a newer one when it was renamed here so the new number travels back
+   */
+  private settleNumber(t: string, n: NumberColumns, cols: string[], vals: SyncValue[], rec: SyncRecord): string {
+    const ni = cols.indexOf(n.number), di = cols.indexOf(n.date);
+    const clash = this.db.prepare(`SELECT id, syncId, ${n.date} AS d FROM ${t} WHERE ${n.number} = ? AND syncId <> ?`).get(vals[ni], rec.id) as { id: number; syncId: string; d: string } | undefined;
+    if (!clash) return rec.at;
+    const theirs = String(vals[di]);
+    const incomingIsOlder = theirs < clash.d || (theirs === clash.d && rec.id < clash.syncId);
+    if (incomingIsOlder) {   // the document held here is renamed; its update trigger stamps it "now", so the new number travels
+      this.db.prepare(`UPDATE ${t} SET ${n.number} = ? WHERE id = ?`).run(this.freeNumber(t, n.number, String(vals[ni])), clash.id);
+      return rec.at;
+    }
+    vals[ni] = this.freeNumber(t, n.number, String(vals[ni]));
+    return new Date(Math.max(Date.now(), Date.parse(rec.at) + 1)).toISOString();   // newer than the sender's copy, so the sender takes the new number
+  }
+
+  /**
+   * @param t the table
+   * @param column its number column
+   * @param base a number that is taken
+   * @returns "<base>-2", or the first "<base>-k" (k from 2) that no document of this PC has
+   */
+  private freeNumber(t: string, column: string, base: string): string {
+    const taken = this.db.prepare(`SELECT 1 FROM ${t} WHERE ${column} = ?`);
+    for (let k = 2; ; k++) if (!taken.get(`${base}-${k}`)) return `${base}-${k}`;
   }
 
   /**
@@ -286,12 +326,18 @@ export class SyncRepository extends BaseRepository {
   }
 
   /**
-   * Empties every synced table before this PC takes a group's data (owner decision on #380: back up, then replace). The business settings
-   * keep their values but lose their time, so the group's settings replace them. The number counters start again: the PC gets a new letter.
+   * Gets this PC ready to join a group (#497, owner decision 26 Dec 2026: joining is additive). A PC with any customer, product, material, quote
+   * or invoice of its own keeps all of it, and its unit lists too, and shares it with the group. A PC with none of those is empty but for its
+   * default unit lists, so it starts clean and takes the group's lists as they are. Either way sync's own bookkeeping starts again: the list of
+   * PCs and the remembered deletions of an earlier group. The business settings keep their values but lose their time, so the main PC's settings
+   * replace them (#458; the backup made before joining holds the old ones). The number counters start again: the PC gets a new letter, and a
+   * number already in use is skipped.
    */
-  clearForJoin(): void {
+  prepareForJoin(): void {
     this.database.transaction(() => {
-      for (const t of ['invoice_item', 'invoice', 'quote_item', 'quote', 'product_material', 'product', 'material', 'customer', 'production_unit', 'material_unit', 'sync_pc', 'sync_tombstone']) this.db.prepare(`DELETE FROM ${t}`).run();
+      const c = this.counts();
+      const empty = c.customers + c.products + c.materials + c.quotes + c.invoices === 0;
+      for (const t of empty ? ['production_unit', 'material_unit', 'sync_pc', 'sync_tombstone'] : ['sync_pc', 'sync_tombstone']) this.db.prepare(`DELETE FROM ${t}`).run();
       this.db.prepare("UPDATE seller_settings SET syncUpdatedAt = '' WHERE id = 1").run();
       this.db.prepare('UPDATE sequence SET value = 0').run();
     });

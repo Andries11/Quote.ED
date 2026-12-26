@@ -74,6 +74,7 @@ export class Services {
   updates = {
     status: () => this.c<UpdateStatus>('UpdateService', 'status'),
     checkNow: () => this.c<UpdateStatus>('UpdateService', 'checkNow'),
+    install: () => this.c<UpdateStatus>('UpdateService', 'install'),
     setEnabled: (enabled: boolean) => this.c<UpdateStatus>('UpdateService', 'setEnabled', enabled),
   };
   diagnostics = {

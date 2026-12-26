@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.8.1 - 2026-12-26
+
+**What's new for you**
+
+- **Install updates with one click.** When a new version has finished downloading, Settings > Updates shows an Install now and restart button. A progress bar shows while it installs, then the app opens again by itself on the new version.
+- **Joining a sync group is safer.** When you join, the information already on this PC is kept and combined with the group's. Nothing is wiped. A backup is still made first.
+
+**Technical changes**
+
+- Update: Install button with progress bar restarts into a downloaded update (#496)
+- Sync: joining a group merges the PC's own data instead of replacing it (#498)
+- Sync dev with master after v0.8.0 (#493)
+- Add agent team (orchestrator + 6 roles) workflow (#494)
+
 ## v0.8.0 - 2026-12-26
 
 **What's new for you**

@@ -35,7 +35,7 @@ async function scenario() {
   const issued = a.app.invoiceService.changeStatus(a.app.invoiceService.convertFromQuote(quote.id).id, 'ISSUED');
   expect(issued.balanceDue, '10 x R450 = R4,500.00 due').toBe('4500.00');
   const b = pc();
-  b.repo.clearForJoin();                                               // B joins: it takes the group's data (owner decision on #380)
+  b.repo.prepareForJoin();                                               // B joins: it takes the group's data (owner decision on #380)
   await b.ex.pullFrom(via(a));
   await later();
   const onB = b.app.invoiceService.search('').find(i => i.invoiceNumber === issued.invoiceNumber)!;
