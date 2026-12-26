@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.9.2 - 2026-12-26
+
+**What's new for you**
+
+- **Leaving a sync group is safer.** If the PC where sync was first started leaves the group, Quote.ED now warns you first, because no other PC could join after that.
+- **Logos print correctly.** A document that came from another PC now prints with this PC's own logo when the other PC's logo file is missing.
+- **Clearer messages.** Buttons that fail now say so, a locked PDF gives a plain message instead of a generic error, and the not-found and totals messages are easier to read. If something unexpected goes wrong, Quote.ED now tells you instead of carrying on silently.
+- **Job cards show the same finish date** as the rest of the program.
+- The user guide cover now shows the correct version number.
+- After an update, wait a few seconds before opening the app again.
+
+**Technical changes**
+
+- Tell the user about an unexpected error instead of only logging it (#590)
+- One finish-date source for the main program and the Job cards screen (#589)
+- Print this PC's own logo when the frozen logo file is missing (#588)
+- Warn on Leave when this PC started the sync group (#587)
+- Raise the src size budget to 800 KB (#586)
+- L3 speed check: judge the fastest of up to three runs (#582)
+- Sync dev with master after v0.9.1 (#579)
+- Make the log e-mail mask linear so a log flood is 16x cheaper (#583)
+- Make the join-busy e2e step independent of the search time (#581)
+- Dialog buttons report failures; plain not-found and totals messages (#580)
+- Take the stale app version off the user guide cover (#577)
+- Keep features titled Merge in the release notes (#576)
+
 ## v0.9.1 - 2026-12-26
 
 **What's new for you**

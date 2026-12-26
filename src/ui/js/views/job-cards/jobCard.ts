@@ -1,5 +1,5 @@
 import { money } from '../../core/MoneyFormat.js';
-import { finishBy } from '../../core/FinishDate.js';
+import { finishBy } from '../../../../domain/FinishDate.js';
 import { promiseState, type PromiseStage } from '../../core/PromiseWatch.js';
 import type { Quote } from '../../types.js';
 

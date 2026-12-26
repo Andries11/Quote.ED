@@ -37,7 +37,7 @@ elif [[ -n "$LAST" ]]; then
 else
   RANGE=("$MASTER..$DEV")
 fi
-CHANGES="$(git log --no-merges --pretty='- %s' "${RANGE[@]}" | grep -v -E '^- (Release v|chore: (prepare release|sync)|Merge |wip)' || true)"
+CHANGES="$(git log --no-merges --pretty='- %s' "${RANGE[@]}" | grep -v -E '^- (Release v|chore: (prepare release|sync)|Merge (branch|pull request|remote-tracking)|wip)' || true)"
 [[ -n "$CHANGES" ]] || { echo "Nothing to release: dev has no new commits since the last release."; exit 1; }
 
 # Tickets this release ships (#323): GitHub closes "Closes #N" only for a PR merged into the default branch (master), and feature PRs merge into dev,

@@ -9,9 +9,12 @@
 //   L3 #320 still holds: a frozen network or device path is never followed, not even to this PC's file of the same name, and a name that
 //      "Choose logo" never gives prints no logo, so nothing outside this PC's logos folder is ever read
 //   L4 a draft still prints this PC's own live logo
+//   L5 (#428) a frozen logo name this PC does not have (PC A chose a PNG, this PC only has logo.jpg, or the main PC changed its logo type and
+//      the old file was removed) prints this PC's own logo instead of none; a PC with no logo still prints none; a frozen name this PC
+//      does have still wins over another file; #320 still holds (a network or odd name never falls back to anything)
 // Two real data folders, each with its own logos folder, so this file runs in the database-file pool (tests/db-file-tests.json, #311).
 import { describe, expect, it } from 'vitest';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LATEST_SCHEMA_VERSION } from '../src/infra/migrations';
 import { DATABASE_FILE, logosFolderOf } from '../src/main/dataFolder';
@@ -72,6 +75,9 @@ async function syncedToB(bLogo: string | null) {
   return { a, b, quote, invoice, onB: { quote: quoteOnB(quote.quoteNumber), draft: quoteOnB(draft.quoteNumber), invoice: invoiceOnB } };
 }
 
+/** @param p a logo path as the model carries it @returns true when it names a file that exists */
+const drawsLogoModel = (p: string): boolean => p !== '' && existsSync(p);
+
 describe('a document issued on another PC prints this PC\'s own logo (#418)', () => {
   it('L1 the quote and invoice issued on A print B\'s own logo.png on B and A\'s on A; the frozen copies are not changed', async () => {
     const { a, b, quote, invoice, onB } = await syncedToB('logo.png');
@@ -120,5 +126,27 @@ describe('a document issued on another PC prints this PC\'s own logo (#418)', ()
   it('L4 a draft synced from A prints B\'s own live logo', async () => {
     const { b, onB } = await syncedToB('logo.jpg');
     expect(b.app.pdfService.quoteModel(onB.draft).logoPath).toBe(join(b.logos, 'logo.jpg'));
+  });
+
+  it.each([['logo.png', 'logo.jpg'], ['logo.jpg', 'logo.png'], ['logo.jpeg', 'logo.png']])('L5 a document frozen with %s prints this PC\'s %s when it has no file of that name (#428)', (frozenName, ownName) => {
+    const b = pc(ownName);
+    const { quote } = seedQuote(b.app);
+    b.app.repositories.settings.update({ ...b.app.settingsService.load(), logoPath: elsewhere(frozenName) });
+    b.app.quoteService.issue(quote.id);
+    expect(b.app.pdfService.quoteModel(quote.id).logoPath).toBe(join(b.logos, ownName));
+  });
+
+  it('L5 a frozen name this PC does have wins over any other file, and a PC with no logo file still prints none', () => {
+    const b = pc('logo.png');
+    writeFileSync(join(b.logos, 'logo.jpg'), PNG);
+    const { quote } = seedQuote(b.app);
+    b.app.repositories.settings.update({ ...b.app.settingsService.load(), logoPath: elsewhere('logo.jpg') });
+    b.app.quoteService.issue(quote.id);
+    expect(b.app.pdfService.quoteModel(quote.id).logoPath).toBe(join(b.logos, 'logo.jpg'));
+    const none = pc(null);
+    const q2 = seedQuote(none.app).quote;
+    none.app.repositories.settings.update({ ...none.app.settingsService.load(), logoPath: elsewhere('logo.png') });
+    none.app.quoteService.issue(q2.id);
+    expect(drawsLogoModel(none.app.pdfService.quoteModel(q2.id).logoPath)).toBe(false);
   });
 });

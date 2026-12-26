@@ -59,6 +59,8 @@ export interface SyncStatus {
   restored: boolean;
   /** this PC is in a sync group and did not start it: its shared business settings are read-only and follow the main PC (#458) */
   settingsLocked: boolean;
+  /** this PC started the group, so it is the only one that can add PCs: the Leave dialog warns about that (#433) */
+  starter: boolean;
 }
 /**
  * What Join found. `confirm` asks the person first, because this PC's own data is backed up and then combined with the group's, and its business settings are replaced (#497, owner decision 26 Dec 2026).
@@ -125,7 +127,7 @@ export class SyncService {
    */
   status(): SyncStatus {
     const s = this.d.settings.get();
-        return { setUp: !!s, on: !!s?.on, restored: !!s?.restored, code: s?.code ?? null, pcName: this.d.pcName, letter: this.letter(), settingsLocked: this.settingsLocked(), peers: this.peers.list(), received: this.peers.received, problems: this.peers.problems, error: this.error };
+        return { setUp: !!s, on: !!s?.on, restored: !!s?.restored, code: s?.code ?? null, pcName: this.d.pcName, letter: this.letter(), settingsLocked: this.settingsLocked(), starter: s?.starter === true, peers: this.peers.list(), received: this.peers.received, problems: this.peers.problems, error: this.error };
   }
 
   /**

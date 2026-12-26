@@ -3,6 +3,7 @@ import { Modal } from '../core/Modal.js';
 import { UiError } from '../core/UiError.js';
 import type { AppContext } from '../core/View.js';
 import type { SyncJoinAnswer, SyncStatus } from '../types.js';
+import { leaveText } from '../core/leaveText.js';
 import { ReplacedEditsList } from './ReplacedEditsList.js';
 
 /** Likely reasons two PCs cannot see each other, shown when none is found (#384). */
@@ -177,7 +178,8 @@ export class SyncPanel {
    * @returns when done
    */
   private async leave(): Promise<void> {
-    if (!await Modal.confirm('Leave the sync group?', 'This PC stops syncing and forgets the code. Its data stays as it is, and its new quotes keep their own numbers.', 'Leave')) return;
+    const starter = (await this.ctx.services.sync.status()).starter;
+    if (!await Modal.confirm('Leave the sync group?', leaveText(starter), 'Leave')) return;
     await this.act(() => this.ctx.services.sync.leave(), 'This PC left the sync group.');
   }
 

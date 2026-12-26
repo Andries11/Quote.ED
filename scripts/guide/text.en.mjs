@@ -4,7 +4,6 @@ export default {
   title: 'Quote.ED User Guide',
   subtitle: 'What every page and button does',
   sampleNote: 'The pictures show made-up sample data, not real customers.',
-  versionLabel: 'App version',
   labels: { tip: 'TIP', note: 'NOTE', warning: 'WARNING', page: 'Page', of: 'of' },
   howToRead: {
     title: 'How to use this guide',
