@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.8.2 - 2026-12-26
+
+- Sync: a customer with an invalid province must not block sync (#507)
+- Agent team: DevOps owns releases (#504)
+- Agent team: new handoff order, BA closes on test evidence (#500)
+
 ## v0.8.1 - 2026-12-26
 
 **What's new for you**

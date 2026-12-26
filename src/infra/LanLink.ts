@@ -10,6 +10,9 @@ export const QUESTION_MS = 5_000;
 /** At most this many other PCs may be connected at once. */
 const MAX_CONNECTIONS = 8;
 
+/** Thrown by ask() for every failure of the connection itself (cannot connect, timed out, closed early, wrong code, address not local), so the Sync screen can tell a network problem from any other failure (#506). */
+export class LinkError extends Error {}
+
 /** How the link checks addresses, encrypts and answers. */
 export interface LinkOptions {
   key: Buffer;
@@ -80,16 +83,16 @@ export class LanLink {
    */
   ask(address: string, port: number, q: object, timeoutMs = 30_000): Promise<unknown> {
     return new Promise((resolve, reject) => {
-      if (!this.o.isLan(address)) { reject(new Error('That address is not on the local network.')); return; }
+      if (!this.o.isLan(address)) { reject(new LinkError('That address is not on the local network.')); return; }
       const sock = connect({ host: address, port });
-      const fail = (e: Error) => { sock.destroy(); reject(e); };
+      const fail = (e: Error) => { sock.destroy(); reject(e instanceof LinkError ? e : new LinkError(e.message)); };
       sock.setTimeout(timeoutMs, () => fail(new Error('timed out')));
       sock.on('error', fail);
       sock.on('connect', () => writeMessage(sock, seal(this.o.key, q)));
       readMessage(sock, MAX_MESSAGE).then(data => {
         sock.end();
         const a = unseal(this.o.key, data);
-        if (a === undefined) reject(new Error('The answer did not open with this group\'s code.')); else resolve(a);
+        if (a === undefined) reject(new LinkError('The answer did not open with this group\'s code.')); else resolve(a);
       }, fail);
     });
   }
