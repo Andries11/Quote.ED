@@ -15,11 +15,11 @@ const totalBytes = (dir: string) => readdirSync(dir).filter(f => /^app(\.\d+)?\.
 const logFiles = (dir: string) => readdirSync(dir).filter(f => /^app(\.\d+)?\.log$/.test(f));
 
 describe('log files never grow without limit (#509)', () => {
-  it('a flood of 8,000 long lines (about 9 MB) with the real 1 MB / 5 file limits keeps at most 5 files and about 5 MB', () => {
+  it('a flood of 1,000 very long lines (about 7 MB) with the real 1 MB / 5 file limits keeps at most 5 files and about 5 MB', () => {
     const dir = tempDir(); const log = new Logger(join(dir, 'app.log'));
-    // Windows CI: file-writing is slow, so fewer, longer lines (4 values of 250 characters each, about 1.1 KB a line) cross the same ~5 MB cap with ~8,000 writes instead of 20,000.
-    const f = 'z'.repeat(250);
-    for (let i = 0; i < 8000; i++) log.warn('something happened over and over', { n: i, a: f, b: f, c: f, d: f });
+    // Windows CI: every write is slow, so few, very long lines (a list of 30 values of 250 characters, about 7.5 KB a line) cross the same ~5 MB cap with 1,000 writes.
+    const row = Array.from({ length: 30 }, () => 'z'.repeat(250));
+    for (let i = 0; i < 1000; i++) log.warn('something happened over and over', { n: i, rows: row });
     log.flush();
     expect(logFiles(dir).length).toBeLessThanOrEqual(5);
     expect(totalBytes(dir)).toBeLessThanOrEqual(5 * 1_000_000 + 2000);
