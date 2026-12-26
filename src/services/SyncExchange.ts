@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { clockGap, deletionsToApply, idsToFetch, inParts, type Stamp } from '../domain/SyncRules';
 import type { LogoSharing } from './LogoSharing';
+import type { ClaimRequest, RecordClaims } from './RecordClaims';
 import { SETTINGS_ID, SYNC_KINDS, type SyncRepository } from '../repositories/SyncRepository';
 
 /** The most records asked for in one message, so a first copy of a big shop never builds one huge message. */
@@ -28,6 +29,9 @@ function fitAnswer<T>(records: T[]): T[] {
 /** What one pull from another PC did. `clockGap`: how far apart the two PCs' clocks are, in words, when more than 5 minutes (#417). */
 export interface PullResult { applied: number; waiting: number; problems: string[]; clockGap: string | null }
 
+/** How another PC answered a claim on a record (#546): granted, refused with the holder's name, or not asked (unreachable, older version, other error). */
+export type ClaimOutcome = { outcome: 'ok' } | { outcome: 'denied'; holder: string } | { outcome: 'unreachable' };
+
 /** Thrown when the other PC runs a different Quote.ED version: PCs only sync when every PC has the same version. */
 export class SyncVersionError extends Error {
   /** @param theirs the other PC's app version, for the message */
@@ -50,8 +54,9 @@ export class SyncExchange {
    * @param now this PC's clock in ms since 1970, sent in the summary answer and compared with the other PC's (#417; tests set another)
    * @param isStarter whether sync was started on this PC: only that PC hands out number letters (#416)
    * @param logos this PC's logo file, offered to the other PCs and replaced by the main PC's (#475); left out where logos are not shared
+   * @param claims the claims on records being edited, kept in memory (#546); without it the claim questions are answered like an older version would
    */
-  constructor(private readonly repo: SyncRepository, private readonly schema: number, private readonly appVersion: string, private readonly now: () => number = Date.now, private readonly isStarter: () => boolean = () => false, private readonly logos: LogoSharing | null = null) {}
+  constructor(private readonly repo: SyncRepository, private readonly schema: number, private readonly appVersion: string, private readonly now: () => number = Date.now, private readonly isStarter: () => boolean = () => false, private readonly logos: LogoSharing | null = null, private readonly claims: RecordClaims | null = null) {}
 
   /**
    * Answers one question from another PC in the group. A malformed question gets an error answer; nothing here writes.
@@ -70,11 +75,53 @@ export class SyncExchange {
       return letter ? { c, letter } : { c, error: 'no letters' };
     }
     if (r.op === 'logo') return { c, ...(this.logos?.offer(typeof r.have === 'string' ? r.have.slice(0, 64) : '') ?? { none: true }) };   // the main PC's logo file (#475)
+    if ((r.op === 'claim' || r.op === 'release') && this.claims) return { c, ...this.answerClaim(r) };   // the record edit lock (#546)
     const kind = this.repo.kind(r.kind);
     if (!kind) return { c, error: 'bad question' };
     if (r.op === 'versions') return { c, ...this.repo.versions(kind), hashes: Object.fromEntries(this.repo.contentHashes(kind)) };   // hashes: the content of each record, to break a tie on an equal time (#536)
     if (r.op === 'records' && Array.isArray(r.ids) && r.ids.length <= RECORDS_PER_MESSAGE && r.ids.every(i => typeof i === 'string')) return { c, records: fitAnswer(this.repo.records(kind, r.ids as string[])) };
     return { c, error: 'bad question' };
+  }
+
+  /**
+   * Answers a claim or release of a record (#546). Only well-formed questions count: a 16-digit PC id, a short key and name, a number time.
+   * @param r the question
+   * @returns the answer fields: `ok`, and `holder` when refused; `error` for a malformed question
+   */
+  private answerClaim(r: Record<string, unknown>): object {
+    const key = r.key, pc = r.pc;
+    if (typeof key !== 'string' || key.length === 0 || key.length > 100 || typeof pc !== 'string' || !/^[0-9a-f]{16}$/.test(pc)) return { error: 'bad question' };
+    if (r.op === 'release') { this.claims!.release(key, pc); return { ok: true }; }
+    if (typeof r.name !== 'string' || r.name.length > 100 || typeof r.at !== 'number' || !Number.isFinite(r.at)) return { error: 'bad question' };
+    const d = this.claims!.decide(key, { pc, name: r.name, at: r.at });
+    return d.ok ? { ok: true } : { ok: false, holder: d.holder.slice(0, 100) };
+  }
+
+  /**
+   * Asks another PC to grant a claim on a record, which also tells it the claim (#546).
+   * @param send asks the other PC one question and resolves with its answer
+   * @param key the record, kind and sync id
+   * @param req who claims and when by their clock
+   * @returns granted, refused with the holder's name, or unreachable (the link failed, or the other PC is an older version that does not know claims)
+   */
+  async claimFrom(send: (q: object) => Promise<unknown>, key: string, req: ClaimRequest): Promise<ClaimOutcome> {
+    try {
+      const a = await this.ask(send, { op: 'claim', key, ...req });
+      if (a.ok === true) return { outcome: 'ok' };
+      if (a.ok === false) return { outcome: 'denied', holder: typeof a.holder === 'string' ? a.holder.slice(0, 100) : 'another PC' };
+      return { outcome: 'unreachable' };
+    } catch { return { outcome: 'unreachable' }; }
+  }
+
+  /**
+   * Tells another PC that a record is no longer claimed (#546). Never throws: if it cannot be told, the lease ends by itself.
+   * @param send asks the other PC one question and resolves with its answer
+   * @param key the record
+   * @param pc the PC that held the claim
+   * @returns when asked
+   */
+  async releaseFrom(send: (q: object) => Promise<unknown>, key: string, pc: string): Promise<void> {
+    try { await this.ask(send, { op: 'release', key, pc }); } catch { /* the lease ends by itself */ }
   }
 
   /**

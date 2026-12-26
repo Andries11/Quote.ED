@@ -4,6 +4,7 @@ import type { Payment } from '../types.js';
 import { FormBuilder } from '../core/FormBuilder.js';
 import { Modal } from '../core/Modal.js';
 import { DocumentParts } from './DocumentParts.js';
+import { lockForEdit, makeReadOnly } from '../core/EditLock.js';
 
 export class InvoiceDetailView extends View {
   readonly title = 'Invoice';
@@ -33,7 +34,7 @@ export class InvoiceDetailView extends View {
       this.paymentsPanel(inv.payments, inv.paymentMade, cur, open, inv.finalTotal, reload),
       h('div', { class: 'actions sticky' },
         inv.status === 'DRAFT' ? act('Issue invoice', () => this.s.invoices.setStatus(inv.id, 'ISSUED'), true) : null,
-        open ? h('button', { class: 'btn btn-primary', onclick: () => this.paymentForm(null, inv.finalTotal, reload) }, 'Record payment') : null,
+        open ? h('button', { class: 'btn btn-primary', onclick: () => void this.paymentForm(null, inv.finalTotal, reload) }, 'Record payment') : null,
         inv.status === 'ISSUED' || inv.status === 'PARTIALLY_PAID' ? act('Mark overdue', () => this.s.invoices.setStatus(inv.id, 'OVERDUE')) : null,
         ['DRAFT', 'ISSUED', 'PARTIALLY_PAID', 'OVERDUE'].includes(inv.status) ? act('Cancel invoice', async () => {
           if (!await Modal.confirm('Cancel this invoice?', 'A cancelled invoice cannot be reopened.', 'Cancel invoice')) return false;
@@ -59,7 +60,7 @@ export class InvoiceDetailView extends View {
     const rows = payments.length ? payments.map(p => h('tr', { 'data-payment': p.id },
       h('td', {}, p.date), h('td', {}, money(p.amount, cur)), h('td', {}, p.method), h('td', {}, p.note),
       h('td', {}, canEdit ? h('span', { class: 'row-actions' },
-        h('button', { class: 'btn btn-small', onclick: () => this.paymentForm(p, total, reload) }, 'Edit'),
+        h('button', { class: 'btn btn-small', onclick: () => void this.paymentForm(p, total, reload) }, 'Edit'),
         h('button', { class: 'btn btn-small', onclick: async () => {
           if (!await Modal.confirm('Remove this payment?', `${money(p.amount, cur)} paid on ${p.date} is taken off the invoice. The amount paid and the balance change.`, 'Remove payment')) return;
           if (await this.attempt(() => this.s.invoices.removePayment(this.id, p.id))) { this.ctx.notify.success('Payment removed.'); await reload(); }
@@ -70,19 +71,24 @@ export class InvoiceDetailView extends View {
   }
 
   /**
-   * The form for one payment: a new one, or a correction of an existing one (#178).
-   * @param existing the payment being corrected, or null for a new one
+   * The form for one payment: a new one, or a correction of an existing one (#178). The invoice is claimed first so no other PC records or corrects a
+   * payment on it at the same time (#546): if another PC has it the user chooses Try again or View only, and View only shows the form read-only with no Save.
+   * The payment is read again after the claim, so a correction starts from what the other PCs saved.
+   * @param first the payment being corrected, or null for a new one
    * @param total the invoice total, shown so the amount can be checked
    * @param reload redraws the screen after saving
    */
-  private paymentForm(existing: Payment | null, total: string, reload: () => Promise<void>): void {
+  private async paymentForm(first: Payment | null, total: string, reload: () => Promise<void>): Promise<void> {
+    const hold = await lockForEdit(this.ctx, 'invoice', this.id, 'This invoice');
+    const now = hold.viewOnly || !first ? null : await this.attempt(() => this.s.invoices.get(this.id));
+    const existing = now?.payments.find(p => p.id === first!.id) ?? first;
     const form = new FormBuilder([
       { key: 'date', label: 'Date paid', type: 'date', required: true },
       { key: 'amount', label: `Amount (invoice total ${money(total)})`, type: 'number', step: '0.01', required: true },
       { key: 'method', label: 'Method', type: 'select', options: [...new Set(['EFT', 'Cash', 'Card', 'Other', existing?.method ?? ''].filter(Boolean))], placeholder: 'Not stated' },
       { key: 'note', label: 'Note', wide: true },
     ], { date: existing?.date ?? todayIso(), amount: existing?.amount ?? '', method: existing?.method ?? '', note: existing?.note ?? '' });
-    Modal.open(existing ? 'Correct payment' : 'Record payment', form.element, [
+    const modal = Modal.open(hold.viewOnly ? 'View payment' : existing ? 'Correct payment' : 'Record payment', form.element, hold.viewOnly ? [{ label: 'Close', onClick: () => undefined }] : [
       { label: 'Cancel', onClick: () => undefined },
       { label: 'Save', primary: true, onClick: async () => {
         const v = form.read<{ date: string; amount: string; method: string; note: string }>();
@@ -92,5 +98,7 @@ export class InvoiceDetailView extends View {
         await reload();
       } },
     ]);
+    if (hold.viewOnly) makeReadOnly(modal.element);
+    modal.onClose = () => hold.release();
   }
 }

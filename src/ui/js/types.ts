@@ -50,6 +50,9 @@ export interface SyncStatus {
   settingsLocked: boolean;   // this PC joined a group: business settings come from the main PC and are read-only (#458)
 }
 /** What Join found; `confirm` asks first because this PC's own data would be backed up and replaced; `starter-away`: the PC where sync was started was not heard (#416). */
+/** The answer to opening a record to edit (#546): granted (with a note when other PCs could not be asked), or busy with the name of the PC editing it. */
+export type LockAnswer = { status: 'granted'; note: string | null } | { status: 'busy'; holder: string };
+
 export type SyncJoinAnswer =
   | { outcome: 'bad-code' } | { outcome: 'not-found' } | { outcome: 'starter-away' } | { outcome: 'other-version'; peer: string; app: string }
   | { outcome: 'confirm'; peer: string; here: Record<string, number>; there: Record<string, number> }

@@ -3,6 +3,7 @@ import { h, clear, debounce } from '../core/dom.js';
 import { FieldDef, FormBuilder } from '../core/FormBuilder.js';
 import { Modal } from '../core/Modal.js';
 import { AutoSave } from './quote-builder/AutoSave.js';
+import { lockForEdit, makeReadOnly, type EditHold } from '../core/EditLock.js';
 
 export interface Column<T> { header: string; cell: (item: T) => string | Node; align?: 'right' }
 interface Entity { id: number; active: boolean }
@@ -19,6 +20,8 @@ export abstract class MasterDataView<T extends Entity> extends View {
   protected abstract create(values: Record<string, unknown>): Promise<unknown>;
   protected abstract update(id: number, values: Record<string, unknown>): Promise<unknown>;
   protected abstract setActive(id: number, active: boolean): Promise<void>;
+  /** The kind of record this screen edits, for the record edit lock between PCs (#546): customer, product or material. */
+  protected abstract readonly lockKind: string;
   protected blank(): Record<string, unknown> { return {}; }
   /** Optional extra content under the form when editing (e.g. customer history). */
   protected async extras(_item: T): Promise<HTMLElement | null> { return null; }
@@ -105,23 +108,34 @@ export abstract class MasterDataView<T extends Entity> extends View {
    */
   protected async autoSaves(_item: T): Promise<boolean> { return true; }
 
+  /**
+   * Opens the form to create a record, or to edit one. Editing first claims the record so no other PC edits it at the same time (#546): if another
+   * PC has it the user is asked Try again or View only; View only shows the form with every field read-only and no Save.
+   * @param item the record to edit, or null to create one
+   */
   protected async openForm(item: T | null): Promise<void> {
+    let hold: EditHold | null = null, modal: Modal | null = null;
+    if (item) {
+      hold = await lockForEdit(this.ctx, this.lockKind, item.id, String((item as unknown as { name?: string }).name ?? this.noun), () => { if (modal) makeReadOnly(modal.element); });
+      if (!hold.viewOnly) item = (await this.attempt(() => this.load(this.query, this.showInactive)))?.find(i => i.id === item!.id) ?? item;   // start from what the other PCs saved
+    }
+    const viewOnly = hold?.viewOnly === true;
     const form = new FormBuilder(this.fields, (item as unknown as Record<string, unknown>) ?? this.blank());
     const body = h('div', {}, form.element);
     if (item) { const extra = await this.extras(item); if (extra) body.append(extra); }
-    const auto = item && await this.autoSaves(item) ? this.autoSaveEdits(form, item.id) : null;
-    const modal = Modal.open(item ? `Edit ${this.noun}` : `New ${this.noun}`, body, [
-      { label: 'Cancel', onClick: () => undefined },
-      { label: 'Save', primary: true, onClick: async () => {
-        const values = form.read();
-        if (item && !await this.confirmEdit(item)) return false;
-        const ok = await this.attempt(async () => { await (item ? this.update(item.id, values) : this.create(values)); return true; });
-        if (!ok) return false;
-        this.ctx.notify.success(`${this.noun[0].toUpperCase()}${this.noun.slice(1)} saved.`);
-        await this.reload();
-      } },
-    ], true);
-    if (auto) modal.onClose = () => auto.stop();
+    const auto = item && !viewOnly && await this.autoSaves(item) ? this.autoSaveEdits(form, item.id) : null;
+    const save = { label: 'Save', primary: true, onClick: async () => {
+      const values = form.read();
+      if (item && !await this.confirmEdit(item)) return false;
+      const ok = await this.attempt(async () => { await (item ? this.update(item.id, values) : this.create(values)); return true; });
+      if (!ok) return false;
+      this.ctx.notify.success(`${this.noun[0].toUpperCase()}${this.noun.slice(1)} saved.`);
+      await this.reload();
+    } };
+    const dialog = Modal.open(item ? `${viewOnly ? 'View' : 'Edit'} ${this.noun}` : `New ${this.noun}`, body, viewOnly ? [{ label: 'Close', onClick: () => undefined }] : [{ label: 'Cancel', onClick: () => undefined }, save], true);
+    modal = dialog;
+    if (viewOnly) makeReadOnly(dialog.element);
+    dialog.onClose = () => { auto?.stop(); hold?.release(); };
   }
 
   /**

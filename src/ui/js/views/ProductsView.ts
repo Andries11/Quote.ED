@@ -7,6 +7,7 @@ import type { Product } from '../types.js';
 export class ProductsView extends MasterDataView<Product> {
   readonly title = 'Products';
   protected readonly noun = 'product';
+  protected readonly lockKind = 'product';
   /** The names in the master list of units (Settings); refreshed every time the list is loaded, and read by the unit drop-down when a form opens. */
   private readonly unitNames: string[] = [];
   protected readonly fields: FieldDef[] = [

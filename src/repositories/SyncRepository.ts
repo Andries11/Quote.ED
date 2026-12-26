@@ -399,6 +399,17 @@ export class SyncRepository extends BaseRepository {
   }
 
   /**
+   * The sync id of one record, which is the same on every PC (the numeric id is not): what the record edit lock is keyed by (#546).
+   * @param kind the kind of record
+   * @param id this PC's id of the record
+   * @returns its sync id, or null when there is no such record here
+   */
+  syncIdOf(kind: SyncKind, id: number): string | null {
+    const row = this.db.prepare(`SELECT syncId FROM ${kind.name} WHERE id = ?`).get(id) as { syncId: string } | undefined;
+    return row?.syncId ?? null;
+  }
+
+  /**
    * Lists this PC in the group (the PC that starts a group). A letter another PC already holds is left as it is.
    * @param pcId this PC's id
    * @param letter its number letter ('' for none)

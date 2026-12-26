@@ -5,6 +5,8 @@ export interface ModalButton { label: string; primary?: boolean; onClick: () => 
 /** Accessible dialog (Esc closes, focus moves in). Buttons returning false keep the dialog open. */
 export class Modal {
   private overlay!: HTMLElement;
+  /** @returns the dialog's element, so a screen can make its fields read-only (#546) */
+  get element(): HTMLElement { return this.overlay; }
   /** Called whenever the dialog closes, however it was closed. */
   onClose?: () => void;
   private readonly previousFocus = document.activeElement as HTMLElement | null;
