@@ -30,15 +30,22 @@ fi
 BASE=""
 if git cat-file -e "$MASTER:.release-base" 2>/dev/null; then BASE="$(git show "$MASTER:.release-base" | tr -d '[:space:]')"; fi
 if [[ -n "$BASE" ]] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-  LOG=(git log --no-merges --pretty='- %s' "$BASE..$DEV")
+  RANGE=("$BASE..$DEV")
 elif [[ -n "$LAST" ]]; then
   # --not excludes everything already inside the tagged release (a commit made in the same second as the tag would otherwise count as new).
-  LOG=(git log --no-merges --pretty='- %s' --since="$(git log -1 --format=%cI "v$LAST")" "$DEV" --not "v$LAST")
+  RANGE=(--since="$(git log -1 --format=%cI "v$LAST")" "$DEV" --not "v$LAST")
 else
-  LOG=(git log --no-merges --pretty='- %s' "$MASTER..$DEV")
+  RANGE=("$MASTER..$DEV")
 fi
-CHANGES="$("${LOG[@]}" | grep -v -E '^- (Release v|chore: (prepare release|sync)|Merge |wip)' || true)"
+CHANGES="$(git log --no-merges --pretty='- %s' "${RANGE[@]}" | grep -v -E '^- (Release v|chore: (prepare release|sync)|Merge |wip)' || true)"
 [[ -n "$CHANGES" ]] || { echo "Nothing to release: dev has no new commits since the last release."; exit 1; }
+
+# Tickets this release ships (#323): GitHub closes "Closes #N" only for a PR merged into the default branch (master), and feature PRs merge into dev,
+# so the release PR body must repeat them. Commit bodies are DATA: only whole lines of the form "Closes #N" count. EXCLUDE_TICKETS="264,315" leaves out unfinished ones.
+EXCLUDE_LIST="${EXCLUDE_TICKETS:-}"; EXCLUDE_LIST="${EXCLUDE_LIST//,/ }"
+LEAVE_OUT=(-e "$TICKET"); for n in $EXCLUDE_LIST; do LEAVE_OUT+=(-e "$n"); done
+CLOSES="$(git log --no-merges --pretty=%B "${RANGE[@]}" | tr -d '\r' | sed -n -E 's/^[[:space:]]*[Cc]loses #([0-9]+)[[:space:]]*$/\1/p' | sort -un \
+  | grep -v -x -F "${LEAVE_OUT[@]}" || true)"
 
 ORIG="$(git rev-parse --abbrev-ref HEAD)"; [[ "$ORIG" != "HEAD" ]] || ORIG="$(git rev-parse HEAD)"
 cleanup() { git reset -q --hard 2>/dev/null || true; git clean -fdq 2>/dev/null || true; git checkout -q "$ORIG" 2>/dev/null || true; git branch -D "$BRANCH" >/dev/null 2>&1 || true; }
@@ -69,4 +76,11 @@ git checkout -q "$ORIG"
 
 echo
 echo "Pushed branch $BRANCH (one commit on top of master)."
+if [[ -n "$CLOSES" ]]; then
+  echo; echo "Put these lines in the release PR body, so merging into master closes the tickets this release ships (#323):"
+  while read -r n; do echo "Closes #$n"; done <<< "$CLOSES"
+else
+  echo; echo 'No "Closes #N" lines found in the commits of this release.'
+fi
+echo
 echo "Next, on GitHub: open a pull request  $BRANCH -> master  titled 'Release v$VERSION'  (body: 'Closes #$TICKET') and choose SQUASH AND MERGE."

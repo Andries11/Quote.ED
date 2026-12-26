@@ -69,6 +69,16 @@ export default {
         { kind: 'note', text: 'As werke wat begin is naby die datum kom wat aan die kliënt belowe is, verskyn \'n blok "Jobs nearing the promised date" bo-aan hierdie bladsy. Klik op \'n werk daarin om dit oop te maak (sien "Werkkaarte").' },
       ],
     },
+    overdue: {
+      title: 'Agterstallige kwotasies (Overdue quotes)',
+      summary: 'Maak oop vanaf "View more" op die Kontrolebord wanneer meer as 5 werke verby die datum is wat aan die kliënt belowe is. Dit wys elke kliënt met hoeveel van hul werke agterstallig is.',
+      marks: [
+        '"Back to dashboard": gaan terug na die Kontrolebord.',
+        'Die tabelopskrifte: die kliënt se naam en hoeveel van hul kwotasies agterstallig is.',
+        'Een kliënt. Die kliënte met die meeste agterstallige kwotasies is bo.',
+        '"View quotes": maak daardie kliënt se bladsy oop ("John has 5 overdue quotes") met hul agterstallige kwotasies, die mees agterstallige eerste. Klik op \'n kwotasienommer daar om die kwotasie oop te maak.',
+      ],
+    },
     quotes: {
       title: 'Kwotasies (Quotes)',
       summary: 'Al jou kwotasies in een lys, die nuutste eerste.',

@@ -8,10 +8,9 @@ import { InvoicePdfRenderer } from '../pdf/InvoicePdfRenderer';
 import { NotFoundError, ValidationError } from '../domain/errors';
 import type { DocumentViewModel } from '../pdf/DocumentViewModel';
 import { isInsideFolder } from '../infra/insideFolder';
+import { STORED_LOGOS } from './LogoSharing';
 import { join, win32 } from 'node:path';
 
-/** The names "Choose logo" gives a PC's copy of the logo: "logo" plus the picked PNG or JPEG file's extension (FileActions.pickLogo). */
-const STORED_LOGOS = ['logo.png', 'logo.jpg', 'logo.jpeg'];
 
 /** A rendered document: its default file name, the customer folder it is offered in, whether it is a quote or an invoice, and the PDF bytes. */
 export interface PdfResult { fileName: string; folder: string; kind: 'QUOTE' | 'INVOICE'; data: Buffer }

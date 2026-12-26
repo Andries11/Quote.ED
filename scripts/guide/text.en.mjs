@@ -68,6 +68,16 @@ export default {
         { kind: 'note', text: 'When started jobs are getting close to the date promised to the customer, a box "Jobs nearing the promised date" appears at the top of this page. Click a job in it to open it (see "Job cards").' },
       ],
     },
+    overdue: {
+      title: 'Overdue quotes',
+      summary: 'Opens from "View more" on the Dashboard when more than 5 jobs are past the date promised to the customer. It lists each customer with how many of their jobs are overdue.',
+      marks: [
+        '"Back to dashboard": goes back to the Dashboard.',
+        'The table headings: the customer\'s name and how many of their quotes are out of date.',
+        'One customer. The customers with the most overdue quotes are at the top.',
+        '"View quotes": opens that customer\'s page ("John has 5 overdue quotes") with their overdue quotes, the most overdue first. Click a quote number there to open the quote.',
+      ],
+    },
     quotes: {
       title: 'Quotes',
       summary: 'All your quotes in one list, newest first.',

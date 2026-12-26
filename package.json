@@ -1,6 +1,6 @@
 {
   "name": "leather-quoting-system",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "Standalone VAT-free quoting and invoicing for a leather business",
   "main": "dist/main/main.js",
   "private": true,
@@ -75,11 +75,11 @@
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.12",
     "@types/pdfkit": "^0.17.7",
-    "electron": "^45.7.0",
+    "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "pdfjs-dist": "^6.5.438",
-    "playwright-core": "^1.66.0",
-    "typescript": "^7.0.2",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "overrides": {
@@ -95,6 +95,7 @@
       "semver": "7.8.6"
     },
     "tar": "8.1.0",
+    "plist": "6.0.2",
     "@electron/asar": {
       ".": "4.3.4",
       "minimatch": "11.0.12"

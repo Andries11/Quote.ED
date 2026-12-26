@@ -8,6 +8,10 @@ export interface Settings {
   bankName: string; bankAccountOwner: string; bankAccountNumber: string; bankAccountType: string; bankBranchCode: string;
 }
 export interface Customer extends Record<`${'billing' | 'shipping'}${'Street' | 'Suburb' | 'City' | 'Province' | 'PostalCode'}`, string> { id: number; name: string; companyName: string; phone: string; email: string; billingAddress: string; shippingAddress: string; deliveryMethod: 'COLLECTION' | 'COURIER'; active: boolean }
+/** A customer in a duplicate group (#483), with how many quotes and invoices they have. */
+export type DuplicateCustomer = Customer & { quoteCount: number; invoiceCount: number };
+/** Customers with the same cell and email (#483): the same person. */
+export interface DuplicateGroup { customers: DuplicateCustomer[] }
 export interface Product { id: number; name: string; description: string; defaultUnitPrice: string; defaultUnitCost: string; profit?: string; unitLabel: string; defaultProductionValue: string; defaultProductionUnit: string; active: boolean }
 /** One line of the sales history (ticket #255). cost and profit are '' when a line of the sale has no recorded cost. */
 export interface SaleItem { invoiceId: number; invoiceNumber: string; date: string; customer: string; status: string; sales: string; cost: string; profit: string; complete: boolean }
@@ -26,6 +30,8 @@ export interface Invoice {
   customerSnapshot: { name: string; companyName: string }; items: DocItem[];
 }
 export interface Totals { subtotal: string; discountAmount: string; finalTotal: string; lineTotals: string[] }
+/** What the Job cards board shows: the open jobs, the newest finished jobs, how many finished jobs there are, and the invoices of the finished ones shown. */
+export interface JobBoard { open: Quote[]; done: Quote[]; doneTotal: number; invoices: Invoice[] }
 export interface Dashboard { quoteCounts: Record<string, number>; invoiceCounts: Record<string, number>; recentQuotes: Quote[]; recentInvoices: Invoice[] }
 export interface UpdateStatus { state: string; enabled: boolean; currentVersion: string; availableVersion: string | null; progressPercent: number | null; message: string }
 /** What the Sync section shows (#384). `received` counts records copied in from other PCs since the app started. */

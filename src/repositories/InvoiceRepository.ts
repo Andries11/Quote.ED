@@ -38,6 +38,26 @@ export class InvoiceRepository extends BaseRepository {
     return rows.map(r => this.hydrate(r));
   }
 
+  /**
+   * Moves every invoice of one customer to another, whatever its status (#483, merging duplicate customers).
+   * @param fromId the customer being merged away
+   * @param toId the customer that is kept
+   */
+  reassignCustomer(fromId: number, toId: number): void {
+    this.db.prepare('UPDATE invoice SET customerId = ? WHERE customerId = ?').run(toId, fromId);
+  }
+
+  /**
+   * The invoices made from the given quotes (for the Job cards board, #346).
+   * @param quoteIds the source quotes
+   * @returns their invoices, newest first
+   */
+  forQuotes(quoteIds: number[]): Invoice[] {
+    if (!quoteIds.length) return [];
+    const rows = this.db.prepare('SELECT * FROM invoice WHERE sourceQuoteId IN (SELECT value FROM json_each(?)) ORDER BY id DESC').all(JSON.stringify(quoteIds)) as Row[];
+    return rows.map(r => this.hydrate(r));
+  }
+
   forCustomer(customerId: number): Invoice[] {
     return (this.db.prepare('SELECT * FROM invoice WHERE customerId = ? ORDER BY id DESC').all(customerId) as Row[]).map(r => this.hydrate(r));
   }

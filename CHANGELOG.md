@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.8.0 - 2026-12-26
+
+- Overdue quotes: show 5 then View more, grouped by customer (#482)
+- Bump typescript from 7.0.2 to 7.1.2 (#480)
+- Bump playwright-core from 1.66.0 to 1.66.1 (#479)
+- Bump electron from 45.7.0 to 45.8.2 (#478)
+- Bump softprops/action-gh-release from 3.0.6 to 3.1.0 (#477)
+- Release script lists the tickets a release closes (#323) (#465)
+- Sync copies the main PC logo file to the other PCs (#475) (#476)
+- Business settings screen refreshes in place when settings change (#473) (#474)
+- Job cards board loads only what it shows (#346) (#468)
+- Turn the built-in spellchecker off (#332) (#466)
+- Script for a review branch that shows only the next release (#324) (#467)
+- Fix npm audit: override plist to 6.0.2 (#469) (#470)
+- Sync dev with master after v0.7.1 (#463)
+
 ## v0.7.1 - 2026-12-21
 
 **What's new for you**
