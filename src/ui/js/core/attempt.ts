@@ -10,6 +10,15 @@ export interface ErrorNotice {
 }
 
 /**
+ * The text to show for a failure: an app message as it is, anything unexpected as a calm general message (#533).
+ * @param e whatever was thrown
+ * @returns text safe to show a non-technical user
+ */
+export function errorText(e: unknown): string {
+  return e instanceof UiError ? e.message : 'Something went wrong. Your data is safe.';
+}
+
+/**
  * Runs a user action and shows a failure as a notice instead of throwing: the one copy every screen and panel uses (#208).
  * A message from the app's own services is shown as it is; anything unexpected gets a calm general message.
  * @param notify where the notice is shown
@@ -19,7 +28,7 @@ export interface ErrorNotice {
 export async function attempt<T>(notify: ErrorNotice, action: () => Promise<T>): Promise<T | undefined> {
   try { return await action(); }
   catch (e) {
-    notify.error(e instanceof UiError ? e.message : 'Something went wrong. Your data is safe.');
+    notify.error(errorText(e));
     return undefined;
   }
 }

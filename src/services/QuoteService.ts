@@ -124,7 +124,7 @@ export class QuoteService {
     if (q.items.length === 0) throw new ValidationError('Add at least one item before issuing the quote.');
     // Re-verify stored totals from the stored lines before locking.
     const t = this.calculator.calculate(q.items, { type: q.discountType, value: q.discountValue });
-    if (t.finalTotal !== q.finalTotal || t.subtotal !== q.subtotal) throw new ValidationError('Quote totals are inconsistent. Save the draft again.');
+    if (t.finalTotal !== q.finalTotal || t.subtotal !== q.subtotal) throw new ValidationError("This quote's prices do not add up, so it was not issued. Open the draft, check the items and save it again.");
     if (q.deliveryMethod === 'COURIER' && !customer.shippingAddress.trim() && !AddressRules.has(customer, 'shipping')) throw new ValidationError('This quote is set to Deliver by courier, but the customer has no shipping address. Add one, or change the quote to Collection.');
     const snap: CustomerSnapshot = {
       name: customer.name, companyName: customer.companyName, phone: customer.phone, email: customer.email,
