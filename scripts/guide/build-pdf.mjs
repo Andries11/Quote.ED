@@ -10,8 +10,6 @@ import af from './text.af.mjs';
 const require = createRequire(import.meta.url);
 const PDFDocument = require('pdfkit');
 
-/** The app version the screens in the guide belong to. Change it together with the pictures when the screens change. */
-const GUIDE_APP_VERSION = '0.4.0';
 const IMG = resolve('docs/user-guide/img');
 const P = { w: 595.28, h: 841.89 }, M = 40, CW = P.w - 2 * M;
 const C = { brown: '#7a4a1e', red: '#d32f2f', text: '#222222', grey: '#666666', light: '#f6f1ea', line: '#d8cbb8', tip: '#2e7d32', note: '#1565c0', warning: '#b71c1c' };
@@ -52,8 +50,8 @@ function cover(doc, t) {
   doc.rect(0, 0, P.w, 360).fill(C.brown);
   doc.fillColor('#fff').font(B).fontSize(34).text(t.title, M, 110, { width: CW });
   doc.font(R).fontSize(17).fillColor('#f1e3cf').text(t.subtitle, M, doc.y + 16, { width: CW });
-  doc.fillColor(C.text).font(R).fontSize(12).text(`${t.versionLabel}: ${GUIDE_APP_VERSION}`, M, 400, { width: CW });
-  doc.fillColor(C.grey).fontSize(10).text(t.sampleNote, M, doc.y + 8, { width: CW });
+  // No app version on the cover: it went stale after every release (#572); the Help screen shows the real one.
+  doc.fillColor(C.grey).font(R).fontSize(10).text(t.sampleNote, M, 400, { width: CW });
   badge(doc, 1, M + 12, 500, 12); badge(doc, 2, M + 40, 500, 12); badge(doc, 3, M + 68, 500, 12);
 }
 

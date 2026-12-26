@@ -5,7 +5,6 @@ export default {
   title: 'Quote.ED Gebruikersgids',
   subtitle: 'Wat elke bladsy en knoppie doen',
   sampleNote: 'Die prente wys versonne voorbeelddata, nie regte kliënte nie.',
-  versionLabel: 'Programweergawe',
   labels: { tip: 'WENK', note: 'NOTA', warning: 'WAARSKUWING', page: 'Bladsy', of: 'van' },
   howToRead: {
     title: 'Hoe om hierdie gids te gebruik',
