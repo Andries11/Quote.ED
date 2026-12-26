@@ -113,7 +113,7 @@ export class InvoiceService {
     if (inv.status === 'DRAFT') throw new ValidationError('Issue the invoice before recording payments.');
     const paid = Money.of(paymentMade || '0').round().toString();
     const balance = this.calculator.balanceDue(inv.finalTotal, paid); // validates 0 ≤ paid ≤ total
-    const status: InvoiceStatus = Money.of(balance).isZero() ? 'PAID' : Money.of(paid).gt(Money.zero()) ? 'PARTIALLY_PAID' : inv.status;
+    const status: InvoiceStatus = Money.of(balance).isZero() ? 'PAID' : Money.of(paid).gt(Money.zero()) ? 'PARTIALLY_PAID' : inv.status === 'PARTIALLY_PAID' ? 'ISSUED' : inv.status;   // back to 0 on a part-paid invoice: Issued again (#318)
     this.invoices.updateStatusAndPayment(id, status, paid, balance);
     return this.get(id);
   }
