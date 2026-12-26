@@ -41,9 +41,10 @@ export class DocumentModelBuilder {
     const fmt = new MoneyFormatter(inv.currencyCode);
     const totals = this.totals(inv.subtotal, inv.discountAmount, inv.discountType, inv.discountValue, inv.finalTotal, fmt);
     if (Money.of(inv.paymentMade).gt(Money.zero())) totals.push({ label: 'Payment Made', value: `(-) ${fmt.format(inv.paymentMade)}` });
-    totals.push({ label: 'Balance Due', value: fmt.format(inv.balanceDue), strong: true });
+    const cancelled = inv.status === 'CANCELLED';   // #317: a cancelled invoice has a stored balance of R0.00 (#305), which would read as settled, so no Balance Due line prints
+    if (!cancelled) totals.push({ label: 'Balance Due', value: fmt.format(inv.balanceDue), strong: true });
     return {
-      kind: 'INVOICE', title: 'INVOICE', fileName: invoiceFileName(inv.customerSnapshot?.name, inv.invoiceNumber), folderName: customerFolder(inv.customerSnapshot?.name), logoPath: seller.logoPath,
+      kind: 'INVOICE', title: cancelled ? 'CANCELLED INVOICE' : 'INVOICE', fileName: invoiceFileName(inv.customerSnapshot?.name, inv.invoiceNumber), folderName: customerFolder(inv.customerSnapshot?.name), logoPath: seller.logoPath,
       sellerLines: this.sellerLines(seller),
       meta: compact2([['Invoice #', inv.invoiceNumber], ['Invoice Date', inv.invoiceDate], ['Terms', inv.paymentTerms], ['Due Date', inv.dueDate], seller.salesPerson ? ['Sales Person', seller.salesPerson] : null]),
       ...this.parties(inv.customerSnapshot, seller),
