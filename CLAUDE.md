@@ -75,3 +75,4 @@ Added after the v0.2.0 release failure, where wrong claims came from local state
 - **"Bloat" means more than size (owner decision):** keep it simple, no over-engineering (this is a small shop app, not NASA-level security); never fill logs (keep the log limits); nothing may grow without limit on the user's computer.
 - **Size budgets:** `docs/bloat-budgets.json` (installer, `src/`, approved production dependencies). Never add a production dependency or raise a budget without the owner's approval; `tests/bloatBudget.test.ts` and CI fail otherwise.
 - **Agent skills** live in `.claude/skills/` (list and rules: `docs/AGENT-SKILLS.md`). They never override this file; adding one needs a ticket and a PR.
+- **Agent team** (BA, Architect, Tester, Dev, Security, DevOps; the main session is the PM) lives in `.claude/agents/` and the `team-workflow` skill: see `docs/AGENT-TEAM.md`. Same rules apply; the owner still merges.
