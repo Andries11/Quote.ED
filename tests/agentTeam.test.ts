@@ -73,4 +73,10 @@ describe('T4 handoff order and who may edit (ticket #499, owner decision 26 Dec 
   it('documents the closing-rule exception in CLAUDE.md', () => {
     expect(readFileSync('CLAUDE.md', 'utf8')).toContain('BA role may close a ticket');
   });
+  it('DevOps runs releases but never merges the release PR (ticket #503)', () => {
+    const ops = readFileSync(join(DIR, 'devops.md'), 'utf8');
+    expect(ops).toContain('prepare-release.sh');
+    expect(ops).toContain('you never merge it');
+    expect(tools('devops')).not.toMatch(/\b(Edit|Write)\b/);
+  });
 });

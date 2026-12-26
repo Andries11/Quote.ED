@@ -30,7 +30,7 @@
 - **`CLAUDE.md` must NEVER exceed 200 lines** (owner rule: it is read in full every session, and a long file gets skimmed). `tests/claudeMd.test.ts`
   fails the build above 200. **Warn the owner** in the PR and in your report as soon as the file reaches **160 lines** (80%), and say its length (`wc -l CLAUDE.md`)
   on every edit after that. If an addition would pass 200, do not add it: shorten, or move detail into `docs/` and leave a one-line pointer.
-- **Releases happen only when the owner asks**, and only the documented way (see `docs/BRANCHING.md`): `scripts/prepare-release.sh X.Y.Z <ticket#>`
+- **Releases happen only when the owner asks**, run by the DevOps role (#503), and only the documented way (see `docs/BRANCHING.md`): `scripts/prepare-release.sh X.Y.Z <ticket#>`
   builds a release branch from `master` and pushes only that branch; you open a PR into `master` and the **owner** squash-merges it. Never create release
   tags, push to `master`/`dev`, or edit `master` by hand. (The very first release, v0.2.0, uses the existing `dev` -> `master` PR.)
 - Rolling back a bad version: the *Rollback a version* workflow (or `scripts/rollback.sh`); it pushes a branch and the owner merges the PR. Never rewrite history to remove a version.

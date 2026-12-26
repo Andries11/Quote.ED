@@ -35,6 +35,9 @@ In ONE message: senior-tester (checks each Given/When/Then, reports evidence), s
 ## 5. Close and report
 business-analyst reads the tester's evidence. Happy: it comments the evidence on the ticket and closes it. Not happy: back to senior-dev. The owner reviews PRs (**Gate G2**); once CI is green and there is no conflict, the Dev may merge its own PR into `dev` (owner decision, 26 Dec 2026). You never merge, and nobody merges into `master` or a release PR. Then report to the owner: what was done, evidence, anything UNTESTED, PR link.
 
+## Releases
+Only when the owner asks: hand the release to devops (version, ticket). It runs `scripts/prepare-release.sh`, opens the release PR into `master` and gives you the link; you pass it to the owner, who says go and squash-merges. Then devops verifies the publication from GitHub and you report. Nobody else merges into `master`.
+
 ## Role names (owner decision: tell the roles apart)
 Every piece of work starts its title with the role doing it, then a dash, then the work: `PM`, `BA`, `Architect`, `Snr. Tester`, `Snr. Dev`, `Security`, `DevOps`, e.g. `Snr. Dev - Fixing discount rounding`. Apply it to each handoff message you post (first line), to any thread or sub-task you open for a role, and to the role's own report title. Your own messages to the owner start with `PM - `.
 
