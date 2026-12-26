@@ -84,6 +84,7 @@ export class LanLink {
   ask(address: string, port: number, q: object, timeoutMs = 30_000): Promise<unknown> {
     return new Promise((resolve, reject) => {
       if (!this.o.isLan(address)) { reject(new LinkError('That address is not on the local network.')); return; }
+      if (!Number.isInteger(port) || port < 1 || port > 65535) { reject(new LinkError('That PC announced an unusable port.')); return; }
       const sock = connect({ host: address, port });
       const fail = (e: Error) => { sock.destroy(); reject(e instanceof LinkError ? e : new LinkError(e.message)); };
       sock.setTimeout(timeoutMs, () => fail(new Error('timed out')));

@@ -8,7 +8,7 @@ export interface LanInterface { address: string; netmask: string; broadcast: str
  * @returns it as an unsigned 32-bit number, or null when it is not one
  */
 export function ipv4(a: string): number | null {
-  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(a);
+  const m = /^(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})$/.exec(a);   // no leading zeros: "010" may be read as octal
   if (!m) return null;
   const p = m.slice(1).map(Number);
   return p.some(x => x > 255) ? null : (((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) >>> 0);

@@ -26,7 +26,10 @@ export function isNewer(held: string | undefined, incoming: string): boolean {
  * @returns true for YYYY-MM-DDTHH:MM:SS.sssZ or ''
  */
 export function isSyncTime(at: unknown): at is string {
-  return typeof at === 'string' && /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)?$/.test(at);
+  if (typeof at !== 'string' || !/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)?$/.test(at)) return false;
+  if (at === '') return true;
+  const t = Date.parse(at);   // an impossible time such as month 13 or hour 25 would sort after every real edit and win for ever
+  return Number.isFinite(t);
 }
 
 /**

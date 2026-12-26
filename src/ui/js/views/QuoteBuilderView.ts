@@ -1,7 +1,7 @@
 import { View, AppContext } from '../core/View.js';
 import { unsavedQuotes } from '../core/UnsavedQuotes.js';
 import { withoutEmptyLines, worthSaving } from '../core/DraftCheck.js';
-import { AutoSave } from './quote-builder/AutoSave.js';
+import { AutoSave, SaveQueue } from './quote-builder/AutoSave.js';
 import { DraftPrompt } from './quote-builder/DraftPrompt.js';
 import { h, debounce, todayIso } from '../core/dom.js';
 import { Modal } from '../core/Modal.js';
@@ -26,7 +26,7 @@ export class QuoteBuilderView extends View {
   /** True once the quote was issued, or the user chose to carry on with another draft: leaving must then not save this form (#242). */
   private finished = false;
   private readonly autoSave = new AutoSave(() => !this.finished && !this.amending && this.dirty && !this.prompt.pending && this.worth(), () => this.save(true)); // quiet save after a pause in typing (#393)
-  private amending = false; private dirty = false;   // amending: an In production quote is being edited (#378), saved only by Save changes; dirty: changed since last saved
+  private readonly saves = new SaveQueue(); private amending = false; private dirty = false;   // amending: an In production quote is being edited (#378), saved only by Save changes; dirty: changed since last saved
   private readonly prompt = new DraftPrompt(() => this.attempt(() => this.s.quotes.search('', 'DRAFT')), id => { this.finished = true; unsavedQuotes.drop('new'); this.ctx.router.go(`/quotes/${id}/edit`); });
   private customerField!: CustomerField;
   private itemRows!: ItemRows;
@@ -210,7 +210,7 @@ export class QuoteBuilderView extends View {
   private async save(silent = false): Promise<Quote | undefined> {
     const dto = { ...this.collect(), items: withoutEmptyLines(this.itemRows.toInput()) };
     const run = () => this.quoteId ? (this.amending ? this.s.quotes.amend(this.quoteId, dto) : this.s.quotes.update(this.quoteId, dto)) : this.s.quotes.create(dto);
-    const saved = silent ? await run().catch(() => undefined) : await this.attempt(run); // a silent save never shows errors: the quote may simply be unfinished
+    const saved = await this.saves.run(() => (silent ? run().catch(() => undefined) : this.attempt(run))); // a silent save never shows errors: the quote may simply be unfinished
     if (saved) {
       if (!this.quoteId && location.hash === '#/quotes/new') history.replaceState(null, '', `#/quotes/${saved.id}/edit`); // still on this screen: its address becomes the draft's (not when leaving saved it, #341)
       unsavedQuotes.drop('new', `edit:${saved.id}`); // the saved draft is now the truth (#46)

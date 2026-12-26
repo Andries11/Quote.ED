@@ -45,16 +45,32 @@ export class Database {
   open(): void {
     if (this.filePath !== ':memory:') mkdirSync(dirname(this.filePath), { recursive: true });
     this.conn = new BetterSqlite3(this.filePath);
+    try {
+      this.openChecked();
+    } catch (e) {
+      // A damaged, foreign, newer or locked file must not keep the connection (and on Windows the file lock) alive.
+      try { this.conn?.close(); } catch { /* already closed or unusable */ }
+      this.conn = null;
+      throw e;
+    }
+  }
+
+  /**
+   * The checks and setup of {@link open}, run on the connection that was just made (the caller closes it when this throws).
+   */
+  private openChecked(): void {
+    const conn = this.conn!;
     // Identity first (#81): another program's file, even one claiming a high version, is "not ours", not "newer".
     this.requireOurs();
     // Refuse a file saved by a NEWER app BEFORE any setting is changed or anything is migrated, so it stays untouched (#29).
-    const found = this.conn.pragma('user_version', { simple: true }) as number;
+    const found = conn.pragma('user_version', { simple: true }) as number;
     const supported = Math.max(0, ...this.migrations.map(m => m.version));
-    if (found > supported) { this.conn.close(); this.conn = null; throw new NewerDatabaseError(found, supported); }
-    this.conn.pragma('journal_mode = WAL');
-    this.conn.pragma('foreign_keys = ON');
+    if (found > supported) { conn.close(); this.conn = null; throw new NewerDatabaseError(found, supported); }
+    conn.pragma('journal_mode = WAL');
+    conn.pragma('synchronous = FULL');   // WAL's default (NORMAL) can lose the last saved quotes and payments in a power cut (#518)
+    conn.pragma('foreign_keys = ON');
     this.migrate();
-    this.conn.pragma(`application_id = ${APPLICATION_ID}`);        // stamp new and older files (id 0) so they are recognised from now on
+    conn.pragma(`application_id = ${APPLICATION_ID}`);        // stamp new and older files (id 0) so they are recognised from now on
   }
 
   /**

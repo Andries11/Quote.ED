@@ -16,7 +16,8 @@ const RESERVED = /^(con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²�
  */
 function clean(name: string | null | undefined): string {
   // eslint-disable-next-line no-control-regex
-  return (name ?? '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME).trim().replace(/[. ]+$/, '');
+  const cut = (s: string): string => s.slice(0, MAX_NAME).replace(/[\uD800-\uDBFF]$/, '');   // never ends in half an emoji (a lone surrogate)
+  return cut((name ?? '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim()).trim().replace(/[. ]+$/, '');
 }
 
 /**

@@ -111,9 +111,11 @@ export class InvoiceService {
     const inv = this.get(id);
     if (inv.status === 'CANCELLED') throw new ValidationError('A cancelled invoice cannot take payments.');
     if (inv.status === 'DRAFT') throw new ValidationError('Issue the invoice before recording payments.');
-    const paid = Money.of(paymentMade || '0').round().toString();
+    let paid: string;
+    try { paid = Money.of(paymentMade || '0').round().toString(); } catch { throw new ValidationError('Amount paid is not a valid number.', 'paymentMade'); }
     const balance = this.calculator.balanceDue(inv.finalTotal, paid); // validates 0 ≤ paid ≤ total
-    const status: InvoiceStatus = Money.of(balance).isZero() ? 'PAID' : Money.of(paid).gt(Money.zero()) ? 'PARTIALLY_PAID' : inv.status;
+    const status: InvoiceStatus = Money.of(balance).isZero() ? 'PAID' : Money.of(paid).gt(Money.zero()) ? 'PARTIALLY_PAID'
+      : inv.status === 'PAID' || inv.status === 'PARTIALLY_PAID' ? 'ISSUED' : inv.status;   // a payment corrected to 0 means nothing is paid
     this.invoices.updateStatusAndPayment(id, status, paid, balance);
     return this.get(id);
   }
@@ -125,7 +127,7 @@ export class InvoiceService {
    * @returns the due date (YYYY-MM-DD)
    */
   private dueDate(invoiceDate: string, terms: string): string {
-    const m = /(?:net\s*)?(\d{1,3})\s*(?:days?)?/i.exec(terms);
-    return m ? addDays(invoiceDate, Number(m[1])) : invoiceDate;
+    const m = /\bnet\s*(\d{1,3})\b|\b(\d{1,3})\s*days?\b/i.exec(terms);   // only "net N" or "N days"; other digits (deposit %, account numbers) are not terms
+    return m ? addDays(invoiceDate, Number(m[1] ?? m[2])) : invoiceDate;
   }
 }
