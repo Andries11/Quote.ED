@@ -19,6 +19,7 @@ export const CUSTOMER_FIELDS: FieldDef[] = [
 export class CustomersView extends MasterDataView<Customer> {
   readonly title = 'Customers';
   protected readonly noun = 'customer';
+  protected readonly lockKind = 'customer';
   protected readonly fields = CUSTOMER_FIELDS;
   protected readonly columns: Column<Customer>[] = [
     { header: 'Name', cell: c => c.name }, { header: 'Company', cell: c => c.companyName }, { header: 'Phone', cell: c => c.phone }, { header: 'Email', cell: c => c.email },

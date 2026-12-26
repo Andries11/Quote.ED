@@ -21,6 +21,7 @@ const REVIEWED: Record<string, string[]> = {
   UpdateService: ['status', 'checkNow', 'install', 'setEnabled'],
   WhatsNewService: ['pending', 'acknowledge'],
   SyncService: ['status', 'startGroup', 'join', 'setOn', 'leave', 'syncNow', 'replacedEdits', 'markReplacedEdit', 'clearReplacedNote'],
+  RecordLockService: ['acquire', 'renew', 'release'],
   DiagnosticsService: ['recordEvent', 'recent', 'summary', 'clear', 'storage'],
 };
 

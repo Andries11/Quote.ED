@@ -1,5 +1,5 @@
 import { ApiClient } from './ApiClient.js';
-import type { ProductionUnit, MaterialUnit, LogRow, LogSummary, StorageSummary, Customer, Dashboard, DuplicateGroup, Invoice, JobBoard, Material, PaymentInput, Product, ProductMaterial, SalesReport, Quote, ReplacedEditList, Settings, SyncJoinAnswer, SyncStatus, Totals, UpdateStatus, WhatsNew } from '../types.js';
+import type { LockAnswer, ProductionUnit, MaterialUnit, LogRow, LogSummary, StorageSummary, Customer, Dashboard, DuplicateGroup, Invoice, JobBoard, Material, PaymentInput, Product, ProductMaterial, SalesReport, Quote, ReplacedEditList, Settings, SyncJoinAnswer, SyncStatus, Totals, UpdateStatus, WhatsNew } from '../types.js';
 
 export type QuoteInputDto = {
   customerId: number | null; quoteDate: string; expiryDate: string | null; subject: string; productionValue: string; productionUnit: string; deliveryMethod?: string;
@@ -97,6 +97,11 @@ export class Services {
     replacedEdits: () => this.c<ReplacedEditList>('SyncService', 'replacedEdits'),
     markReplacedEdit: (id: number, dealtWith: boolean) => this.c<ReplacedEditList>('SyncService', 'markReplacedEdit', id, dealtWith),
     clearReplacedNote: () => this.c<ReplacedEditList>('SyncService', 'clearReplacedNote'),
+  };
+  locks = {
+    acquire: (kind: string, id: number) => this.c<LockAnswer>('RecordLockService', 'acquire', kind, id),
+    renew: (kind: string, id: number) => this.c<LockAnswer>('RecordLockService', 'renew', kind, id),
+    release: (kind: string, id: number) => this.c<void>('RecordLockService', 'release', kind, id),
   };
   whatsNew = {
     pending: () => this.c<WhatsNew | null>('WhatsNewService', 'pending'),

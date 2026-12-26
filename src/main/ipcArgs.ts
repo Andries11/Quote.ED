@@ -40,6 +40,7 @@ export const ARG_RULES: Readonly<Record<string, readonly Kind[]>> = {
   'SyncService.status': [], 'SyncService.startGroup': [], 'SyncService.join': ['text', 'optFlag'], 'SyncService.setOn': ['any'],   // setOn takes only true as "on"
   'SyncService.leave': [], 'SyncService.syncNow': [],
   'SyncService.replacedEdits': [], 'SyncService.markReplacedEdit': ['id', 'optFlag'], 'SyncService.clearReplacedNote': [],   // #547
+  'RecordLockService.acquire': ['text', 'id'], 'RecordLockService.renew': ['text', 'id'], 'RecordLockService.release': ['text', 'id'],
   'DiagnosticsService.recordEvent': ['any'], 'DiagnosticsService.recent': ['optObject'], 'DiagnosticsService.summary': [], 'DiagnosticsService.clear': [], 'DiagnosticsService.storage': [],
 };
 

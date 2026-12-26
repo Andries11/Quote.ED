@@ -121,3 +121,19 @@ Owner decision, 26 Dec 2026: "use today's details from Settings". When a quote i
 
 ## Payment history on an invoice (ticket #178)
 Owner decision, 26 Dec 2026: "add history". Each payment is kept with its date, amount, method (EFT, Cash, Card, Other or blank) and a note, and can be corrected or removed; the amount paid, balance and status always follow the list. Old invoices keep their total as an "Earlier payments" line. The PDF is unchanged (total only).
+
+## Ask before saving a customer who has documents (ticket #177)
+Owner decision, 26 Dec 2026: "Ask before saving". Since #376 a customer edit changes the customer details on ALL their quotes and invoices. Pressing Save on a customer who has any quote or invoice now asks "Change this customer everywhere?" (how many documents; prices and totals stay as issued), with Cancel and Save the change. A customer with no documents saves as before. The quiet autosave of #395 is switched off for customers who have documents, because it would change all documents without asking.
+
+## Expired and Overdue are also set automatically (ticket #179)
+Owner decision, 26 Dec 2026: yes. `StatusSweepService` marks ISSUED quotes whose expiry date is before today as EXPIRED, and ISSUED or PARTIALLY_PAID invoices whose due date is before today as OVERDUE, at start-up and then every hour while the app is open. The expiry or due day itself is still valid; drafts, accepted quotes and other invoices are left alone; amounts are untouched; the manual buttons still work.
+
+## Data safety found by the pre-handover sweep (tickets #509, #513 to #533)
+Owner request: probable and improbable scenarios (crashes, power cuts, bad input, two PCs) before the app goes to a non-technical customer. Decisions and rules that came out of it:
+- A power cut must not lose saved work: `synchronous = FULL` (#518). A failed backup never destroys the old one and a backup cannot overwrite the live file (#514); a failed open closes its connection (#515).
+- The safety copy before an upgrade is written to a temp name, flushed, then renamed over any older copy (#520); all pending migrations run in one transaction, all or nothing (#521). See `docs/DATABASE-CHANGES.md`.
+- Windows device names (Con, Prn, Aux, Nul, ...) in a file name get an underscore after the device part: "Con.Smith" becomes "Con_.Smith" (#530). Emoji are not split in file names (#529). A PDF that is open in another program gives a plain message to close it and try again (#533).
+- Input checks: payment terms are read only as "net N" or "N days" (#524); impossible dates, an unknown discount type and customer names that are only invisible characters are refused (#525, #526, #528); a payment corrected back to 0 reverts the status (#522); garbage payment text gives a friendly message (#523); empty search text is safe (#527); a double-click never creates two drafts or customers (#533).
+- Logs: the redactor no longer freezes on huge text (#516) and diagnostics survive the clock going backwards (#517). The Overdue screens are no longer capped at 500 quotes (#519).
+- Sync: see `docs/SYNC.md` (#513 amount-paid flag, #531, #532, #506).
+

@@ -17,6 +17,8 @@ import { SequenceRepository } from '../repositories/SequenceRepository';
 import { TombstoneRepository } from '../repositories/TombstoneRepository';
 import { SyncRepository } from '../repositories/SyncRepository';
 import { SyncService, type SyncNetwork } from './SyncService';
+import { RecordLockService } from './RecordLockService';
+import { RecordClaims } from '../services/RecordClaims';
 import { SyncSettings } from './SyncSettings';
 import { LATEST_SCHEMA_VERSION } from '../infra/migrations';
 import { SettingsService } from '../services/SettingsService';
@@ -83,6 +85,8 @@ export class AppContainer {
   readonly whatsNewService?: WhatsNewService;
   readonly diagnosticsService: DiagnosticsService;
   readonly syncService?: SyncService;
+  /** the record edit lock (#546): claims a record while one PC edits it; always there, but only asks other PCs when sync runs */
+  readonly recordLockService: RecordLockService;
 
   /**
    * Builds every repository and service around one database.
@@ -129,6 +133,7 @@ export class AppContainer {
         });
       }
     }
+    this.recordLockService = new RecordLockService(r.sync, this.syncService?.claims ?? new RecordClaims(), this.syncService ?? null);
   }
 
   /**
@@ -139,7 +144,7 @@ export class AppContainer {
     return {
       SettingsService: this.settingsService, CustomerService: this.customerService, ProductService: this.productService,
       MaterialService: this.materialService, ProductionUnitService: this.productionUnitService, MaterialUnitService: this.materialUnitService, QuoteService: this.quoteService, InvoiceService: this.invoiceService,
-      DashboardService: this.dashboardService, FinanceService: this.financeService, DiagnosticsService: this.diagnosticsService,
+      DashboardService: this.dashboardService, FinanceService: this.financeService, DiagnosticsService: this.diagnosticsService, RecordLockService: this.recordLockService,
       ...(this.updateService ? { UpdateService: this.updateService } : {}),
       ...(this.whatsNewService ? { WhatsNewService: this.whatsNewService } : {}),
       ...(this.syncService ? { SyncService: this.syncService } : {}),
