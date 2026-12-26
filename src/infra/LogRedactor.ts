@@ -13,7 +13,8 @@ export function redactText(text: string, limit: number = MAX_STRING): string {
   // Work on a bounded head only: the patterns below are slow on a huge unbroken text, and only the first `limit` characters are kept anyway.
   const keep = limit * 8 + 1000;
   const masked = maskPaths(text.length > keep ? text.slice(0, keep) : text)
-    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '[email]')
+    // The lookbehind lets the pattern start only at the beginning of a word, not at every letter of a long one: without it the work grew with the square of the text length (#561).
+    .replace(/(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '[email]')
     .replace(/\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b/g, '[account]')
     .replace(/\d[\d\s-]{5,}\d/g, '[number]');
   return masked.length > limit || text.length > keep ? `${masked.slice(0, limit)}…[cut]` : masked;
