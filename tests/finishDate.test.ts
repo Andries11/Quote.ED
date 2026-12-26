@@ -9,7 +9,7 @@
 //   F7  a part of a day rounds UP to the next whole day (a job that needs 1.5 weeks = 10.5 days is not done after 10): 2026-12-01 + 1.5 weeks = 2026-12-12
 //   F8  anything that cannot be worked out gives null, never a guess: empty or non-numeric time, zero or negative, an unknown unit, a bad date, part-months
 import { describe, expect, it } from 'vitest';
-import { finishBy } from '../src/ui/js/core/FinishDate.js';
+import { finishBy } from '../src/domain/FinishDate.js';
 
 describe('finish-by date (#199)', () => {
   it('F1: days', () => { expect(finishBy('2026-12-03', '10', 'days')).toBe('2026-12-13'); });
