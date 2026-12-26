@@ -50,6 +50,13 @@ export class CustomerRepository extends BaseRepository {
     return rows.map(toCustomer);
   }
   /**
+   * Every active customer that has both a phone and an email, oldest first, with no list limit (#483: finding duplicates must not stop at 500).
+   * @returns those customers
+   */
+  withContactDetails(): Customer[] {
+    return (this.db.prepare(`SELECT * FROM customer WHERE active = 1 AND TRIM(phone) <> '' AND TRIM(email) <> '' ORDER BY id`).all() as Row[]).map(toCustomer);
+  }
+  /**
    * The terms the log masker hides (#158): name, company, e-mail and phone of EVERY customer, active or inactive, with no list cap.
    * Only the masker uses this; the screens keep their capped `search()` (#315). Newest first, so if the masker's own term limit (#264) is ever
    * reached, the customers most likely to appear in today's log are the ones still covered.

@@ -61,6 +61,7 @@ describe('R3 the calls the screens really make', () => {
     ['CustomerService', 'search', ['', false]], ['ProductService', 'search', ['strap', true]], ['MaterialService', 'search', []], ['MaterialService', 'create', [{}]], ['MaterialService', 'deactivate', [1]], ['MaterialService', 'reactivate', [1]], ['ProductService', 'create', [{}]], ['ProductService', 'update', [2, {}]], ['ProductService', 'deactivate', [2]], ['ProductService', 'reactivate', [2]], ['CustomerService', 'reactivate', [3]],
     ['CustomerService', 'get', [3]],   // added for #316: the quote screens read a draft's customer by id
     ['CustomerService', 'create', [{ name: 'A' }]], ['CustomerService', 'update', [3, { name: 'B' }]], ['CustomerService', 'deactivate', [3]], ['CustomerService', 'history', [3]],
+    ['CustomerService', 'duplicateGroups', []], ['CustomerService', 'merge', [3, [4, 5]]],
     ['ProductService', 'getMaterials', [2]], ['ProductService', 'setMaterials', [2, [{ materialId: 1, quantityRequired: '2' }]]], ['MaterialService', 'update', [1, {}]],
     ['QuoteService', 'calculate', [{ items: [], discountType: 'NONE', discountValue: '0' }]], ['QuoteService', 'createDraft', [{ customerId: null, items: [] }]],
     ['QuoteService', 'updateDraft', [4, {}]], ['QuoteService', 'amendInProduction', [4, {}]], ['QuoteService', 'issue', [4]], ['QuoteService', 'changeStatus', [4, 'ACCEPTED']], ['QuoteService', 'get', [4]], ['QuoteService', 'search', ['', undefined]], ['QuoteService', 'search', ['x', 'DRAFT']],

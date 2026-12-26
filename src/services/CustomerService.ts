@@ -2,10 +2,11 @@ import { CustomerRepository, type CleanCustomer } from '../repositories/Customer
 import { AddressRules } from './AddressRules';
 import { QuoteRepository } from '../repositories/QuoteRepository';
 import { InvoiceRepository } from '../repositories/InvoiceRepository';
-import { NotFoundError } from '../domain/errors';
+import { NotFoundError, ValidationError } from '../domain/errors';
 import { Validators } from './Validators';
+import { CustomerMatch } from '../domain/CustomerMatch';
 import type { Database } from '../infra/Database';
-import type { Customer, CustomerInput, CustomerSnapshot, Invoice, Quote } from '../domain/types';
+import type { Customer, CustomerInput, CustomerSnapshot, DuplicateGroup, Invoice, Quote } from '../domain/types';
 
 /** Customers: add, change, look up, deactivate, and show each customer's quotes and invoices. What the screen sends is cleaned and checked here. */
 export class CustomerService {
@@ -110,6 +111,54 @@ export class CustomerService {
   history(id: number): { quotes: Quote[]; invoices: Invoice[] } {
     this.get(id);
     return { quotes: this.quotes.forCustomer(id), invoices: this.invoices.forCustomer(id) };
+  }
+
+  /**
+   * Finds the customers that are the same person: active customers with the same cell number AND the same email, compared without regard
+   * to case, spaces or formatting (#483). It only reads; nothing is merged until the owner confirms a group (`merge`).
+   * @returns the groups of two or more, each with its oldest customer first and every customer's quote and invoice counts; groups in order of their oldest customer
+   */
+  duplicateGroups(): DuplicateGroup[] {
+    const byKey = new Map<string, Customer[]>();
+    for (const c of this.repo.withContactDetails()) {
+      const key = CustomerMatch.key(c);
+      if (key) byKey.set(key, [...(byKey.get(key) ?? []), c]);
+    }
+    return [...byKey.values()].filter(g => g.length > 1).map(g => ({
+      customers: g.map(c => ({ ...c, quoteCount: this.quotes.forCustomer(c.id).length, invoiceCount: this.invoices.forCustomer(c.id).length })),
+    }));
+  }
+
+  /**
+   * Merges duplicate customers into one the owner chose to keep (#483). Every quote and invoice of the others (any status) moves to the kept
+   * customer, their stored customer details are refreshed as after a customer edit (#376), and the others are deactivated, never deleted, so
+   * nothing is lost. It is checked again here that every one is still a duplicate of the kept customer, because the list the owner confirmed
+   * may be out of date. All in one step: if any part fails, nothing changes.
+   * @param keepId the customer to keep
+   * @param mergeIds the duplicates to merge into it
+   * @returns the kept customer
+   * @throws ValidationError when nobody is given, an id is not a customer id, the kept customer is among them, or one is no longer a duplicate of the kept customer
+   */
+  merge(keepId: number, mergeIds: number[]): Customer {
+    if (!Array.isArray(mergeIds) || mergeIds.length === 0) throw new ValidationError('Choose the customers to merge.');
+    if (!mergeIds.every(id => Number.isInteger(id) && id > 0)) throw new ValidationError('Choose the customers to merge.');
+    if (mergeIds.includes(keepId)) throw new ValidationError('A customer cannot be merged into itself.');
+    const ids = [...new Set(mergeIds)];
+    this.get(keepId);
+    ids.forEach(id => this.get(id));
+    this.database.transaction(() => {
+      const group = this.duplicateGroups().find(g => g.customers.some(c => c.id === keepId));
+      if (!group || !ids.every(id => group.customers.some(c => c.id === id))) {
+        throw new ValidationError('These customers are no longer duplicates of each other (their phone or email changed). Nothing was merged. Refresh the list.');
+      }
+      for (const id of ids) {
+        this.quotes.reassignCustomer(id, keepId);
+        this.invoices.reassignCustomer(id, keepId);
+        this.repo.setActive(id, false);
+      }
+      this.refreshDocuments(this.get(keepId));
+    });
+    return this.get(keepId);
   }
 
   /**

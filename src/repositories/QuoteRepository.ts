@@ -70,6 +70,15 @@ export class QuoteRepository extends BaseRepository {
     this.db.prepare('UPDATE quote SET customerSnapshot = ? WHERE id = ?').run(toJson(customer), id);
   }
 
+  /**
+   * Moves every quote of one customer to another, whatever its status (#483, merging duplicate customers).
+   * @param fromId the customer being merged away
+   * @param toId the customer that is kept
+   */
+  reassignCustomer(fromId: number, toId: number): void {
+    this.db.prepare('UPDATE quote SET customerId = ? WHERE customerId = ?').run(toId, fromId);
+  }
+
   get(id: number): Quote | null {
     const r = this.db.prepare('SELECT * FROM quote WHERE id = ?').get(id) as Row | undefined;
     return r ? this.hydrate(r) : null;

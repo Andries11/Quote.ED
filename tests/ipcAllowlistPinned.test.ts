@@ -9,7 +9,7 @@ import { ARG_RULES } from '../src/main/ipcArgs';
 
 const REVIEWED: Record<string, string[]> = {
   SettingsService: ['load', 'update'],
-  CustomerService: ['search', 'get', 'create', 'update', 'deactivate', 'reactivate', 'history'],
+  CustomerService: ['search', 'get', 'create', 'update', 'deactivate', 'reactivate', 'history', 'duplicateGroups', 'merge'],
   ProductService: ['search', 'create', 'update', 'deactivate', 'reactivate', 'getMaterials', 'setMaterials'],
   MaterialService: ['search', 'create', 'update', 'deactivate', 'reactivate'],
   ProductionUnitService: ['list', 'add', 'rename', 'remove'],
