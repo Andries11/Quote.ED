@@ -5,6 +5,8 @@ import { Logger } from '../src/infra/Logger';
 import { IpcRouter } from '../src/main/IpcRouter';
 import { IPC_ALLOWLIST } from '../src/main/ipcAllowlist';
 import { checkArgs } from '../src/main/ipcArgs';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
 import { SenderGuard } from '../src/main/SenderGuard';
 import { customerInput, memoryApp } from './helpers';
 
@@ -126,19 +128,21 @@ describe('Services receiving wrong-shaped but wall-legal data', () => {
 
 describe('SenderGuard (#8)', () => {
   const guard = new SenderGuard(() => 7, '/app/dist/ui/index.html');
+  // The app page URL is built from the path the way Electron does (pathToFileURL of the resolved path), so it is right on every OS (on Windows '/app/..' resolves to 'C:\\app\\..').
+  const pageUrl = pathToFileURL(resolve('/app/dist/ui/index.html')).href;
   const ev = (url: string, over = {}) => ({ sender: { id: 7, isDestroyed: () => false }, senderFrame: { url, parent: null }, ...over });
   it('accepts the app page and a #route', () => {
-    expect(guard.isTrusted(ev('file:///app/dist/ui/index.html'))).toBe(true);
-    expect(guard.isTrusted(ev('file:///app/dist/ui/index.html#/quotes'))).toBe(true);
+    expect(guard.isTrusted(ev(pageUrl))).toBe(true);
+    expect(guard.isTrusted(ev(`${pageUrl}#/quotes`))).toBe(true);
   });
   it('refuses everything else: http, query, other file, traversal-looking, null frame, garbage, wrong id, destroyed, sub-frame', () => {
     for (const u of ['http://localhost/', 'https://evil.com/dist/ui/index.html', 'file:///app/dist/ui/index.html?x=1', 'file:///app/dist/ui/other.html', 'file://localhost/app/dist/ui/index.html', 'file://evil/app/dist/ui/index.html', 'about:blank', '', 'not a url', 'file:///app/dist/ui/../ui/evil.html', 'javascript:alert(1)'])
       expect(guard.isTrusted(ev(u)), u).toBe(false);
     expect(guard.isTrusted({ sender: { id: 7, isDestroyed: () => false }, senderFrame: null })).toBe(false);
-    expect(guard.isTrusted(ev('file:///app/dist/ui/index.html', { sender: { id: 8, isDestroyed: () => false } }))).toBe(false);
-    expect(guard.isTrusted(ev('file:///app/dist/ui/index.html', { sender: { id: 7, isDestroyed: () => true } }))).toBe(false);
-    expect(guard.isTrusted({ sender: { id: 7, isDestroyed: () => false }, senderFrame: { url: 'file:///app/dist/ui/index.html', parent: {} } })).toBe(false);
-    expect(new SenderGuard(() => null, '/app/dist/ui/index.html').isTrusted(ev('file:///app/dist/ui/index.html'))).toBe(false);
+    expect(guard.isTrusted(ev(pageUrl, { sender: { id: 8, isDestroyed: () => false } }))).toBe(false);
+    expect(guard.isTrusted(ev(pageUrl, { sender: { id: 7, isDestroyed: () => true } }))).toBe(false);
+    expect(guard.isTrusted({ sender: { id: 7, isDestroyed: () => false }, senderFrame: { url: pageUrl, parent: {} } })).toBe(false);
+    expect(new SenderGuard(() => null, '/app/dist/ui/index.html').isTrusted(ev(pageUrl))).toBe(false);
     expect(guard.isTrusted(undefined as never)).toBe(false);
   });
 });

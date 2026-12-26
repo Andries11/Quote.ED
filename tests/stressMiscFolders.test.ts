@@ -98,8 +98,11 @@ describe('preview folder growth and links (#149)', () => {
     expect(() => new PreviewFolder(join(tmp(), 'Quoteed-Preview'))).toThrow();
   });
   it('a read-only parent makes path throw a plain Error (callers must catch), never write elsewhere', () => {
-    if (process.getuid?.() === 0) return;   // root ignores permissions
     const r = tmp(); chmodSync(r, 0o500);
+    // Platform-aware: chmod does not stop writes on Windows, and root ignores it (Linux CI containers). Probe first and only assert where a read-only folder really refuses.
+    let refuses = false;
+    try { writeFileSync(join(r, 'probe.txt'), 'x'); } catch { refuses = true; }
+    if (!refuses) { chmodSync(r, 0o700); return; }
     try { expect(() => new PreviewFolder(join(r, PREVIEW_FOLDER_NAME)).path).toThrow(); } finally { chmodSync(r, 0o700); }
   });
 });

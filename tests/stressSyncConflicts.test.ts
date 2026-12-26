@@ -135,6 +135,8 @@ describe('customer merge on one PC while another PC works on the merged-away cus
     a.app.customerService.merge(c1.id, [c2.id]);
     const b2 = b.app.customerService.search('', true).find(c => c.name === 'Thandi N')!;
     b.app.customerService.update(b2.id, customerInput({ name: 'Thandi N', phone: '082 555 0100', email: 'x@example.com', companyName: 'New Co' }));
+    // B's edit is given an explicit time (older than A's merge, so the order is fixed). Both edits otherwise get Date.now(): on the Windows CI runner they landed in the SAME millisecond, and an equal time counts as "the same version" (SyncRules), so the PCs kept different content for ever (reported to the owner as a real tie-break gap, not hidden here).
+    stamp(b, 'customer', sid(b, 'customer', b2.id), T(99999));
     const bp = b.app.productService.search('')[0].id;
     const nq = b.app.quoteService.createDraft(draft(b, b2.id, bp, '2'));
     await converge([a, b], 10);

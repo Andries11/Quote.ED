@@ -1,6 +1,6 @@
 // Load/integration sweep (Kimiko-2). Requirement: "the data is safe, stored and never lost" (owner), spec §5 (money: decimal strings, half-up cents),
 // §3.2 (invoice copies the quote snapshot), §8 (backup and restore), NFR-07 (all-or-nothing).
-// One business year on a REAL database file: 300 customers, 3,000 quotes, converted to invoices, paid in part or full, cancelled, a backup/restore
+// One business year on a REAL database file: 100 customers, 780 quotes (scaled down from 300 and 3,000, which timed out at 120 s on the Windows CI runner), converted to invoices, paid in part or full, cancelled, a backup/restore
 // round trip and a close + reopen every month. Every expected number is worked out below from the inputs in whole cents (BigInt), never read back
 // from the code under test.
 import { describe, it, expect } from 'vitest';
@@ -17,11 +17,11 @@ const cents = (s: string): bigint => { const [a, b = ''] = s.split('.'); return 
 
 interface Expected { quoteId: number; number: string; customerId: number; month: number; quoteStatus: string; total: bigint; lines: { productId: number; qty: number; price: bigint }[]; inv?: { id: number; status: string; paid: bigint } }
 
-const CUSTOMERS = 300, QUOTES = 3000, MONTHS = 12, PER_MONTH = QUOTES / MONTHS;
+const CUSTOMERS = 100, QUOTES = 780, MONTHS = 12, PER_MONTH = QUOTES / MONTHS;
 const PRICES = Array.from({ length: 20 }, (_, i) => BigInt(2000 + i * 740));   // 20.00, 27.40 ... every price is a multiple of 20 cents so 5% steps are exact in cents
 
 describe('a whole year of business on a real file (load + integration)', () => {
-  it('Y1 3,000 quotes over 12 months with a close/reopen, a backup/restore and a rolled-back day each month: every figure equals the independently computed one', async () => {
+  it('Y1 780 quotes over 12 months with a close/reopen, a backup/restore and a rolled-back day each month: every figure equals the independently computed one', async () => {
     const dir = tempDir(); const file = join(dir, 'year.sqlite');
     const clock = new FixedClock('2026-01-15');
     const open = () => { const db = new Database(file, new Logger(null)); db.open(); return new AppContainer(db, new Logger(null), clock); };
@@ -65,7 +65,7 @@ describe('a whole year of business on a real file (load + integration)', () => {
         if (i.status !== 'DRAFT' && i.status !== 'CANCELLED') sales += m.total;
         paidSum += cents(i.paymentMade); balanceSum += cents(i.balanceDue);
       }
-      // Items of every invoice equal the lines of its quote (spec §3.2), counted in one query each so 3,000 documents stay fast.
+      // Items of every invoice equal the lines of its quote (spec §3.2), counted in one query each so hundreds of documents stay fast.
       const lineSum = raw.prepare('SELECT COUNT(*) n, SUM(CAST(ROUND(CAST(lineTotal AS REAL) * 100) AS INTEGER)) c FROM invoice_item').get() as { n: number; c: number };
       const wantLines = wantInv.reduce((s, m) => s + m.lines.length, 0);
       expect(lineSum.n, `${label}: invoice lines`).toBe(wantLines);

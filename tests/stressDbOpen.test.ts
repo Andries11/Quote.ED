@@ -117,7 +117,8 @@ describe('where the data folder is (#509 O3)', () => {
   it.each([
     ['spaces and ampersand', 'Jan & Thandi  Leather Works'],
     ['unicode', 'Kwêna Léér Ñandú 日本語 😀'],
-    ['a 200-character folder name', 'd'.repeat(200)],
+    // 90 characters, not 200: on Windows the whole path (folder + AppData + db, -wal, Backups, .before-restore.bak, .pre-migration names, plus the temp dir) must stay under MAX_PATH (260) or SQLITE_CANTOPEN is correct behaviour. 90 is still far longer than any normal name.
+    ['a 90-character folder name', 'd'.repeat(90)],
   ])('O3 database, backup, restore and the safety copy all work in a folder with %s', async (_label, folderName) => {
     const root = join(tempDir(), folderName, 'AppData');
     const file = join(root, 'leather-quoting.sqlite');
