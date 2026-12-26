@@ -37,3 +37,18 @@ export function twoDataSetsQuestion(sets: { current: Summary; older: Summary }):
     answers: ['older', 'current', null],
   };
 }
+
+/**
+ * What the dialog says when something unexpected goes wrong while the app is running (#267). Plain words only: no technical terms, and what is
+ * safe is said first. The buttons line up with the numbers `makeUncaughtHandler` receives; the last one closes the app.
+ * @returns the dialog title, message, detail and button labels
+ */
+export function unexpectedProblemMessage(): { title: string; message: string; detail: string; buttons: string[] } {
+  return {
+    title: 'Quote.ED',
+    message: 'Quote.ED ran into an unexpected problem.',
+    detail: 'Quotes, invoices and customers that were already saved are safe. If you were in the middle of something, check that it saved. '
+      + 'If this keeps happening, close Quote.ED and open it again. If it still happens, open Settings, then Diagnostics, choose "Save diagnostics file" and send that file to your developer.',
+    buttons: ['Keep working', 'Close Quote.ED'],
+  };
+}

@@ -18,7 +18,8 @@ import { windowTitle } from './windowTitle';
 import { userDataOverride } from './appIdentity';
 import { DATABASE_FILE, PRE_V05_DATA_FOLDER, lastChangedDay, logosFolderOf, resolveDataFolder, type DataSet, type Summary } from './dataFolder';
 import { peekRecordCounts } from '../infra/peekRecordCounts';
-import { previousRunCrashedMessage, startupFailureMessage, twoDataSetsQuestion } from './startupMessage';
+import { previousRunCrashedMessage, startupFailureMessage, twoDataSetsQuestion, unexpectedProblemMessage } from './startupMessage';
+import { makeUncaughtHandler } from './uncaughtNotice';
 import { IpcRegistrar } from './IpcRegistrar';
 import { SenderGuard } from './SenderGuard';
 import { AppDirs, FileActions } from './FileActions';
@@ -66,7 +67,11 @@ class Application {
       dataFolder: basename(dirname(data)), ...(this.dataChoice ? { dataSet: this.dataChoice.use, dataReason: this.dataChoice.reason } : {}) });
     this.previews.clear();
     app.on('before-quit', () => { void this.container?.syncService?.stop(); this.logger.info('app quit'); this.logger.flush(); this.marker.end(); this.previews.clear(); });
-    process.on('uncaughtException', e => this.logger.error('uncaught exception', e));
+    // Tell the user once (#267): log and flush, then a plain dialog with Keep working / Close Quote.ED.
+    process.on('uncaughtException', makeUncaughtHandler({
+      log: e => this.logger.error('uncaught exception', e), flush: () => this.logger.flush(), quit: () => app.quit(),
+      ask: async () => { const m = unexpectedProblemMessage(); return (await dialog.showMessageBox({ type: 'error', title: m.title, message: m.message, detail: m.detail, buttons: m.buttons, defaultId: 0, cancelId: 0, noLink: true })).response; },
+    }));
     process.on('unhandledRejection', e => this.logger.error('unhandled rejection', e));
 
     const dbPath = join(data, DATABASE_FILE);
