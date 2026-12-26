@@ -40,7 +40,7 @@ function shop() {
 }
 
 /** A PC that joined: its own data cleared, as Join does (owner decision on #380). */
-function joiner() { const b = pc(); b.repo.clearForJoin(); return b; }
+function joiner() { const b = pc(); b.repo.prepareForJoin(); return b; }
 
 describe('sync exchange between two PCs (#383)', () => {
   it('X1 a joining PC receives everything, and then nothing is new on either side', async () => {

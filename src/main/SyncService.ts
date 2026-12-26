@@ -59,7 +59,7 @@ export interface SyncStatus {
   settingsLocked: boolean;
 }
 /**
- * What Join found. `confirm` asks the person first, because this PC's own data would be replaced (owner decision on #380).
+ * What Join found. `confirm` asks the person first, because this PC's own data is backed up and then combined with the group's, and its business settings are replaced (#497, owner decision 26 Dec 2026).
  * `starter-away`: the group was heard, but not the PC where sync was started, the only one that hands out letters (#416).
  */
 export type JoinAnswer =
@@ -155,9 +155,9 @@ export class SyncService {
 
   /**
    * Joins the group whose code was typed. When this PC already has data, the person is asked first; then that data is backed up and
-   * replaced by the group's (owner decision on #380).
+   * kept and combined with the group's (#497: nothing is wiped; its business settings follow the main PC, #458).
    * @param code the pairing code shown on another PC of the group
-   * @param replace true once the person agreed that this PC's own data is backed up and replaced
+   * @param replace true once the person agreed that this PC's own data is backed up and combined with the group's
    * @returns what happened, or the question to ask first
    */
   join(code: string, replace: boolean): Promise<JoinAnswer> { return this.alone(() => this.joinHere(code, replace)); }
@@ -165,7 +165,7 @@ export class SyncService {
   /**
    * Join itself, while no other Start or Join runs.
    * @param code the pairing code typed
-   * @param replace true once the person agreed to back up and replace this PC's data
+   * @param replace true once the person agreed to back up and combine this PC's data with the group's
    * @returns what happened, or the question to ask first
    */
   private async joinHere(code: string, replace: boolean): Promise<JoinAnswer> {
@@ -191,7 +191,7 @@ export class SyncService {
     }
     const pcId = randomBytes(8).toString('hex');
     const letter = await this.exchange.letterFrom(q => link.ask(found.address, found.b.port, q), pcId, this.d.pcName);   // before anything here is cleared
-    this.d.repo.clearForJoin();
+    this.d.repo.prepareForJoin();
     this.d.settings.save({ code: c, pcId, on: true, letter, starter: false });
     this.log('joined a sync group', { replacedData: hasData });
     await this.activate();

@@ -80,7 +80,7 @@ describe('C5 the update check is the only network access', () => {
 
 describe('C6 reachable from the renderer only through the explicit allowlist', () => {
   it('allowlists exactly the update and what\'s-new methods the UI needs', () => {
-    expect(IPC_ALLOWLIST.UpdateService).toEqual(['status', 'checkNow', 'setEnabled']);
+    expect(IPC_ALLOWLIST.UpdateService).toEqual(['status', 'checkNow', 'install', 'setEnabled']);
     expect(IPC_ALLOWLIST.WhatsNewService).toEqual(['pending', 'acknowledge']);
   });
   it('the production wiring (AppContainer) exposes those services, so the allowlist has no stale entries', () => {
