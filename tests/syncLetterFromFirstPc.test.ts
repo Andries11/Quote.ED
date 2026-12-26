@@ -55,7 +55,7 @@ describe('only the PC where sync was started hands out number letters (#416, own
     const a = pc(true);
     a.repo.register('aaaaaaaaaaaaaaaa', '', 'Shop PC');                                   // A started the group: no letter (QT-000124)
     const b = pc();
-    b.repo.clearForJoin();
+    b.repo.prepareForJoin();
     expect(await b.ex.letterFrom(via(a), 'bbbbbbbbbbbbbbbb', 'Laptop')).toBe('B');
     await b.ex.pullFrom(via(a));                                                          // B now lists A and B
     const x = pc(), y = pc();

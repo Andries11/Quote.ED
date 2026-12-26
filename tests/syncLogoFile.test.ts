@@ -106,7 +106,7 @@ describe('the logo file follows the main PC (#475)', () => {
   it('G7 an old quote issued on the main PC prints a logo on the other PC after the pull', async () => {
     const main = pc(true, ['logo.png', PNG]), other = pc(false);
     const { quote } = acceptedQuote(main.app);
-    other.repo.clearForJoin();
+    other.repo.prepareForJoin();
     await other.ex.pullFrom(via(main));
     const id = other.app.quoteService.search('').find(x => x.quoteNumber === quote.quoteNumber)!.id;
     expect(drawsLogo((await other.app.pdfService.renderQuote(id)).data)).toBe(true);

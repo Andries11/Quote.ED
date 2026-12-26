@@ -70,13 +70,13 @@ describe('restoring a backup on a PC in a sync group switches sync off there (#4
     const joined = await whileWaiting(laptop.sync.join(code, true), () => shop.sync.syncNow());
     if (joined.outcome !== 'joined' || !joined.backup) throw new Error(`expected joined with a backup, got ${JSON.stringify(joined)}`);
     await pull(shop, laptop); await pull(laptop, shop);                                    // the two PCs sync as usual
-    expect(names(laptop)).toEqual(['Thandi Nkosi']);                                       // #380: the laptop's own data was replaced
+    expect(names(laptop)).toEqual(['Sipho Dlamini', 'Thandi Nkosi']);                      // #497: joining adds the shop's data to the laptop's own
 
     await laptop.app.backupService.restoreBackup(joined.backup);
     expect(names(laptop)).toEqual(['Sipho Dlamini']);                                      // the backup holds the laptop's data from before the join
 
     await pull(laptop, shop); await pull(shop, laptop);                                    // the laptop's and the shop's sync rounds
-    expect(names(shop)).toEqual(['Thandi Nkosi']);                                         // the old customer did not reach the shop
+    expect(names(shop)).toEqual(['Sipho Dlamini', 'Thandi Nkosi']);                        // #497: Sipho reached the shop when the laptop joined; the restore adds and removes nothing there
     expect(shop.sync.status().problems).toEqual([]);                                       // nor did the laptop's quote QT-000001 (ticket evidence)
     expect(laptop.sync.status()).toMatchObject({ setUp: true, on: false, restored: true, code });
 
