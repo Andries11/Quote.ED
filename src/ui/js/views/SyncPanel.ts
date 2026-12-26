@@ -145,8 +145,8 @@ export class SyncPanel {
   }
 
   /**
-   * Joins the group of the typed code. When this PC has data of its own, asks first; that data is then backed up and replaced (owner decision on #380).
-   * @param replace true once the person agreed
+   * Joins the group of the typed code. When this PC has data of its own, asks first; that data is then backed up and kept, and shared with the group (#497, owner decision 26 Dec 2026).
+   * @param replace true once the person agreed to the backup and the merge
    * @returns when done
    */
   private async join(replace: boolean): Promise<void> {
@@ -162,7 +162,7 @@ export class SyncPanel {
     else if (a.outcome === 'starter-away') this.message.textContent = 'Switch on the PC where sync was started, open Quote.ED there, then join again. If that PC has left the group, start a new group.';
     else if (a.outcome === 'other-version') this.message.textContent = `${a.peer} runs Quote.ED ${a.app}. Update both PCs to the same version, then join again.`;
     else if (a.outcome === 'confirm') {
-      const yes = await Modal.confirm('Replace this PC\'s data?', `This PC already has ${inWords(a.here)}. Joining first saves them in a backup, then replaces them with the data from ${a.peer} (${inWords(a.there)}).`, 'Back up and join');
+      const yes = await Modal.confirm('Join and combine the data?', `This PC already has ${inWords(a.here)}. Joining first saves them in a backup. Nothing is deleted: this PC's data is added to the data from ${a.peer} (${inWords(a.there)}) on every PC. If two quotes or invoices have the same number, the newer one gets a -2 added to its number. This PC's business details and logo are replaced by the main PC's (the backup keeps the old ones).`, 'Back up and join');
       if (yes) { await this.join(true); return; }
     } else this.ctx.notify.success(a.backup ? `Joined. This PC's own data was saved in ${a.backup}.` : 'Joined. The data from the other PC is being copied.');
     await this.refresh();

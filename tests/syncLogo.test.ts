@@ -65,7 +65,7 @@ async function syncedToB(bLogo: string | null) {
   const invoice = a.app.invoiceService.convertFromQuote(quote.id);
   const draft = a.app.quoteService.createDraft({ customerId: customer.id, quoteDate: '2026-03-01', discountType: 'NONE', items: [{ productId: product.id, quantity: '1' }] });
   const b = pc(bLogo);
-  b.repo.clearForJoin();
+  b.repo.prepareForJoin();
   expect(await b.ex.pullFrom(async q => JSON.parse(JSON.stringify(a.ex.answer(q))))).toMatchObject({ problems: [], waiting: 0 });
   const quoteOnB = (n: string) => b.app.quoteService.search('').find(x => x.quoteNumber === n)!.id;
   const invoiceOnB = b.app.invoiceService.search('').find(x => x.invoiceNumber === invoice.invoiceNumber)!.id;
