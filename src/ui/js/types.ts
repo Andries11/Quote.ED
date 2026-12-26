@@ -48,6 +48,7 @@ export interface SyncStatus {
   peers: { name: string; online: boolean; lastSync: string | null; problem: string | null }[];
   restored: boolean;   // a restored backup switched sync off here (#415)
   settingsLocked: boolean;   // this PC joined a group: business settings come from the main PC and are read-only (#458)
+  starter: boolean;   // this PC started the group: after it leaves no PC can join (#433)
 }
 /** What Join found; `confirm` asks first because this PC's own data would be backed up and replaced; `starter-away`: the PC where sync was started was not heard (#416). */
 /** The answer to opening a record to edit (#546): granted (with a note when other PCs could not be asked), or busy with the name of the PC editing it. */
