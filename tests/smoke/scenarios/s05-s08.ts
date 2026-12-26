@@ -73,13 +73,18 @@ export const s07: S = { id: 'S07', title: 'Invoice payments: partial, overpaymen
   });
   await c.step('an overpayment is refused with a friendly message and changes nothing', async () => {
     await recordPayment(win, '99999');
-    await win.waitForSelector('.toast-err:has-text("exceed")');
+    // Wording since payment history (#178, #562): "The payments would add up to R100,999.00, which is more than the invoice total of R4,050.00. R3,050.00 was still due before this change."
+    // The numbers are worked out by hand: R1,000 paid + R99,999 = R100,999; the invoice is R4,050; R4,050 - R1,000 = R3,050 was still due (#594).
+    await win.waitForSelector('.toast-err:has-text("more than the invoice total of R4,050.00")');
+    assert.match(await win.textContent('.toast-err') ?? '', /R3,050\.00 was still due before this change/);
     await win.click('.modal button:has-text("Cancel")');
     assert.match(await mainText(win), /Balance due\s*R3,050\.00/);
   });
-  await c.step('paying the full R4,050 marks it paid with nothing due', async () => {
-    await recordPayment(win, '4050');
-    await win.waitForSelector('h1:has-text("Paid")');
+  // Payments add up since payment history (#178): R1,000 is already paid, so the rest is R4,050 - R1,000 = R3,050 (typing R4,050 again would be an overpayment). (#594)
+  await c.step('paying the remaining R3,050 marks it paid with nothing due', async () => {
+    await recordPayment(win, '3050');
+    await win.waitForSelector('h1:has-text("Paid"):not(:has-text("Partially"))');   // has-text("Paid") alone also matches "Partially paid"
+
     assert.match(await mainText(win), /Balance due\s*R0\.00/);
     await c.session.shot('invoice-paid');
   });
