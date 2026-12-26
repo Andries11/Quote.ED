@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "module": "ES2022", "moduleResolution": "bundler", "outDir": "dist/ui/js", "rootDir": "src/ui/js", "lib": ["ES2022", "DOM"], "types": [] },
-  "include": ["src/ui/js"]
+  "compilerOptions": { "module": "ES2022", "moduleResolution": "bundler", "outDir": "dist/ui", "rootDir": "src", "lib": ["ES2022", "DOM"], "types": [] },
+  "include": ["src/ui/js", "src/domain/FinishDate.ts"]
 }
