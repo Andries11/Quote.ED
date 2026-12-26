@@ -32,8 +32,8 @@ In ONE message: senior-tester (verify mode, runs checks), security-dev (diff rev
 ## 5. Deliver
 Commit (mention `#N`), `scripts/dev/open-pr.sh`, PR into `dev`. The body says what, why, how tested, what is UNTESTED, and which roles ran. Switch the ticket label to `user`. **Gate G2 (owner):** the owner reviews and merges. You never merge.
 
-## Role tags (owner decision: tell the roles apart)
-Every piece of work ends its title with the role that did it: `[PM]`, `[BA]`, `[Architect]`, `[SNR Tester]`, `[SNR Dev]`, `[Security]`, `[DevOps]`, e.g. `Fix discount rounding [SNR Dev]`. Apply it to each handoff message you post (first line = title + tag), to any thread or sub-task you open for a role, and to the role's own report title. Your own messages to the owner carry `[PM]`.
+## Role names (owner decision: tell the roles apart)
+Every piece of work starts its title with the role doing it, then a dash, then the work: `PM`, `BA`, `Architect`, `Snr. Tester`, `Snr. Dev`, `Security`, `DevOps`, e.g. `Snr. Dev - Fixing discount rounding`. Apply it to each handoff message you post (first line), to any thread or sub-task you open for a role, and to the role's own report title. Your own messages to the owner start with `PM - `.
 
 ## Rules for the PM
 - Post one short message per handoff (role, result, next). No long transcripts; the full notes stay in the thread.
