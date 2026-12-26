@@ -12,4 +12,12 @@ export class SettingsRepository extends BaseRepository {
     const set = COLUMNS.map(c => `${c} = @${c}`).join(', ');
     this.db.prepare(`UPDATE seller_settings SET ${set} WHERE id = 1`).run(s);
   }
+
+  /**
+   * Points the settings at this PC's own logo file without touching anything shared (the logo path is each PC's own, #475).
+   * @param path the logo file, inside this PC's logos folder
+   */
+  setLogoPath(path: string): void {
+    this.db.prepare('UPDATE seller_settings SET logoPath = ? WHERE id = 1').run(path);
+  }
 }

@@ -70,6 +70,15 @@ export class QuoteRepository extends BaseRepository {
     this.db.prepare('UPDATE quote SET customerSnapshot = ? WHERE id = ?').run(toJson(customer), id);
   }
 
+  /**
+   * Moves every quote of one customer to another, whatever its status (#483, merging duplicate customers).
+   * @param fromId the customer being merged away
+   * @param toId the customer that is kept
+   */
+  reassignCustomer(fromId: number, toId: number): void {
+    this.db.prepare('UPDATE quote SET customerId = ? WHERE customerId = ?').run(toId, fromId);
+  }
+
   get(id: number): Quote | null {
     const r = this.db.prepare('SELECT * FROM quote WHERE id = ?').get(id) as Row | undefined;
     return r ? this.hydrate(r) : null;
@@ -87,6 +96,18 @@ export class QuoteRepository extends BaseRepository {
         OR q.customerSnapshot LIKE @q ESCAPE '\\')
       AND (@status IS NULL OR q.status = @status) ORDER BY q.id DESC LIMIT 500`).all({ q: this.like(text), status: status ?? null }) as Row[];
     return this.hydrateAll(rows);
+  }
+
+  /**
+   * The quotes the Job cards board shows (#346): every job still to do or in production, and only the newest `doneLimit` finished ones.
+   * @param doneLimit how many Completed and Invoiced jobs to return (newest first)
+   * @returns the open jobs (newest first), the newest finished jobs, and how many finished jobs there are in all
+   */
+  jobBoard(doneLimit: number): { open: Quote[]; done: Quote[]; doneTotal: number } {
+    const open = this.db.prepare(`SELECT * FROM quote WHERE status IN ('ACCEPTED', 'IN_PRODUCTION') ORDER BY id DESC`).all() as Row[];
+    const done = this.db.prepare(`SELECT * FROM quote WHERE status IN ('COMPLETED', 'INVOICED') ORDER BY id DESC LIMIT ?`).all(doneLimit) as Row[];
+    const total = this.db.prepare(`SELECT COUNT(*) AS n FROM quote WHERE status IN ('COMPLETED', 'INVOICED')`).get() as { n: number };
+    return { open: this.hydrateAll(open), done: this.hydrateAll(done), doneTotal: total.n };
   }
 
   /**

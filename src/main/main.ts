@@ -153,9 +153,10 @@ class Application {
    * Creates the main window, logs window problems, and opens the app straight on the Dashboard (no login).
    */
   private createWindow(): void {
+    // #332: spellcheck is off. Electron would download dictionaries from the Chromium CDN, a second outbound request the app must not make.
     this.win = new BrowserWindow({
       width: 1200, height: 800, minWidth: 900, minHeight: 600, title: windowTitle(app.getVersion()), show: false,
-      webPreferences: { preload: join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
+      webPreferences: { preload: join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
     });
     this.win.once('ready-to-show', () => this.win?.show());
     // Every screen sets its own page title; the window title bar shows it with the app version after the name (#59).

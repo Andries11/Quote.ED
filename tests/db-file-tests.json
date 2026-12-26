@@ -30,5 +30,6 @@
   "tests/restoreSafetyCopy.test.ts",
   "tests/syncJoin.test.ts",
   "tests/syncLogo.test.ts",
+  "tests/syncLogoFile.test.ts",
   "tests/syncRestore.test.ts"
 ]

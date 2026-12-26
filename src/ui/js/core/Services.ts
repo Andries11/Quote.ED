@@ -1,5 +1,5 @@
 import { ApiClient } from './ApiClient.js';
-import type { ProductionUnit, MaterialUnit, LogRow, LogSummary, StorageSummary, Customer, Dashboard, Invoice, Material, Product, ProductMaterial, SalesReport, Quote, Settings, SyncJoinAnswer, SyncStatus, Totals, UpdateStatus, WhatsNew } from '../types.js';
+import type { ProductionUnit, MaterialUnit, LogRow, LogSummary, StorageSummary, Customer, Dashboard, DuplicateGroup, Invoice, JobBoard, Material, Product, ProductMaterial, SalesReport, Quote, Settings, SyncJoinAnswer, SyncStatus, Totals, UpdateStatus, WhatsNew } from '../types.js';
 
 export type QuoteInputDto = {
   customerId: number | null; quoteDate: string; expiryDate: string | null; subject: string; productionValue: string; productionUnit: string; deliveryMethod?: string;
@@ -23,6 +23,8 @@ export class Services {
     update: (id: number, c: Partial<Customer>) => this.c<Customer>('CustomerService', 'update', id, c),
     setActive: (id: number, active: boolean) => this.c<void>('CustomerService', active ? 'reactivate' : 'deactivate', id),
     history: (id: number) => this.c<{ quotes: Quote[]; invoices: Invoice[] }>('CustomerService', 'history', id),
+    duplicateGroups: () => this.c<DuplicateGroup[]>('CustomerService', 'duplicateGroups'),
+    merge: (keepId: number, mergeIds: number[]) => this.c<Customer>('CustomerService', 'merge', keepId, mergeIds),
   };
   products = {
     search: (q = '', all = false) => this.c<Product[]>('ProductService', 'search', q, all),
@@ -68,7 +70,7 @@ export class Services {
     recordPayment: (id: number, amount: string) => this.c<Invoice>('InvoiceService', 'recordPayment', id, amount),
   };
   finance = { sales: (from = '', to = '') => this.c<SalesReport>('FinanceService', 'sales', from, to) };
-  dashboard = { load: () => this.c<Dashboard>('DashboardService', 'load') };
+  dashboard = { load: () => this.c<Dashboard>('DashboardService', 'load'), jobBoard: () => this.c<JobBoard>('DashboardService', 'jobBoard') };
   updates = {
     status: () => this.c<UpdateStatus>('UpdateService', 'status'),
     checkNow: () => this.c<UpdateStatus>('UpdateService', 'checkNow'),

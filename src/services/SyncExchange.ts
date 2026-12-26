@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { clockGap, deletionsToApply, idsToFetch, inParts, type Stamp } from '../domain/SyncRules';
+import type { LogoSharing } from './LogoSharing';
 import { SETTINGS_ID, SYNC_KINDS, type SyncRepository } from '../repositories/SyncRepository';
 
 /** The most records asked for in one message, so a first copy of a big shop never builds one huge message. */
@@ -29,8 +30,9 @@ export class SyncExchange {
    * @param appVersion this PC's app version, told to the other PC when versions differ
    * @param now this PC's clock in ms since 1970, sent in the summary answer and compared with the other PC's (#417; tests set another)
    * @param isStarter whether sync was started on this PC: only that PC hands out number letters (#416)
+   * @param logos this PC's logo file, offered to the other PCs and replaced by the main PC's (#475); left out where logos are not shared
    */
-  constructor(private readonly repo: SyncRepository, private readonly schema: number, private readonly appVersion: string, private readonly now: () => number = Date.now, private readonly isStarter: () => boolean = () => false) {}
+  constructor(private readonly repo: SyncRepository, private readonly schema: number, private readonly appVersion: string, private readonly now: () => number = Date.now, private readonly isStarter: () => boolean = () => false, private readonly logos: LogoSharing | null = null) {}
 
   /**
    * Answers one question from another PC in the group. A malformed question gets an error answer; nothing here writes.
@@ -48,6 +50,7 @@ export class SyncExchange {
       const letter = this.repo.letterFor(r.pc, r.name);
       return letter ? { c, letter } : { c, error: 'no letters' };
     }
+    if (r.op === 'logo') return { c, ...(this.logos?.offer(typeof r.have === 'string' ? r.have.slice(0, 64) : '') ?? { none: true }) };   // the main PC's logo file (#475)
     const kind = this.repo.kind(r.kind);
     if (!kind) return { c, error: 'bad question' };
     if (r.op === 'versions') return { c, ...this.repo.versions(kind) };
@@ -130,6 +133,10 @@ export class SyncExchange {
         const done = this.repo.apply(kind, Array.isArray(got.records) ? got.records : []);
         res.applied += done.applied; res.waiting += done.waiting; res.problems.push(...done.problems);
       }
+    }
+    if (fromMain && !this.isStarter() && this.logos) {   // the logo file follows the main PC too (#475); only a changed file travels
+      const got = await ask({ op: 'logo', have: this.logos.hash() }).catch((e: Error) => { if (e instanceof SyncAnswerError) return null; throw e; });   // an older main PC does not know the question: skip it
+      if (got && !got.none && !got.same && this.logos.accept(got)) res.applied++;
     }
     return res;
   }

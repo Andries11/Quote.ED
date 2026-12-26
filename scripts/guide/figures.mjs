@@ -100,6 +100,9 @@ export const FIGURES = [
   { id: 'backup', route: '/backup', covers: ['/backup'], size: [1200, 720], marks: [
     { sel: 'button:has-text("Create backup")' }, { sel: 'button:has-text("Restore backup")' }, { sel: 'button:has-text("Open data folder")' },
   ] },
+  { id: 'overdue', route: '/overdue', setup: 'overdueDemo', covers: ['/overdue', '/overdue/:id'], size: [1200, 340], marks: [
+    { sel: 'a:has-text("Back to dashboard")' }, { sel: '#overdue-table thead' }, { sel: '#overdue-table tbody tr', nth: 0 }, { sel: '#overdue-table a:has-text("View quotes")', nth: 0 },
+  ] },
   { id: 'whatsnew', route: '/dashboard', setup: 'whatsNew', covers: [], size: [1200, 820], marks: [
     { sel: '.modal h2' }, { sel: '.modal .whatsnew ul', nth: 0 }, { sel: '.modal button:has-text("Got it")' },
   ] },

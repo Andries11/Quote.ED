@@ -14,8 +14,8 @@
      certificates). `claude` = work the assistant can do once asked. When you finish your part and need the owner (for example a PR is ready to
      review/merge, or a question needs an answer), switch the label to `user`; when the owner hands it back, switch it to `claude`:
      `gh api -X DELETE repos/Andries11/Quote.ED/issues/N/labels/claude` then
-     `gh api repos/Andries11/Quote.ED/issues/N/labels -f 'labels[]=user'`. Tickets that are finished and only waiting for a release to
-     close them automatically may stay untagged.
+     `gh api repos/Andries11/Quote.ED/issues/N/labels -f 'labels[]=user'`. Tickets that are finished and only waiting for a release may stay untagged:
+     the release PR body lists their `Closes #N` lines (printed by `scripts/prepare-release.sh`), so merging it into `master` closes them.
   2. **Branch = ticket number + the main change**, lowercase, hyphenated, cut from `dev`:
      `git fetch origin && git checkout -b <issue#>-<short-description> origin/dev`, e.g. `12-fix-discount-rounding`, `15-feat-quote-pdf-footer`,
      `18-chore-update-electron`. One main change per branch.

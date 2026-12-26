@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.8.0 - 2026-12-26
+
+**What's new for you**
+
+- **Overdue jobs are easier to read.** If more than 5 jobs are past the date you promised, the warning list shows only 5, with a View more button. It opens a table of your customers and how many overdue quotes each one has. View quotes shows that customer's overdue quotes, and you can click one to open it.
+- **Merge duplicate customers.** The Find duplicates button on the Customers screen lists customers that share the same cell number and email, and lets you merge them into one.
+- The Job cards screen loads faster when you have a lot of quotes, and the spell checker is turned off in text boxes.
+- After an update, wait a few seconds before opening the app again.
+
+**Technical changes**
+
+- Merge duplicate customers that share the same cell and email (#484)
+- Overdue quotes: show 5 then View more, grouped by customer (#482)
+- Bump typescript from 7.0.2 to 7.1.2 (#480)
+- Bump playwright-core from 1.66.0 to 1.66.1 (#479)
+- Bump electron from 45.7.0 to 45.8.2 (#478)
+- Bump softprops/action-gh-release from 3.0.6 to 3.1.0 (#477)
+- Release script lists the tickets a release closes (#323) (#465)
+- Sync copies the main PC logo file to the other PCs (#475) (#476)
+- Business settings screen refreshes in place when settings change (#473) (#474)
+- Job cards board loads only what it shows (#346) (#468)
+- Turn the built-in spellchecker off (#332) (#466)
+- Script for a review branch that shows only the next release (#324) (#467)
+- Fix npm audit: override plist to 6.0.2 (#469) (#470)
+- Sync dev with master after v0.7.1 (#463)
+
 ## v0.7.1 - 2026-12-21
 
 **What's new for you**

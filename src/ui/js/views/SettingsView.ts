@@ -56,16 +56,23 @@ export class SettingsView extends View {
     const changed = () => { this.dirty = true; this.auto?.touch(); };
     form.element.addEventListener('input', changed);
     form.element.addEventListener('change', changed);
+    // Settings that arrive by sync show here by themselves (#473): the boxes are filled in place, so the screen never goes blank,
+    // and nothing is touched while the person has unsaved typing or the cursor is in a box.
+    const timer = window.setInterval(() => {
+      if (!form.element.isConnected) { window.clearInterval(timer); return; }
+      if (this.dirty) return;
+      void this.s.settings.load().then(fresh => { if (!this.dirty && form.element.isConnected) form.setValues(fresh as unknown as Record<string, unknown>, document.activeElement); }).catch(() => undefined);
+    }, 3000);
     const logoLabel = h('span', { class: 'muted' }, logoPath || 'No logo chosen');
     root.append(
       h('header', { class: 'page-head' }, h('h1', {}, 'Business settings')),
       h('p', { class: 'muted' }, 'These details appear on every quote and invoice PDF.'),
-      ...(locked ? [h('p', { id: 'settings-locked', class: 'warn' }, 'These settings are set on the main PC (the one where sync was started). Change them there; they reach this PC by themselves. The logo is each PC\'s own and can be changed here.')] : []),
+      ...(locked ? [h('p', { id: 'settings-locked', class: 'warn' }, 'These settings are set on the main PC (the one where sync was started). Change them there; they reach this PC by themselves. The logo comes from the main PC too (the file is copied to this PC by itself).')] : []),
       form.element,
-      h('div', { class: 'logo-row' }, h('button', { class: 'btn', type: 'button', onclick: async () => {
+      h('div', { class: 'logo-row' }, ...(locked ? [] : [h('button', { class: 'btn', type: 'button', onclick: async () => {
         const p = await this.attempt(() => this.s.api.pickLogo());
         if (p) { logoPath = p; logoLabel.textContent = p; changed(); }
-      } }, 'Choose logo…'), h('button', { class: 'btn btn-small', type: 'button', onclick: () => { logoPath = ''; logoLabel.textContent = 'No logo chosen'; changed(); } }, 'Remove'), logoLabel),
+      } }, 'Choose logo…'), h('button', { class: 'btn btn-small', type: 'button', onclick: () => { logoPath = ''; logoLabel.textContent = 'No logo chosen'; changed(); } }, 'Remove')]), logoLabel),
       new ProductionUnitsPanel(this.ctx).render(),
       new MaterialUnitsPanel(this.ctx).render(),
       new SyncPanel(this.ctx).render(),

@@ -26,9 +26,6 @@ export function columnFor(status: JobColumn['status']): JobColumn {
   return JOB_COLUMNS.find(c => c.status === status)!;
 }
 
-/** Every quote status that is shown on the board, in the order they are loaded. Invoiced jobs stay in Completed so their invoice buttons stay reachable. */
-export const BOARD_STATUSES = ['ACCEPTED', 'IN_PRODUCTION', 'COMPLETED', 'INVOICED'] as const;
-
 /**
  * The day a started job should be finished (ticket #241): the LATEST finish day of the line production times the merchant recorded;
  * when no line has a time that can be worked out, the time promised to the customer on the quote.

@@ -25,6 +25,12 @@ export abstract class MasterDataView<T extends Entity> extends View {
   /** Optional extra row buttons. */
   protected rowActions(_item: T, _reload: () => Promise<void>): Node[] { return []; }
 
+  /**
+   * Optional extra buttons next to "New" in the page header (customers add "Find duplicates", #483).
+   * @returns the buttons
+   */
+  protected headerActions(): Node[] { return []; }
+
   private tbody!: HTMLElement;
   private query = '';
   private showInactive = false;
@@ -41,7 +47,7 @@ export abstract class MasterDataView<T extends Entity> extends View {
     const inactive = h('input', { type: 'checkbox', onchange: () => { this.showInactive = (inactive as HTMLInputElement).checked; void this.reload(); } });
     this.tbody = h('tbody');
     root.append(
-      h('header', { class: 'page-head' }, h('h1', {}, this.title), h('button', { class: 'btn btn-primary', onclick: () => this.openForm(null) }, `New ${this.noun}`)),
+      h('header', { class: 'page-head' }, h('h1', {}, this.title), h('span', { class: 'row-actions' }, ...this.headerActions(), h('button', { class: 'btn btn-primary', onclick: () => this.openForm(null) }, `New ${this.noun}`))),
       h('div', { class: 'toolbar' }, search, h('label', { class: 'check' }, inactive, ' Show inactive')),
       h('table', { class: 'table' }, h('thead', {}, h('tr', {}, ...this.columns.map(c => h('th', { class: c.align === 'right' ? 'num' : '' }, c.header)), h('th', {}, ''))), this.tbody),
     );

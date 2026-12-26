@@ -30,7 +30,9 @@ npm run typecheck && npm test
 git push -u origin 12-fix-discount-rounding                              # then open a PR with base = dev, body ends 'Closes #12'
 ```
 The PR runs the full CI (type-check, audit, tests, e2e on Windows). The owner reviews and merges it into `dev`. AI assistants never merge PRs (see `CLAUDE.md`).
-Closing the PR closes the issue, so the closed-issue list is a readable history of what changed and why.
+A `Closes #N` line only fires when a PR merges into the default branch (`master`), so a PR into `dev` does **not** close its ticket.
+Tickets close when the release ships: `scripts/prepare-release.sh` prints the `Closes #N` lines of every commit since the last release
+(each ticket once, without the release ticket); paste them into the release PR body. Set `EXCLUDE_TICKETS="264,315"` to leave out tickets that are not finished.
 
 ## Releasing
 
@@ -72,7 +74,7 @@ Closing the PR closes the issue, so the closed-issue list is a readable history 
 Why a branch from `master` and not `dev` → `master`: after a squash merge, `dev` and `master` have different histories, and a `dev` → `master` PR would
 start to conflict. A branch that starts from `master` never can, and it needs no "sync" commit pushed back to `dev`, which the protection rules would block.
 One thing to know: `dev`'s own `package.json` version and `CHANGELOG.md` are not updated by a release (only `master`'s are), so `dev` builds show an older version number. After each release, run `scripts/dev/sync-after-release.sh <ticket#>` and open its PR into `dev` (the owner merges) to bring `dev`'s version, changelog and release marker level.
-**A `dev` -> `master` pull request can never be conflict-free here:** only squash merges are allowed, so master's squashed commits never become `dev` ancestors (#127). Do not try to fix such a PR by merging master into dev. To REVIEW all of dev against master without releasing, use a review branch: cut from `master`, `git read-tree -u --reset origin/dev`, one commit, open it as a DRAFT pull request into master titled "REVIEW ONLY, do not merge" (its `release-gate` check is expected to fail). Releases always use `scripts/prepare-release.sh`.
+**A `dev` -> `master` pull request can never be conflict-free here:** only squash merges are allowed, so master's squashed commits never become `dev` ancestors (#127). Do not try to fix such a PR by merging master into dev. To REVIEW all of dev against master without releasing, run `scripts/dev/review-branch.sh <ticket#>` (a review branch: cut from `master`, `git read-tree -u --reset origin/dev`, one commit; run it again to refresh), and open it as a DRAFT pull request into master titled "REVIEW ONLY, do not merge" (its `release-gate` check is expected to fail). Releases always use `scripts/prepare-release.sh`.
 
 ## Finding which version broke something
 
@@ -117,3 +119,4 @@ Repo → **Settings**:
 - Runtime is **Node 26 (LTS)** (`.nvmrc`, `engines`, CI). The packaged app uses Electron's own bundled Node/Chromium: keep `electron` current.
 - CI runs `npm audit` and fails on any known vulnerability. Dependabot opens weekly update PRs against `dev`.
 - `overrides` in `package.json` pin `minimatch` to a patched version inside electron-builder's tooling; remove the overrides once electron-builder ships the fix itself.
+- `overrides` also pin `plist` to 6.0.2 (#469): electron-builder 26.18.x still depends on `plist` 3.1.0, which has an open high-severity advisory (GHSA-rwwr-mcmf-whxp, binary parser) and fails `npm audit`. Only the macOS signing code uses it; the app builds for Windows. Remove the override once electron-builder ships `plist` 5.0.1 or newer.
