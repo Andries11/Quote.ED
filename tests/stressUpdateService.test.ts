@@ -147,13 +147,13 @@ describe('U3 off means off', () => {
 });
 
 describe('U4 restart to install', () => {
-  it('calls the installer once, silently, with run-after, after INSTALL_DELAY_MS, however often Install is pressed', () => {
+  it('calls the installer once, with its progress window (not silent, #471) and run-after, after INSTALL_DELAY_MS, however often Install is pressed', () => {
     vi.useFakeTimers();
     const { updater, service } = make(); service.start(); updater.emit('update-downloaded', { version: '0.9.0' });
     expect(service.install().state).toBe('installing');
     service.install(); service.install();
     vi.advanceTimersByTime(INSTALL_DELAY_MS - 1); expect(updater.installs).toHaveLength(0);
-    vi.advanceTimersByTime(2); expect(updater.installs).toEqual([[true, true]]);
+    vi.advanceTimersByTime(2); expect(updater.installs).toEqual([[false, true]]);   // changed on purpose: owner decision on #471 (26 Dec 2026) is a visible installer, so not silent
   });
   it('turning updates off after Install was pressed changes nothing: the app is closing', () => {
     vi.useFakeTimers();
