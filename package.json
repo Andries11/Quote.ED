@@ -75,10 +75,10 @@
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.12",
     "@types/pdfkit": "^0.17.7",
-    "electron": "^45.7.0",
+    "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "pdfjs-dist": "^6.5.438",
-    "playwright-core": "^1.66.0",
+    "playwright-core": "^1.66.1",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
