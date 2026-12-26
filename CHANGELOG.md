@@ -2,6 +2,16 @@
 
 ## v0.8.0 - 2026-12-26
 
+**What's new for you**
+
+- **Overdue jobs are easier to read.** If more than 5 jobs are past the date you promised, the warning list shows only 5, with a View more button. It opens a table of your customers and how many overdue quotes each one has. View quotes shows that customer's overdue quotes, and you can click one to open it.
+- **Merge duplicate customers.** The Find duplicates button on the Customers screen lists customers that share the same cell number and email, and lets you merge them into one.
+- The Job cards screen loads faster when you have a lot of quotes, and the spell checker is turned off in text boxes.
+- After an update, wait a few seconds before opening the app again.
+
+**Technical changes**
+
+- Merge duplicate customers that share the same cell and email (#484)
 - Overdue quotes: show 5 then View more, grouped by customer (#482)
 - Bump typescript from 7.0.2 to 7.1.2 (#480)
 - Bump playwright-core from 1.66.0 to 1.66.1 (#479)
