@@ -15,6 +15,7 @@
 //   P13 with sync off a round does nothing
 import { describe, expect, it, vi } from 'vitest';
 import type { Beacon } from '../src/infra/LanDiscovery';
+import { LinkError } from '../src/infra/LanLink';
 import { SyncPeers, type ActiveLink } from '../src/main/SyncPeers';
 import { SyncAnswerError, SyncVersionError, type SyncExchange } from '../src/services/SyncExchange';
 
@@ -143,12 +144,15 @@ describe('SyncPeers (#448)', () => {
   });
 
   it('P10 shows the right text for each way a pull can fail', async () => {
-    const reach = setup([new Error('ECONNREFUSED')]);
+    const reach = setup([new LinkError('ECONNREFUSED')]);   // #506: a real connection failure is a LinkError (LanLink.ask); other errors are not the network
     reach.hear('b', 'Laptop'); await reach.peers.tick(false);
     expect(reach.peers.list()[0].problem).toBe('Could not reach this PC. Check that Quote.ED is open on it and that Windows Firewall allows Quote.ED on private networks.');
     const answer = setup([new SyncAnswerError('bad')]);
     answer.hear('b', 'Laptop'); await answer.peers.tick(false);
     expect(answer.peers.list()[0].problem).toBe('The other PC could not answer. Restart Quote.ED on it, and if it keeps happening, save the diagnostics file there.');
+    const other = setup([new Error('Choose a province from the list.')]);   // #506: not the network, so not the firewall text
+    other.hear('b', 'Laptop'); await other.peers.tick(false);
+    expect(other.peers.list()[0].problem).toBe('Copying data from this PC failed, and it is not a network problem. Save the diagnostics file (Settings > Diagnostics) and send it.');
     const version = setup([new SyncVersionError('0.6.2')]);
     version.hear('b', 'Laptop'); await version.peers.tick(false);
     expect(version.peers.list()[0].problem).toBe('This PC runs Quote.ED 0.6.2. Update every PC to the same version to sync.');
