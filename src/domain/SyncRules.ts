@@ -6,17 +6,22 @@
 /** One record's id and its last-changed (or deleted) time, as [syncId, time]. */
 export type Stamp = [string, string];
 
-/** What one PC holds of one kind of record: the records it has and the deletions it remembers, each by syncId. */
-export interface Holdings { rows: Map<string, string>; tombs: Map<string, string> }
+/** What one PC holds of one kind of record: the records it has and the deletions it remembers, each by syncId. `hashes` is the content hash of each record (#536). */
+export interface Holdings { rows: Map<string, string>; tombs: Map<string, string>; hashes?: Map<string, string> }
 
 /**
- * Whether a change made at `incoming` replaces what is held from `held` (newest edit wins; an equal time is the same version).
+ * Whether a change made at `incoming` replaces what is held from `held`. Newest edit wins. On an equal time (two PCs edited in the same
+ * millisecond, #536) the version with the larger content hash wins, so every PC picks the same one; the same content is the same version.
+ * Without both hashes an equal time is the same version.
  * @param held the time of the version this PC has, or undefined when it has none
  * @param incoming the time of the other PC's version
- * @returns true when the other PC's version is newer
+ * @param heldHash the content hash of this PC's version, when known
+ * @param incomingHash the content hash of the other PC's version, when known
+ * @returns true when the other PC's version should replace this PC's
  */
-export function isNewer(held: string | undefined, incoming: string): boolean {
-  return held === undefined || incoming > held;
+export function isNewer(held: string | undefined, incoming: string, heldHash?: string, incomingHash?: string): boolean {
+  if (held === undefined || incoming > held) return true;
+  return incoming === held && heldHash !== undefined && incomingHash !== undefined && incomingHash > heldHash;
 }
 
 /**
@@ -49,10 +54,11 @@ export function clockGap(theirs: unknown, mine: number): string | null {
  * The records to fetch from another PC: those it has in a newer version than this PC, unless this PC deleted them later than that version.
  * @param theirs the other PC's records as [syncId, time]
  * @param mine what this PC holds of the same kind
+ * @param theirHashes the content hash of each of the other PC's records, which breaks a tie on an equal time (#536); none for an older answer
  * @returns the syncIds to fetch, in the other PC's order
  */
-export function idsToFetch(theirs: Stamp[], mine: Holdings): string[] {
-  return theirs.filter(([id, at]) => isNewer(mine.rows.get(id), at) && isNewer(mine.tombs.get(id), at)).map(([id]) => id);
+export function idsToFetch(theirs: Stamp[], mine: Holdings, theirHashes?: Map<string, string>): string[] {
+  return theirs.filter(([id, at]) => isNewer(mine.rows.get(id), at, mine.hashes?.get(id), theirHashes?.get(id)) && isNewer(mine.tombs.get(id), at)).map(([id]) => id);
 }
 
 /**

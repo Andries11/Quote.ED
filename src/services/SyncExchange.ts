@@ -72,7 +72,7 @@ export class SyncExchange {
     if (r.op === 'logo') return { c, ...(this.logos?.offer(typeof r.have === 'string' ? r.have.slice(0, 64) : '') ?? { none: true }) };   // the main PC's logo file (#475)
     const kind = this.repo.kind(r.kind);
     if (!kind) return { c, error: 'bad question' };
-    if (r.op === 'versions') return { c, ...this.repo.versions(kind) };
+    if (r.op === 'versions') return { c, ...this.repo.versions(kind), hashes: Object.fromEntries(this.repo.contentHashes(kind)) };   // hashes: the content of each record, to break a tie on an equal time (#536)
     if (r.op === 'records' && Array.isArray(r.ids) && r.ids.length <= RECORDS_PER_MESSAGE && r.ids.every(i => typeof i === 'string')) return { c, records: fitAnswer(this.repo.records(kind, r.ids as string[])) };
     return { c, error: 'bad question' };
   }
@@ -148,7 +148,7 @@ export class SyncExchange {
       const rows = stamps(v.rows), tombs = stamps(v.tombs);
       const held = this.repo.holdings(kind);
       res.applied += this.repo.applyDeletions(kind, deletionsToApply(tombs, held));
-      for (const ids of inParts(idsToFetch(rows, held), RECORDS_PER_MESSAGE)) {
+      for (const ids of inParts(idsToFetch(rows, held, hashMap(v.hashes)), RECORDS_PER_MESSAGE)) {
         let todo = ids;
         while (todo.length > 0) {   // an answer holds only what fits (#532): ask again for the rest until nothing more comes
           const got = await ask({ op: 'records', kind: kind.name, ids: todo });
@@ -176,4 +176,15 @@ export class SyncExchange {
  */
 function stamps(x: unknown): Stamp[] {
   return Array.isArray(x) ? x.filter((s): s is Stamp => Array.isArray(s) && s.length === 2 && typeof s[0] === 'string' && typeof s[1] === 'string' && s[0].length <= 64 && s[1].length <= 40) : [];
+}
+
+/**
+ * Keeps only well-formed content hashes from another PC's answer (#536).
+ * @param x the object as received, syncId to hash
+ * @returns the entries whose id and hash are short texts; empty when the other PC sent none
+ */
+function hashMap(x: unknown): Map<string, string> {
+  const out = new Map<string, string>();
+  if (typeof x === 'object' && x !== null) for (const [id, h] of Object.entries(x)) if (id.length <= 64 && typeof h === 'string' && h.length <= 64) out.set(id, h);
+  return out;
 }
