@@ -1,4 +1,5 @@
 import type { Beacon } from '../infra/LanDiscovery';
+import { LinkError } from '../infra/LanLink';
 import type { SyncExchange } from '../services/SyncExchange';
 import { SyncAnswerError, SyncVersionError } from '../services/SyncExchange';
 
@@ -6,6 +7,7 @@ export const PULL_MS = 10_000;      // how often it pulls from each other PC
 export const ONLINE_MS = 20_000;    // another PC not heard for this long shows as not online
 const MAX_PEERS = 25;               // the list of other PCs never grows beyond this
 const REACH_PROBLEM = 'Could not reach this PC. Check that Quote.ED is open on it and that Windows Firewall allows Quote.ED on private networks.';
+const OTHER_PROBLEM = 'Copying data from this PC failed, and it is not a network problem. Save the diagnostics file (Settings > Diagnostics) and send it.';
 const ANSWER_PROBLEM = 'The other PC could not answer. Restart Quote.ED on it, and if it keeps happening, save the diagnostics file there.';
 
 /** Another PC of the group, as last heard. */
@@ -117,7 +119,7 @@ export class SyncPeers {
       for (const m of r.problems) if (!this.problemList.includes(m)) { this.problemList = [...this.problemList, m].slice(-20); this.d.logOnce(m, 'sync could not copy a record', { problem: m }); }
     } catch (e) {
       const version = e instanceof SyncVersionError;
-      p.problem = version ? `This PC runs Quote.ED ${(e as SyncVersionError).theirs}. Update every PC to the same version to sync.` : e instanceof SyncAnswerError ? ANSWER_PROBLEM : REACH_PROBLEM;
+      p.problem = version ? `This PC runs Quote.ED ${(e as SyncVersionError).theirs}. Update every PC to the same version to sync.` : e instanceof SyncAnswerError ? ANSWER_PROBLEM : e instanceof LinkError ? REACH_PROBLEM : OTHER_PROBLEM;
       this.d.logOnce(`${p.pc}:${version}`, 'sync could not pull from another PC', { reason: (e as Error).message });
     }
   }

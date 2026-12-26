@@ -35,6 +35,8 @@ export const SETTINGS_ID = 'seller_settings';
 const LOCAL_COLUMNS = new Set(['id', 'syncId', 'syncUpdatedAt', 'logoPath']);
 /** The letters a PC that joins can get, in order (#385): B to Z without I, L and O, which read like 1 and 0 in a number. */
 export const NUMBER_LETTERS = 'BCDEFGHJKMNPQRSTUVWXYZ';
+/** Shown on the Sync screen when a customer's details could not be put on their quotes and invoices (#506); never names the customer. */
+export const REFRESH_PROBLEM = "A customer's details could not be put on their quotes and invoices: check their province and postal code on the Customers screen, then save the customer again. Everything else was copied.";
 /** Thrown inside one record's savepoint when it points at something this PC does not have yet; the record is tried again next round. */
 class Waiting extends Error {}
 /** Thrown for a record whose time is not in sync's one format (#417): it is not copied, and the Sync screen lists it. */
@@ -209,7 +211,11 @@ export class SyncRepository extends BaseRepository {
           else res.problems.push(problemText(kind, r, e));
         }
       }
-      if (customers.size) this.refresh([...customers]);
+      // One customer whose details cannot be put on their documents (an imported province that is not in the list, #506) must not undo the
+      // records just applied: each customer in its own savepoint, and one plain problem is listed.
+      let skipped = false;
+      for (const c of customers) { try { this.database.transaction(() => this.refresh([c])); } catch { skipped = true; } }
+      if (skipped) res.problems.push(REFRESH_PROBLEM);
     });
     return res;
   }
