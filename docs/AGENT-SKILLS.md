@@ -11,6 +11,7 @@ A skill is a short instruction file the AI assistant loads when a task matches i
 | `lean-build` | new features: reuse, strict scope, a stop point | caveman |
 | `verify-and-stop` | proving work meets the acceptance criteria, nothing more | caveman |
 | `code-review-two-axis` | reviewing a branch for Standards and Spec separately | Matt Pocock's code-review, adapted |
+| `team-workflow` | PM playbook for the agent team in `.claude/agents/` (`docs/AGENT-TEAM.md`, #491) | this repo |
 
 "caveman" = github.com/JuliusBrussee/caveman, `skills/` folder, Apache-2.0. Not imported on purpose: `caveman-setup` (third-party gateway, breaks the no-outbound-calls rule), `caveman-compress` (calls the Anthropic API/CLI), the terse-output and token-stat skills.
 
