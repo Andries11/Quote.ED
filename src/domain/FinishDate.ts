@@ -1,5 +1,4 @@
-// The same rule as src/ui/js/core/FinishDate.ts (the UI and the main program are built separately and cannot share a file).
-// tests/promisedDate.test.ts (W2) checks that the two always give the same answer.
+// The ONE finish-date rule: the main program and the Job cards screen (the UI build includes this file, tsconfig.ui.json) both use it (#270).
 /** The most a production time may be: stops a typing slip (99999 weeks) from producing a date in the year 3000. */
 const MAX_DAYS = 3650;
 

@@ -2,7 +2,7 @@
 // never the private per-line time), the quote PDF shows it under the "Expected production time" banner, and the app warns when a job nears it:
 // first when HALF of the promised time has passed, then from 3 days before, and when it is overdue. Expected dates are worked out by hand.
 //   W1  A started quote has promisedDate = start + promised time (5 Mar + 14 days = 19 Mar; 2 weeks = 19 Mar; 1 month = 5 Apr); not started = null
-//   W2  The UI's finish-date rule and the service's give the same answer (one rule, two build folders)
+//   W2  (removed in #270: there is now ONE finish-date source, so there is nothing to compare; tests/finishDateOneSource.test.ts checks that)
 //   W3  The quote PDF says "Promised completion date: 2026-03-19" under the banner only once the job is started
 //   W4  Stages for a 14 day promise from 5 Mar (promised 19 Mar): 11 Mar OK, 12 Mar HALF (7 of 14 days used), 16 Mar SOON (3 left), 19 Mar SOON (due today), 20 Mar OVERDUE
 //   W5  A short promise (4 days from 5 Mar, promised 9 Mar): 5 Mar OK, 6 Mar SOON (3 left)
@@ -10,7 +10,6 @@
 //   W7  Only jobs in production are warned about, most urgent first
 //   W8  The job card shows the promised date and stage once started, and nothing before
 import { describe, expect, it } from 'vitest';
-import { finishBy as uiFinishBy } from '../src/ui/js/core/FinishDate.js';
 import { finishBy } from '../src/domain/FinishDate';
 import { promiseState, warningsFor } from '../src/ui/js/core/PromiseWatch.js';
 import { buildJobCard, type JobQuote } from '../src/ui/js/views/job-cards/jobCard.js';
@@ -28,9 +27,6 @@ describe('promised date on the quote (#248)', () => {
     expect(t.running().promisedDate).toBe('2026-03-19');
     expect(started('2', 'weeks').running().promisedDate).toBe('2026-03-19');
     expect(started('1', 'months').running().promisedDate).toBe('2026-04-05');
-  });
-  it('W2: both finish-date rules agree', () => {
-    for (const [v, u] of [['14', 'days'], ['2', 'weeks'], ['1', 'months'], ['3', 'Days'], ['0', 'days'], ['5', 'years']]) expect(finishBy('2026-03-05', v, u)).toBe(uiFinishBy('2026-03-05', v, u));
   });
   it('W3: the PDF names the date under the banner once started', async () => {
     const t = started();
