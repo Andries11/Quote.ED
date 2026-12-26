@@ -68,6 +68,7 @@ export class Services {
     search: (q = '', status?: string) => this.c<Invoice[]>('InvoiceService', 'search', q, status || undefined),
     setStatus: (id: number, s: string) => this.c<Invoice>('InvoiceService', 'changeStatus', id, s),
     recordPayment: (id: number, amount: string) => this.c<Invoice>('InvoiceService', 'recordPayment', id, amount),
+    dismissSyncCheck: (id: number) => this.c<Invoice>('InvoiceService', 'dismissSyncCheck', id),
   };
   finance = { sales: (from = '', to = '') => this.c<SalesReport>('FinanceService', 'sales', from, to) };
   dashboard = { load: () => this.c<Dashboard>('DashboardService', 'load'), jobBoard: () => this.c<JobBoard>('DashboardService', 'jobBoard') };

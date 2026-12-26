@@ -2,6 +2,7 @@ import { MasterDataView, Column } from './MasterDataView.js';
 import { FieldDef } from '../core/FormBuilder.js';
 import { addressFields } from '../core/AddressFields.js';
 import { h, money, statusBadge } from '../core/dom.js';
+import { Modal } from '../core/Modal.js';
 import type { Customer } from '../types.js';
 import { CustomerHistoryDialog } from './CustomerHistoryDialog.js';
 import { DuplicatesDialog } from './DuplicatesDialog.js';
@@ -42,6 +43,34 @@ export class CustomersView extends MasterDataView<Customer> {
    */
   protected override async openName(c: Customer): Promise<void> {
     await CustomerHistoryDialog.open(c, { services: this.s, attempt: f => this.attempt(f), success: m => this.ctx.notify.success(m) });
+  }
+
+  /**
+   * How many quotes and invoices a customer has, because changing the customer changes all of them (#376, #177).
+   * @param c the customer
+   * @returns the number of quotes plus invoices (0 when the history cannot be read)
+   */
+  private async documentCount(c: Customer): Promise<number> {
+    const hist = await this.attempt(() => this.s.customers.history(c.id));
+    return hist ? hist.quotes.length + hist.invoices.length : 0;
+  }
+
+  /**
+   * A customer with quotes or invoices is not autosaved: every change reaches all of their documents, so the user is asked first (#177).
+   * @param c the customer being edited
+   * @returns false when the customer has documents
+   */
+  protected override async autoSaves(c: Customer): Promise<boolean> { return (await this.documentCount(c)) === 0; }
+
+  /**
+   * Before saving a customer who has quotes or invoices, says that all of them will change and asks to go ahead (#177, owner: "ask before saving").
+   * @param c the customer being edited
+   * @returns true to save
+   */
+  protected override async confirmEdit(c: Customer): Promise<boolean> {
+    const n = await this.documentCount(c);
+    if (n === 0) return true;
+    return Modal.confirm('Change this customer everywhere?', `${c.name} has ${n} quote${n === 1 ? '' : 's'} and invoice${n === 1 ? '' : 's'}. Saving changes the customer details on ALL of them, including ones already sent. Prices and totals stay as they were issued.`, 'Save the change');
   }
 
   /** Shows prior quotes and invoices under the form (spec §4.2). */

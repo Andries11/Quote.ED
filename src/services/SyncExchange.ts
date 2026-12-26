@@ -6,6 +6,25 @@ import { SETTINGS_ID, SYNC_KINDS, type SyncRepository } from '../repositories/Sy
 /** The most records asked for in one message, so a first copy of a big shop never builds one huge message. */
 export const RECORDS_PER_MESSAGE = 200;
 
+/** The most bytes of records in one answer. Records can be large (long notes), so counting them is not enough; the link refuses 16 MB. */
+export const MAX_ANSWER_BYTES = 8 * 1024 * 1024;
+
+/**
+ * Keeps records from the front of the list until the answer would pass {@link MAX_ANSWER_BYTES} (always at least one, so progress is made).
+ * @param records the records asked for, in order
+ * @returns the front part that fits; the asking PC asks again for the rest
+ */
+function fitAnswer<T>(records: T[]): T[] {
+  let bytes = 0;
+  const out: T[] = [];
+  for (const r of records) {
+    bytes += JSON.stringify(r).length;
+    if (out.length > 0 && bytes > MAX_ANSWER_BYTES) break;
+    out.push(r);
+  }
+  return out;
+}
+
 /** What one pull from another PC did. `clockGap`: how far apart the two PCs' clocks are, in words, when more than 5 minutes (#417). */
 export interface PullResult { applied: number; waiting: number; problems: string[]; clockGap: string | null }
 
@@ -54,7 +73,7 @@ export class SyncExchange {
     const kind = this.repo.kind(r.kind);
     if (!kind) return { c, error: 'bad question' };
     if (r.op === 'versions') return { c, ...this.repo.versions(kind) };
-    if (r.op === 'records' && Array.isArray(r.ids) && r.ids.length <= RECORDS_PER_MESSAGE && r.ids.every(i => typeof i === 'string')) return { c, records: this.repo.records(kind, r.ids as string[]) };
+    if (r.op === 'records' && Array.isArray(r.ids) && r.ids.length <= RECORDS_PER_MESSAGE && r.ids.every(i => typeof i === 'string')) return { c, records: fitAnswer(this.repo.records(kind, r.ids as string[])) };
     return { c, error: 'bad question' };
   }
 
@@ -129,9 +148,16 @@ export class SyncExchange {
       const held = this.repo.holdings(kind);
       res.applied += this.repo.applyDeletions(kind, deletionsToApply(tombs, held));
       for (const ids of inParts(idsToFetch(rows, held), RECORDS_PER_MESSAGE)) {
-        const got = await ask({ op: 'records', kind: kind.name, ids });
-        const done = this.repo.apply(kind, Array.isArray(got.records) ? got.records : []);
-        res.applied += done.applied; res.waiting += done.waiting; res.problems.push(...done.problems);
+        let todo = ids;
+        while (todo.length > 0) {   // an answer holds only what fits (#532): ask again for the rest until nothing more comes
+          const got = await ask({ op: 'records', kind: kind.name, ids: todo });
+          const recs: { id?: unknown }[] = Array.isArray(got.records) ? got.records : [];
+          const done = this.repo.apply(kind, recs as never);
+          res.applied += done.applied; res.waiting += done.waiting; res.problems.push(...done.problems);
+          const gotIds = new Set(recs.map(x => x.id));
+          const rest = todo.filter(i => !gotIds.has(i));
+          todo = recs.length > 0 ? rest : [];
+        }
       }
     }
     if (fromMain && !this.isStarter() && this.logos) {   // the logo file follows the main PC too (#475); only a changed file travels

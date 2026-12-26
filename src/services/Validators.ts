@@ -13,7 +13,8 @@ export class Validators {
    */
   static required(value: string | undefined, label: string): string {
     const v = (value ?? '').trim();
-    if (!v) throw new ValidationError(`${label} is required.`);
+    // Text made only of invisible characters (zero-width spaces, blank braille from a WhatsApp paste) counts as empty.
+    if (!v || !v.replace(/[\p{Cf}\u2800\u3164\uFFA0\s]/gu, '')) throw new ValidationError(`${label} is required.`);
     return v;
   }
   /**
@@ -47,7 +48,9 @@ export class Validators {
    */
   static date(value: string | null | undefined, label: string): string {
     const v = (value ?? '').trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v))) throw new ValidationError(`${label} must be a valid date.`);
+    const parsed = /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T00:00:00Z`) : null;
+    // Round-trip: Date.parse accepts 2026-02-31 and rolls it into March, so the day must come back unchanged.
+    if (!parsed || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== v) throw new ValidationError(`${label} must be a valid date.`);
     return v;
   }
   /**

@@ -37,8 +37,9 @@ export const s13: S = { id: 'S13', title: 'Hardening: the page cannot reach Node
     assert.equal(await win.evaluate(() => typeof window.process), 'undefined');
   });
   await c.step('services that are not exposed, and methods that are not allowed, are refused', async () => {
+    // The example method must be one the page is NOT allowed to call. CustomerService.get was used first but became allowed (#316), so the first real run (#48) failed on it.
     const backup = await win.evaluate(() => window.lq.call('BackupService', 'restoreBackup', '/x'));
-    const notListed = await win.evaluate(() => window.lq.call('CustomerService', 'get', 1));
+    const notListed = await win.evaluate(() => window.lq.call('CustomerService', 'refreshDocumentsOf', [1]));
     const proto = await win.evaluate(() => window.lq.call('CustomerService', 'hasOwnProperty', 'x'));
     for (const r of [backup, notListed, proto]) assert.deepEqual(r, { ok: false, message: 'Unknown operation.' });
   });

@@ -2,6 +2,9 @@
 //   R1  Every third-party action is pinned to a full 40-character commit SHA, with the corresponding version in a comment.
 //   R2  Dependabot (free, GitHub-native) proposes action version/SHA updates.
 //   R3  Least-privilege workflow permissions; contents: write only where release/tag publishing needs it.
+//   R5  (issue #150, owner decision 26 Dec 2026: "go for it") The installer build only READS and keeps no token (persist-credentials: false);
+//       a separate small `publish` job is the only one that can write, and it runs none of the project's code. R3's old rule that release.yml
+//       and installer.yml have top-level `contents: write` is changed on purpose to this.
 //   (R4 "CI and tagged release builds still pass after pinning" is verified by running the workflows, not by a unit test.)
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -59,12 +62,38 @@ describe('R3 least-privilege permissions', () => {
   it('ci.yml (tests only) has read-only access: contents: read and nothing else', () => {
     expect(topPermissions(read(join(DIR, 'ci.yml')))).toEqual({ contents: 'read' });
   });
-  it.each(['release.yml', 'rollback.yml', 'installer.yml'])('%s may write contents (tags/releases/pushes) but nothing broader', file => {
-    expect(topPermissions(read(join(DIR, file)))).toEqual({ contents: 'write' });
+  it('rollback.yml may write contents (it pushes a branch) but nothing broader', () => {
+    expect(topPermissions(read(join(DIR, 'rollback.yml')))).toEqual({ contents: 'write' });
+  });
+  it.each(['release.yml', 'installer.yml'])('R5 %s is read-only at the top; write access is given to one job only (#150)', file => {
+    expect(topPermissions(read(join(DIR, file)))).toEqual({ contents: 'read' });
   });
   it('no workflow requests write access to anything except contents', () => {
     for (const w of workflows) {
       for (const [scope, level] of Object.entries(topPermissions(w.text) ?? {})) if (level === 'write') expect(scope, w.file).toBe('contents');
     }
+  });
+});
+
+describe('R5 the release build is read-only and a small job publishes (#150)', () => {
+  const inst = read(join(DIR, 'installer.yml')).split('\n').filter(l => !l.trim().startsWith('#')).join('\n');
+  const rel = read(join(DIR, 'release.yml')).split('\n').filter(l => !l.trim().startsWith('#')).join('\n');
+  const publish = inst.slice(inst.indexOf('\n  publish:'));
+  const build = inst.slice(0, inst.indexOf('\n  publish:'));
+  it('the build job checks out without keeping a token and uploads its files', () => {
+    expect(build).toMatch(/persist-credentials: false/);
+    expect(build).toMatch(/actions\/upload-artifact@[0-9a-f]{40}/);
+    expect(build).not.toMatch(/contents: write/);
+  });
+  it('the publish job is the only job with write access, and runs no project code (no npm, no checkout)', () => {
+    expect(inst.match(/contents: write/g)?.length).toBe(1);
+    expect(publish).toMatch(/contents: write/);
+    expect(publish).not.toMatch(/\bnpm\b|\bnpx\b|actions\/checkout|setup-node/);
+    expect(publish).toMatch(/tag_name:/);
+  });
+  it('release.yml: the tag job only reads, keeps no token; only the installer call gets write', () => {
+    expect(rel).toMatch(/persist-credentials: false/);
+    expect(rel.match(/contents: write/g)?.length).toBe(1);
+    expect(rel.slice(rel.indexOf('\n  installer:'))).toMatch(/contents: write/);
   });
 });

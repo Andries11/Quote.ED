@@ -91,15 +91,30 @@ export abstract class MasterDataView<T extends Entity> extends View {
     void this.openName?.(item);
   }
 
+  /**
+   * Asked just before an EXISTING record is saved with the Save button (#177). Return false to keep the form open and save nothing.
+   * @param _item the record being edited
+   * @returns true to go ahead (the default)
+   */
+  protected async confirmEdit(_item: T): Promise<boolean> { return true; }
+
+  /**
+   * Whether edits to this existing record are saved by themselves a moment after typing (#395). A view that must ask first (#177) says no.
+   * @param _item the record being edited
+   * @returns true to autosave (the default)
+   */
+  protected async autoSaves(_item: T): Promise<boolean> { return true; }
+
   protected async openForm(item: T | null): Promise<void> {
     const form = new FormBuilder(this.fields, (item as unknown as Record<string, unknown>) ?? this.blank());
     const body = h('div', {}, form.element);
     if (item) { const extra = await this.extras(item); if (extra) body.append(extra); }
-    const auto = item ? this.autoSaveEdits(form, item.id) : null;
+    const auto = item && await this.autoSaves(item) ? this.autoSaveEdits(form, item.id) : null;
     const modal = Modal.open(item ? `Edit ${this.noun}` : `New ${this.noun}`, body, [
       { label: 'Cancel', onClick: () => undefined },
       { label: 'Save', primary: true, onClick: async () => {
         const values = form.read();
+        if (item && !await this.confirmEdit(item)) return false;
         const ok = await this.attempt(async () => { await (item ? this.update(item.id, values) : this.create(values)); return true; });
         if (!ok) return false;
         this.ctx.notify.success(`${this.noun[0].toUpperCase()}${this.noun.slice(1)} saved.`);

@@ -6,7 +6,7 @@ const MAX_NAME = 60;
  * and with spaces before the dot ("Con .Smith"). The list is CPython's ntpath.isreserved(), taken from Microsoft's "Naming Files, Paths, and
  * Namespaces": CON, PRN, AUX, NUL, CONIN$, CONOUT$, and COM and LPT with 1-9 or the superscripts ¹ ² ³ (ticket #322).
  */
-const RESERVED = /^(con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³]) *(\..*)?$/i;
+const RESERVED = /^(con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])( *(?:\..*)?)$/i;
 
 /**
  * Cleans a customer name for use in a file or folder name: characters Windows does not allow are removed (so the name can never break
@@ -16,17 +16,18 @@ const RESERVED = /^(con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²�
  */
 function clean(name: string | null | undefined): string {
   // eslint-disable-next-line no-control-regex
-  return (name ?? '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME).trim().replace(/[. ]+$/, '');
+  const cut = (s: string): string => s.slice(0, MAX_NAME).replace(/[\uD800-\uDBFF]$/, '');   // never ends in half an emoji (a lone surrogate)
+  return cut((name ?? '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim()).trim().replace(/[. ]+$/, '');
 }
 
 /**
  * The folder a customer's downloaded documents go in (ticket #244).
  * @param customerName the customer's name, or null/empty when the document has no customer
- * @returns the name as written, cleaned (for example "Anandi Richter"), or "No customer"; a Windows device name such as "Con" gets a trailing underscore
+ * @returns the name as written, cleaned (for example "Anandi Richter"), or "No customer"; a Windows device name gets an underscore right after the device part: "Con" becomes "Con_" and "Con.Smith" becomes "Con_.Smith" (#530)
  */
 export function customerFolder(customerName: string | null | undefined): string {
   const name = clean(customerName) || 'No customer';
-  return RESERVED.test(name) ? `${name}_` : name;
+  return name.replace(RESERVED, '$1_$2');   // after the device name, so what follows the dot can never turn it back into the device
 }
 
 /**
