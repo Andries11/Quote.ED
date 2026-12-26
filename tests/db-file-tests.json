@@ -52,5 +52,6 @@
   "tests/stressLoadBug_overdueCap.test.ts",
   "tests/stressUpdateBug_partialUpgrade.test.ts",
   "tests/stressUpdateBug_staleMigrationBackup.test.ts",
-  "tests/migrationPayments.test.ts"
+  "tests/migrationPayments.test.ts",
+  "tests/migrationReplacedEdits.test.ts"
 ]

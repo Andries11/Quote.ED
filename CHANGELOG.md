@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+**What's new for you**
+
+- **Replaced edits list.** If two PCs change the same customer, product, material, quote or invoice while they cannot reach each other, sync still keeps the newest change, but the older one is no longer lost: Settings > Sync shows it under "Replaced edits", with the old and the new value side by side, so you can type it in again. Mark an entry as dealt with when you are done. The list stays on each PC and keeps the newest 100 entries for up to 90 days.
+
+**Technical changes**
+
+- Database: migration 20 adds `sync_received`, `replaced_edit` and `replaced_edit_note` (additive; an older app ignores them) (#547)
+
 ## v0.8.2 - 2026-12-26
 
 **What's new for you**

@@ -54,6 +54,11 @@ export type SyncJoinAnswer =
   | { outcome: 'bad-code' } | { outcome: 'not-found' } | { outcome: 'starter-away' } | { outcome: 'other-version'; peer: string; app: string }
   | { outcome: 'confirm'; peer: string; here: Record<string, number>; there: Record<string, number> }
   | { outcome: 'joined'; backup: string | null };
+/** One field that differed in a replaced edit (#547). */
+export interface LostField { name: string; lost: string; kept: string }
+/** An edit that sync replaced because another PC changed the same record (#547). */
+export interface ReplacedEdit { id: number; label: string; replacedAt: string; byPc: string; fields: LostField[]; note: string; dealtWith: boolean }
+export interface ReplacedEditList { entries: ReplacedEdit[]; dropped: number }
 export interface ChangelogEntry { version: string; date: string; changes: string[] }
 export interface WhatsNew { fromVersion: string | null; toVersion: string; entries: ChangelogEntry[] }
 

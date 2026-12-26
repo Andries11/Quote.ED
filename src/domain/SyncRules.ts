@@ -76,3 +76,16 @@ export function inParts<T>(items: T[], size: number): T[][] {
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
   return out;
 }
+
+/**
+ * Whether an incoming newer version replaces an edit made on both PCs (#547): this PC changed the record since it last got a version from
+ * another PC, and the other PC had not seen that change when it made its own. Only called when the incoming version is already newer.
+ * Two PCs that take turns (A edits, B pulls and edits on top, A pulls) are not a clash: B's version carries A's time as its base.
+ * @param localAt the time of the version this PC holds
+ * @param receivedAt the version time this PC last got from another PC for this record ('' when it never did)
+ * @param senderBase the version time the sending PC last got from another PC for this record ('' when it never did)
+ * @returns true when this PC's edit is about to be replaced without the other PC having seen it
+ */
+export function isClash(localAt: string, receivedAt: string, senderBase: string): boolean {
+  return localAt !== receivedAt && senderBase !== localAt;
+}

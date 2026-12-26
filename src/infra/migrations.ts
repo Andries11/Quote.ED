@@ -364,6 +364,18 @@ CREATE TRIGGER ${t}_sync_update AFTER UPDATE ON ${t} WHEN NEW.syncUpdatedAt = OL
 DROP TRIGGER IF EXISTS invoice_sync_update;
 CREATE TRIGGER invoice_sync_update AFTER UPDATE ON invoice WHEN NEW.syncUpdatedAt = OLD.syncUpdatedAt AND (${[...EDITS.invoice, 'payments'].map(c => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}) BEGIN UPDATE invoice SET syncUpdatedAt = ${SYNC_NOW} WHERE id = NEW.id; END;`,
   },
+  {
+    version: 20,
+    name: 'replaced edits: keep the version that lost a clash between two PCs (ticket #547)',
+    // Additive only: three new tables, kept on each PC and NOT synced (no sync columns, no triggers). `sync_received` holds the version time this PC
+    // last got from another PC, per record; it is seeded from today's times so an update makes no false clash. `replaced_edit` holds what a clash
+    // replaced (size-capped by the app: newest 100, none older than 90 days). `replaced_edit_note` counts the entries dropped by that cap.
+    sql: `CREATE TABLE sync_received (tableName TEXT NOT NULL, syncId TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (tableName, syncId));
+${['customer', 'product', 'material', 'quote', 'invoice'].map(t => `INSERT INTO sync_received (tableName, syncId, at) SELECT '${t}', syncId, syncUpdatedAt FROM ${t};`).join('\n')}
+CREATE TABLE replaced_edit (id INTEGER PRIMARY KEY AUTOINCREMENT, tableName TEXT NOT NULL, syncId TEXT NOT NULL, label TEXT NOT NULL, replacedAt TEXT NOT NULL, byPc TEXT NOT NULL, snapshot TEXT NOT NULL, dealtWith INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE replaced_edit_note (id INTEGER PRIMARY KEY CHECK (id = 1), dropped INTEGER NOT NULL DEFAULT 0);
+INSERT INTO replaced_edit_note (id, dropped) VALUES (1, 0);`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

@@ -9,6 +9,7 @@ import { LanLink } from '../infra/LanLink';
 import { isLanPeer, lanInterfaces } from '../infra/lanAddresses';
 import { keyFromCode, newPairingCode, normaliseCode } from '../infra/SyncCrypto';
 import type { SyncRepository } from '../repositories/SyncRepository';
+import type { ReplacedEditList } from '../repositories/ReplacedEditRepository';
 import { SyncExchange } from '../services/SyncExchange';
 import type { LogoSharing } from '../services/LogoSharing';
 import { backupFileName } from './backupName';
@@ -246,6 +247,28 @@ export class SyncService {
     await this.deactivate();
     this.log('sync switched off: a backup is being restored');
   }
+
+  /**
+   * @returns the edits sync replaced on this PC because another PC changed the same record (#547), newest first, with how many old ones were dropped
+   */
+  replacedEdits(): ReplacedEditList { return this.d.repo.replaced.list(); }
+
+  /**
+   * Marks a replaced edit as dealt with, or brings it back (#547).
+   * @param id the entry
+   * @param dealtWith false to bring it back; anything else marks it dealt with
+   * @returns the list after the change
+   */
+  markReplacedEdit(id: number, dealtWith?: boolean): ReplacedEditList {
+    this.d.repo.replaced.markDealtWith(id, dealtWith !== false);
+    return this.replacedEdits();
+  }
+
+  /**
+   * Clears the notice that old replaced edits were dropped (#547).
+   * @returns the list after the change
+   */
+  clearReplacedNote(): ReplacedEditList { this.d.repo.replaced.clearDropped(); return this.replacedEdits(); }
 
   /**
    * Announces this PC and pulls from every PC heard recently, now (the "Sync now" button; the timer does the same for PCs that are due).

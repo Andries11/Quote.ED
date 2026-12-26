@@ -3,6 +3,7 @@ import { Modal } from '../core/Modal.js';
 import { UiError } from '../core/UiError.js';
 import type { AppContext } from '../core/View.js';
 import type { SyncJoinAnswer, SyncStatus } from '../types.js';
+import { ReplacedEditsList } from './ReplacedEditsList.js';
 
 /** Likely reasons two PCs cannot see each other, shown when none is found (#384). */
 const NOT_FOUND_HELP = [
@@ -33,6 +34,7 @@ export class SyncPanel {
   private readonly startButton = h('button', { class: 'btn', type: 'button', id: 'sync-start', onclick: () => void this.running(() => this.start()) }, 'Start syncing on this PC');
   private readonly joinButton = h('button', { class: 'btn', type: 'button', id: 'sync-join', onclick: () => void this.running(() => this.join(false)) }, 'Join');
   private readonly root: HTMLElement;
+  private readonly replaced: ReplacedEditsList;
   private shown = '';
   private busy = false;
   /** The code the person chose to see with "Show code" (#421); every other code stays hidden. A new panel starts with none. */
@@ -40,9 +42,10 @@ export class SyncPanel {
 
   /** @param ctx the app's services and notices */
   constructor(private readonly ctx: AppContext) {
+    this.replaced = new ReplacedEditsList(ctx);
     this.root = h('section', { class: 'panel sync', id: 'sync-panel' }, h('h2', {}, 'Sync between PCs'),
       h('p', { class: 'muted' }, 'Keep customers, products, quotes and invoices the same on the PCs in your shop. Sync uses only your shop\'s own network, never the internet.'),
-      this.body, this.message);
+      this.body, this.message, this.replaced.render());
   }
 
   /**
@@ -61,6 +64,7 @@ export class SyncPanel {
    */
   private async refresh(): Promise<void> {
     if (this.busy) return;
+    void this.replaced.refresh();
     try { this.show(await this.ctx.services.sync.status()); } catch { /* Settings must never fail because of sync */ }
   }
 

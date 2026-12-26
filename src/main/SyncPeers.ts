@@ -111,7 +111,7 @@ export class SyncPeers {
     const a = this.d.active();
     if (!a) return;
     try {
-      const r = await this.d.exchange.pullFrom(q => a.link.ask(p.address, p.port, q));
+      const r = await this.d.exchange.pullFrom(q => a.link.ask(p.address, p.port, q), p.name);
       p.lastSync = new Date(this.d.now()).toISOString();
       p.waits = r.waiting > 0 ? (p.waits ?? 0) + 1 : 0;   // records waiting 3 pulls in a row are shown (#420)
       p.problem = [p.waits >= 3 ? `${r.waiting} record${r.waiting === 1 ? ' is' : 's are'} waiting for other records that have not arrived yet.` : '', r.clockGap ? `The clocks of this PC and ${p.name} differ by about ${r.clockGap}. Set the right time in Windows: Settings > Time & language > Date & time > Set time automatically.` : ''].filter(Boolean).join(' ') || null;   // both when both apply
