@@ -1,7 +1,8 @@
 // Ticket #495 (owner request): once an update is downloaded, an Install button restarts the app into the new version. Requirements:
 //   I1 Install is refused (friendly message, updater untouched) unless an update has finished downloading.
-//   I2 Pressing Install on a downloaded update shows the state "installing" (naming the version), then quits and installs silently and
-//      starts the app again: updater.quitAndInstall(true, true) is called once, after a short pause so the screen can show the bar.
+//   I2 Pressing Install on a downloaded update shows the state "installing" (naming the version), then quits and runs the installer WITH its
+//      progress window (owner decision on #471, 26 Dec 2026: "button and progress bar"; it was silent in #495) and starts the app again:
+//      updater.quitAndInstall(false, true) is called once, after a short pause so the screen can show the bar.
 //   I3 Pressing Install twice installs once.
 //   I4 Turning updates off after pressing Install does not cancel it (the user asked explicitly), but "off" with a pending download refuses Install.
 import { describe, it, expect, vi, afterEach } from 'vitest';
@@ -41,7 +42,7 @@ describe('I1 refused unless downloaded', () => {
 });
 
 describe('I2 installs and restarts', () => {
-  it('shows "installing" then calls quitAndInstall(silent, run after) once', () => {
+  it('shows "installing" then calls quitAndInstall(not silent, run after) once', () => {
     vi.useFakeTimers();
     const { updater, service } = make();
     updater.emit('update-available', { version: '0.8.1' });
@@ -53,7 +54,7 @@ describe('I2 installs and restarts', () => {
     expect(s.message).toMatch(/installing version 0\.8\.1/i);
     expect(updater.calls).toEqual([]);                       // not yet: the screen needs a moment to draw the bar
     vi.advanceTimersByTime(INSTALL_DELAY_MS);
-    expect(updater.calls).toEqual([[true, true]]);
+    expect(updater.calls).toEqual([[false, true]]);
     expect(service.status().state).toBe('installing');      // stays so until the app closes
   });
 });

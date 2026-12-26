@@ -136,7 +136,7 @@ export class UpdateService {
   }
 
   /**
-   * The user pressed Install (#495): after a short pause the app closes, the downloaded version is installed silently and the app starts again by itself.
+   * The user pressed Install (#495): after a short pause the app closes, the installer runs with its progress window (#471) and the app starts again by itself when it is done.
    * Pressing it again does nothing more. Only the installed app can do this, and only once a download has finished.
    * @returns the status, now "installing"
    * @throws ValidationError("There is no downloaded update to install.") when no update has finished downloading
@@ -146,7 +146,7 @@ export class UpdateService {
     if (!this.opts.isPackaged || this.downloaded === null || !this.updater.quitAndInstall) throw new ValidationError('There is no downloaded update to install.');
     this.installing = true;
     this.logger.info('installing the downloaded update', { version: this.downloaded });
-    setTimeout(() => { try { this.updater.quitAndInstall?.(true, true); } catch (e) { this.installing = false; this.fail(e); } }, INSTALL_DELAY_MS);
+    setTimeout(() => { try { this.updater.quitAndInstall?.(false, true); } catch (e) { this.installing = false; this.fail(e); } }, INSTALL_DELAY_MS);
     return this.status();
   }
 
