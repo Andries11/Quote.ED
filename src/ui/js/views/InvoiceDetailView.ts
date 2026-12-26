@@ -3,6 +3,7 @@ import { h, money, statusBadge } from '../core/dom.js';
 import { FormBuilder } from '../core/FormBuilder.js';
 import { Modal } from '../core/Modal.js';
 import { DocumentParts } from './DocumentParts.js';
+import { lockForEdit, makeReadOnly } from '../core/EditLock.js';
 
 export class InvoiceDetailView extends View {
   readonly title = 'Invoice';
@@ -31,7 +32,7 @@ export class InvoiceDetailView extends View {
         ['Total', money(inv.finalTotal, cur)], ...(Number(inv.paymentMade) > 0 ? [['Payment made', `(-) ${money(inv.paymentMade, cur)}`] as [string, string]] : []), ['Balance due', money(inv.balanceDue, cur), true]])),
       h('div', { class: 'actions sticky' },
         inv.status === 'DRAFT' ? act('Issue invoice', () => this.s.invoices.setStatus(inv.id, 'ISSUED'), true) : null,
-        open ? h('button', { class: 'btn btn-primary', onclick: () => this.payment(inv.paymentMade, inv.finalTotal, reload) }, 'Record payment') : null,
+        open ? h('button', { class: 'btn btn-primary', onclick: () => void this.payment(inv.invoiceNumber, inv.paymentMade, inv.finalTotal, reload) }, 'Record payment') : null,
         inv.status === 'ISSUED' || inv.status === 'PARTIALLY_PAID' ? act('Mark overdue', () => this.s.invoices.setStatus(inv.id, 'OVERDUE')) : null,
         ['DRAFT', 'ISSUED', 'PARTIALLY_PAID', 'OVERDUE'].includes(inv.status) ? act('Cancel invoice', async () => {
           if (!await Modal.confirm('Cancel this invoice?', 'A cancelled invoice cannot be reopened.', 'Cancel invoice')) return false;
@@ -42,9 +43,19 @@ export class InvoiceDetailView extends View {
     );
   }
 
-  private payment(paid: string, total: string, reload: () => Promise<void>): void {
-    const form = new FormBuilder([{ key: 'amount', label: `Total paid so far (invoice total ${money(total)})`, type: 'number', step: '0.01' }], { amount: paid });
-    Modal.open('Record payment', form.element, [
+  /**
+   * Opens the Record payment dialog. The invoice is claimed first so no other PC records a payment on it at the same time (#546): if another PC has it
+   * the user chooses Try again or View only, and View only shows the amount read-only with no Save. The amount paid is read again after the claim.
+   * @param number the invoice number, for the message
+   * @param paid the amount paid when the page was drawn
+   * @param total the invoice total
+   * @param reload redraws the page after a payment
+   */
+  private async payment(number: string, paid: string, total: string, reload: () => Promise<void>): Promise<void> {
+    const hold = await lockForEdit(this.ctx, 'invoice', this.id, number);
+    const now = hold.viewOnly ? null : await this.attempt(() => this.s.invoices.get(this.id));   // what the other PCs saved
+    const form = new FormBuilder([{ key: 'amount', label: `Total paid so far (invoice total ${money(total)})`, type: 'number', step: '0.01' }], { amount: now?.paymentMade ?? paid });
+    const modal = Modal.open(hold.viewOnly ? 'View payment' : 'Record payment', form.element, hold.viewOnly ? [{ label: 'Close', onClick: () => undefined }] : [
       { label: 'Cancel', onClick: () => undefined },
       { label: 'Save', primary: true, onClick: async () => {
         const r = await this.attempt(() => this.s.invoices.recordPayment(this.id, form.read<{ amount: string }>().amount));
@@ -53,5 +64,7 @@ export class InvoiceDetailView extends View {
         await reload();
       } },
     ]);
+    if (hold.viewOnly) makeReadOnly(modal.element);
+    modal.onClose = () => hold.release();
   }
 }

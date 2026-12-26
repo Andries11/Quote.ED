@@ -1,5 +1,5 @@
 import { ApiClient } from './ApiClient.js';
-import type { ProductionUnit, MaterialUnit, LogRow, LogSummary, StorageSummary, Customer, Dashboard, DuplicateGroup, Invoice, JobBoard, Material, Product, ProductMaterial, SalesReport, Quote, Settings, SyncJoinAnswer, SyncStatus, Totals, UpdateStatus, WhatsNew } from '../types.js';
+import type { LockAnswer, ProductionUnit, MaterialUnit, LogRow, LogSummary, StorageSummary, Customer, Dashboard, DuplicateGroup, Invoice, JobBoard, Material, Product, ProductMaterial, SalesReport, Quote, Settings, SyncJoinAnswer, SyncStatus, Totals, UpdateStatus, WhatsNew } from '../types.js';
 
 export type QuoteInputDto = {
   customerId: number | null; quoteDate: string; expiryDate: string | null; subject: string; productionValue: string; productionUnit: string; deliveryMethod?: string;
@@ -91,6 +91,11 @@ export class Services {
     setOn: (on: boolean) => this.c<SyncStatus>('SyncService', 'setOn', on),
     leave: () => this.c<SyncStatus>('SyncService', 'leave'),
     syncNow: () => this.c<void>('SyncService', 'syncNow'),
+  };
+  locks = {
+    acquire: (kind: string, id: number) => this.c<LockAnswer>('RecordLockService', 'acquire', kind, id),
+    renew: (kind: string, id: number) => this.c<LockAnswer>('RecordLockService', 'renew', kind, id),
+    release: (kind: string, id: number) => this.c<void>('RecordLockService', 'release', kind, id),
   };
   whatsNew = {
     pending: () => this.c<WhatsNew | null>('WhatsNewService', 'pending'),

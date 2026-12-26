@@ -6,6 +6,7 @@ import type { Material } from '../types.js';
 export class MaterialsView extends MasterDataView<Material> {
   readonly title = 'Materials';
   protected readonly noun = 'material';
+  protected readonly lockKind = 'material';
   /** The material units from the Settings list; the form's drop-down reads this array each time it opens. */
   private readonly unitChoices: string[] = [];
   protected readonly fields: FieldDef[] = [

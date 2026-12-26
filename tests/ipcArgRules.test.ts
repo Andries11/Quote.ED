@@ -73,6 +73,7 @@ describe('R3 the calls the screens really make', () => {
     ['WhatsNewService', 'pending', []], ['WhatsNewService', 'acknowledge', []],
     ['SyncService', 'status', []], ['SyncService', 'startGroup', []], ['SyncService', 'join', ['k7qm 3xrd 9pwa', false]], ['SyncService', 'join', ['K7QM-3XRD-9PWA', true]],   // #384
     ['SyncService', 'setOn', [true]], ['SyncService', 'leave', []], ['SyncService', 'syncNow', []],
+    ['RecordLockService', 'acquire', ['customer', 7]], ['RecordLockService', 'renew', ['quote', 12]], ['RecordLockService', 'release', ['production_unit', 3]],   // #546
     ['DiagnosticsService', 'recent', [{ level: 'ERROR', search: 'x', limit: 200 }]], ['DiagnosticsService', 'recent', []], ['DiagnosticsService', 'summary', []], ['DiagnosticsService', 'storage', []], ['DiagnosticsService', 'clear', []],
     ['DiagnosticsService', 'recordEvent', [{ type: 'nav', name: 'quotes' }]],
   ];
