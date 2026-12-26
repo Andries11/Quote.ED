@@ -57,7 +57,10 @@ export class InvoiceService {
         status: 'DRAFT', paymentTerms: terms, subject: q.subject,
         discountType: q.discountType, discountValue: q.discountValue, discountAmount: q.discountAmount, subtotal: q.subtotal,
         paymentMade: '0.00', finalTotal: q.finalTotal, balanceDue: q.finalTotal, currencyCode: q.currencyCode,
-        notes: q.notes, terms: q.terms, customerSnapshot: q.customerSnapshot, sellerSnapshot: q.sellerSnapshot,
+        notes: q.notes, terms: q.terms, customerSnapshot: q.customerSnapshot,
+        // The invoice says where to pay, so it takes TODAY's banking details from Settings (#319); the rest of the seller copy stays as the quote had it.
+        sellerSnapshot: { ...q.sellerSnapshot, bankingDetails: seller.bankingDetails, bankName: seller.bankName, bankAccountOwner: seller.bankAccountOwner,
+          bankAccountNumber: seller.bankAccountNumber, bankAccountType: seller.bankAccountType, bankBranchCode: seller.bankBranchCode },
       }, q.items.map(({ id: _id, ...rest }) => rest));
       this.quotes.setStatus(quoteId, 'INVOICED'); // only reached if everything above succeeded
       return newId;
