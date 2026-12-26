@@ -88,7 +88,7 @@ export class SyncRepository extends BaseRepository {
    */
   holdings(kind: SyncKind): Holdings {
     const v = this.versions(kind);
-    return { rows: new Map(v.rows), tombs: new Map(v.tombs) };
+    return { rows: new Map(v.rows), tombs: new Map(v.tombs), hashes: this.contentHashes(kind) };
   }
 
   /**
@@ -104,7 +104,8 @@ export class SyncRepository extends BaseRepository {
       const v = this.versions(k);
       const h = createHash('sha256');
       if (k.name === SETTINGS_ID) h.update(`${this.settingsContent()}\n`);   // the wording too, not only its time: equal times with different wording must show as different (#458)
-      for (const [id, at] of sorted(v.rows)) h.update(`${id} ${at}\n`);
+      const hashes = this.contentHashes(k);
+      for (const [id, at] of sorted(v.rows)) h.update(`${id} ${at} ${hashes.get(id) ?? ''}\n`);   // the content too: equal times with different content must show as different (#536)
       h.update('#\n');
       for (const [id, at] of sorted(v.tombs)) h.update(`${id} ${at}\n`);
       value[k.name] = h.digest('hex');
@@ -142,12 +143,39 @@ export class SyncRepository extends BaseRepository {
     }
     const pick = this.db.prepare(`SELECT * FROM ${kind.name} WHERE syncId = ?`);
     const found = ids.map(id => pick.get(id) as Record<string, unknown> | undefined).filter((r): r is Record<string, unknown> => !!r).sort((a, b) => Number(a.id) - Number(b.id));
-    return found.map(r => {
-      const rec: SyncRecord = { id: String(r.syncId), at: String(r.syncUpdatedAt), row: this.exportRow(kind.name, kind.refs, r) };
-      const l = kind.lines;
-      if (l) rec.lines = (this.db.prepare(`SELECT * FROM ${l.table} WHERE ${l.parent} = ? ORDER BY id`).all(r.id) as Record<string, unknown>[]).map(x => this.exportRow(l.table, l.refs, x, l.parent));
-      return rec;
-    });
+    return found.map(r => this.recordOf(kind, r));
+  }
+
+  /**
+   * @param kind the record's kind (not the business settings)
+   * @param r the record's row as stored
+   * @returns the record as it travels, with its lines
+   */
+  private recordOf(kind: SyncKind, r: Record<string, unknown>): SyncRecord {
+    const rec: SyncRecord = { id: String(r.syncId), at: String(r.syncUpdatedAt), row: this.exportRow(kind.name, kind.refs, r) };
+    const l = kind.lines;
+    if (l) rec.lines = (this.db.prepare(`SELECT * FROM ${l.table} WHERE ${l.parent} = ? ORDER BY id`).all(r.id) as Record<string, unknown>[]).map(x => this.exportRow(l.table, l.refs, x, l.parent));
+    return rec;
+  }
+
+  /**
+   * @param rec a record as it travels
+   * @returns the first 16 hex digits of a SHA-256 of its values and lines (not its time, and not the customer details copied onto a document), the same on every PC that holds the same content (#536)
+   */
+  private contentHash(rec: { row: Record<string, SyncValue>; lines?: Record<string, SyncValue>[] }): string {
+    const { customerSnapshot: _derived, ...row } = rec.row;   // the customer's details are put on a document again by each PC (#414), possibly in another key order: not content
+    return createHash('sha256').update(JSON.stringify([row, rec.lines ?? null])).digest('hex').slice(0, 16);   // 64 bits is plenty to pick a winner, and keeps the list of versions small
+  }
+
+  /**
+   * @param kind a kind
+   * @returns the content hash of each record this PC holds, by syncId; empty for the business settings, which have their own rule (#458)
+   */
+  contentHashes(kind: SyncKind): Map<string, string> {
+    const out = new Map<string, string>();
+    if (kind.name === SETTINGS_ID) return out;
+    for (const r of this.db.prepare(`SELECT * FROM ${kind.name} ORDER BY id`).all() as Record<string, unknown>[]) out.set(String(r.syncId), this.contentHash(this.recordOf(kind, r)));
+    return out;
   }
 
   /**
@@ -247,7 +275,13 @@ export class SyncRepository extends BaseRepository {
     const t = kind.name;
     const tomb = this.db.prepare('SELECT deletedAt FROM sync_tombstone WHERE tableName = ? AND syncId = ?').get(t, rec.id) as { deletedAt: string } | undefined;
     const local = this.db.prepare(`SELECT id, syncUpdatedAt FROM ${t} WHERE syncId = ?`).get(rec.id) as { id: number; syncUpdatedAt: string } | undefined;
-    if (!isNewer(tomb?.deletedAt, rec.at) || !isNewer(local?.syncUpdatedAt, rec.at)) return false;
+    if (!isNewer(tomb?.deletedAt, rec.at)) return false;
+    let held: string | undefined, incoming: string | undefined;
+    if (local && local.syncUpdatedAt === rec.at) {   // the same time on both PCs: the content decides, the same way on every PC (#536)
+      held = this.contentHash(this.recordOf(kind, this.db.prepare(`SELECT * FROM ${t} WHERE id = ?`).get(local.id) as Record<string, unknown>));
+      incoming = this.contentHash(rec);
+    }
+    if (!isNewer(local?.syncUpdatedAt, rec.at, held, incoming)) return false;
     const { cols, vals } = this.importRow(t, kind.refs, rec.row);
     const replacedPaid = t === 'invoice' && local ? this.paidBefore(local.id, vals[cols.indexOf('paymentMade')]) : null;
     let at = rec.at;

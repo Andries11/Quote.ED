@@ -353,6 +353,17 @@ CREATE TRIGGER ${t}_sync_update AFTER UPDATE ON ${t} WHEN NEW.syncUpdatedAt = OL
     // "newest edit wins", but a lower amount paid replacing a higher one must never be silent, so the invoice is flagged for a manual check.
     sql: `CREATE TABLE invoice_sync_check (invoiceId INTEGER PRIMARY KEY REFERENCES invoice(id) ON DELETE CASCADE, keptPaid TEXT NOT NULL, replacedPaid TEXT NOT NULL, flaggedAt TEXT NOT NULL);`,
   },
+  {
+    version: 19,
+    name: 'the payments of an invoice, one by one (ticket #178)',
+    // Additive only: one new column holding the list of payments as JSON (date, amount, method, note), so it travels with its invoice in sync like
+    // any other invoice column. An invoice that already has an amount paid keeps it; its first change turns the old total into one "Earlier payments"
+    // line. The invoice's sync trigger is re-created so a payment change moves the invoice's sync time (a later column needs the same, see Q3 in
+    // tests/migrationQuietRefresh.test.ts). Owner decision on #178 ("add history", 26 Dec 2026).
+    sql: `ALTER TABLE invoice ADD COLUMN payments TEXT NOT NULL DEFAULT '[]';
+DROP TRIGGER IF EXISTS invoice_sync_update;
+CREATE TRIGGER invoice_sync_update AFTER UPDATE ON invoice WHEN NEW.syncUpdatedAt = OLD.syncUpdatedAt AND (${[...EDITS.invoice, 'payments'].map(c => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}) BEGIN UPDATE invoice SET syncUpdatedAt = ${SYNC_NOW} WHERE id = NEW.id; END;`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

@@ -8,7 +8,12 @@ import { StatusRules, INVOICEABLE_QUOTE_STATUSES } from '../domain/StatusRules';
 import { Clock, addDays } from '../domain/Clock';
 import { Money } from '../domain/Money';
 import { NotFoundError, ValidationError } from '../domain/errors';
-import type { Invoice, InvoiceStatus } from '../domain/types';
+import { randomUUID } from 'node:crypto';
+import { Validators } from './Validators';
+import type { Invoice, InvoiceStatus, Payment } from '../domain/types';
+
+/** What the user types for a payment (#178). */
+export interface PaymentInput { date: string; amount: string; method?: string; note?: string }
 
 /** Invoices: made once from an accepted quote, then issued, paid (in part or in full) or cancelled. Payments are tracked by hand; nothing is sent anywhere. */
 export class InvoiceService {
@@ -120,6 +125,92 @@ export class InvoiceService {
     const status: InvoiceStatus = Money.of(balance).isZero() ? 'PAID' : Money.of(paid).gt(Money.zero()) ? 'PARTIALLY_PAID'
       : inv.status === 'PAID' || inv.status === 'PARTIALLY_PAID' ? 'ISSUED' : inv.status;   // a payment corrected to 0 means nothing is paid
     this.database.transaction(() => { this.invoices.updateStatusAndPayment(id, status, paid, balance); this.invoices.clearSyncCheck(id); });   // the amount is now set by hand: nothing left to check (#513)
+    return this.get(id);
+  }
+
+  /**
+   * Adds one payment to an invoice (#178). The amount paid, the balance and the status follow the list.
+   * @param id the invoice
+   * @param input the date (YYYY-MM-DD), the amount, and optionally the method and a note
+   * @returns the invoice after the change
+   * @throws ValidationError for a draft or cancelled invoice, a bad date or amount, or payments adding up to more than the invoice total
+   */
+  addPayment(id: number, input: PaymentInput): Invoice {
+    return this.changePayments(id, list => [...list, this.payment(randomUUID(), input)]);
+  }
+
+  /**
+   * Corrects one payment of an invoice (#178).
+   * @param id the invoice
+   * @param paymentId the payment to change
+   * @param input the corrected date, amount, method and note
+   * @returns the invoice after the change
+   * @throws ValidationError as addPayment does, or when the payment is not on this invoice
+   */
+  editPayment(id: number, paymentId: string, input: PaymentInput): Invoice {
+    return this.changePayments(id, list => { this.find(list, paymentId); return list.map(p => p.id === paymentId ? this.payment(paymentId, input) : p); });
+  }
+
+  /**
+   * Removes one payment from an invoice (#178), for example one entered by mistake.
+   * @param id the invoice
+   * @param paymentId the payment to remove
+   * @returns the invoice after the change
+   * @throws ValidationError when the payment is not on this invoice
+   */
+  removePayment(id: number, paymentId: string): Invoice {
+    return this.changePayments(id, list => { this.find(list, paymentId); return list.filter(p => p.id !== paymentId); });
+  }
+
+  /**
+   * @param list a payment list
+   * @param paymentId the payment looked for
+   * @returns that payment
+   * @throws ValidationError when it is not in the list
+   */
+  private find(list: Payment[], paymentId: string): Payment {
+    const found = list.find(p => p.id === paymentId);
+    if (!found) throw new ValidationError('That payment is not on this invoice.');
+    return found;
+  }
+
+  /**
+   * Checks what the user typed for a payment and makes the stored form.
+   * @param id the payment's id
+   * @param input the typed values
+   * @returns the payment, with the amount to two decimals
+   * @throws ValidationError for a bad date, or an amount that is not above zero
+   */
+  private payment(id: string, input: PaymentInput): Payment {
+    const date = Validators.date(input.date, 'Payment date');
+    let amount: Money;
+    try { amount = Money.of(input.amount || '0').round(); } catch { throw new ValidationError('Amount paid is not a valid number.', 'amount'); }
+    if (!amount.gt(Money.zero())) throw new ValidationError('The amount of a payment must be above zero.', 'amount');
+    return { id, date, amount: amount.toString(), method: (input.method ?? '').trim().slice(0, 40), note: (input.note ?? '').trim().slice(0, 200) };
+  }
+
+  /**
+   * Applies a change to the payment list and stores the list with the amount paid, balance and status that follow from it, all or nothing.
+   * An amount paid entered before the list existed first becomes one "Earlier payments" entry (#178).
+   * @param id the invoice
+   * @param change makes the new list from the current one
+   * @returns the invoice after the change
+   * @throws ValidationError for a draft or cancelled invoice, or payments adding up to more than the invoice total
+   */
+  private changePayments(id: number, change: (list: Payment[]) => Payment[]): Invoice {
+    const inv = this.get(id);
+    if (inv.status === 'CANCELLED') throw new ValidationError('A cancelled invoice cannot take payments.');
+    if (inv.status === 'DRAFT') throw new ValidationError('Issue the invoice before recording payments.');
+    const total = (list: Payment[]) => list.reduce((sum, p) => sum.plus(Money.of(p.amount)), Money.zero());
+    let current = inv.payments;
+    const earlier = Money.of(inv.paymentMade).minus(total(current));
+    if (earlier.gt(Money.zero())) current = [{ id: randomUUID(), date: inv.updatedAt.slice(0, 10), amount: earlier.round().toString(), method: 'Earlier payments', note: '' }, ...current];
+    const list = change(current);
+    const paid = total(list).round().toString();
+    const balance = this.calculator.balanceDue(inv.finalTotal, paid);   // validates 0 ≤ paid ≤ total
+    const status: InvoiceStatus = Money.of(balance).isZero() ? 'PAID' : Money.of(paid).gt(Money.zero()) ? 'PARTIALLY_PAID'
+      : inv.status === 'PAID' || inv.status === 'PARTIALLY_PAID' ? 'ISSUED' : inv.status;
+    this.database.transaction(() => { this.invoices.setPayments(id, list, status, paid, balance); this.invoices.clearSyncCheck(id); });   // set by hand: nothing left to check (#513)
     return this.get(id);
   }
 
