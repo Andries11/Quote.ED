@@ -110,3 +110,6 @@ A button in a top bar at the top right cycles System, Light, Dark. System follow
 
 ## Edit dialogs save silently for existing records only (ticket #395)
 Customer, product and material edit dialogs autosave 1.5 s after typing stops (same `AutoSave` as the quote builder). New-record dialogs never autosave, because a half-typed record would be a junk record. An invalid form (a required box emptied) is skipped silently; the Save button still explains. Cancel no longer undoes edits already autosaved.
+
+## Update now shows an installer progress window (ticket #471)
+Owner decision, 26 Dec 2026: "button and progress bar". The Install now and restart button (#495) now runs the installer WITH its window (`quitAndInstall(false, true)`): a small progress-only window shows while the update installs, and the app starts again by itself when it is done, so there is no blank gap. For that the installer is a one-click NSIS installer (`oneClick: true`), so a first install no longer asks for an install folder (it installs for the current user). An update installed when the app is closed (no button) still runs quietly. Untested on a real Windows PC until a release with it has been installed and updated once.
