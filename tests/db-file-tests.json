@@ -21,6 +21,7 @@
   "tests/migrationStartedAt.test.ts",
   "tests/migrationSyncIds.test.ts",
   "tests/migrationSyncParts.test.ts",
+  "tests/migrationSyncCheck.test.ts",
   "tests/migrationSyncPcs.test.ts",
   "tests/newerDatabase.test.ts",
   "tests/persistence.test.ts",

@@ -346,6 +346,13 @@ ${syncSqlFor('sync_pc')}
     sql: ['quote', 'invoice'].map(t => `DROP TRIGGER IF EXISTS ${t}_sync_update;
 CREATE TRIGGER ${t}_sync_update AFTER UPDATE ON ${t} WHEN NEW.syncUpdatedAt = OLD.syncUpdatedAt AND (${EDITS[t].map(c => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}) BEGIN UPDATE ${t} SET syncUpdatedAt = ${SYNC_NOW} WHERE id = NEW.id; END;`).join('\n'),
   },
+  {
+    version: 18,
+    name: 'flag an invoice whose amount paid sync replaced with a lower one (ticket #513)',
+    // Additive only: one new table, kept on each PC and NOT synced (no sync columns, no triggers). Owner decision on #513: sync stays
+    // "newest edit wins", but a lower amount paid replacing a higher one must never be silent, so the invoice is flagged for a manual check.
+    sql: `CREATE TABLE invoice_sync_check (invoiceId INTEGER PRIMARY KEY REFERENCES invoice(id) ON DELETE CASCADE, keptPaid TEXT NOT NULL, replacedPaid TEXT NOT NULL, flaggedAt TEXT NOT NULL);`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

@@ -116,7 +116,19 @@ export class InvoiceService {
     const balance = this.calculator.balanceDue(inv.finalTotal, paid); // validates 0 ≤ paid ≤ total
     const status: InvoiceStatus = Money.of(balance).isZero() ? 'PAID' : Money.of(paid).gt(Money.zero()) ? 'PARTIALLY_PAID'
       : inv.status === 'PAID' || inv.status === 'PARTIALLY_PAID' ? 'ISSUED' : inv.status;   // a payment corrected to 0 means nothing is paid
-    this.invoices.updateStatusAndPayment(id, status, paid, balance);
+    this.database.transaction(() => { this.invoices.updateStatusAndPayment(id, status, paid, balance); this.invoices.clearSyncCheck(id); });   // the amount is now set by hand: nothing left to check (#513)
+    return this.get(id);
+  }
+
+  /**
+   * The user pressed "I have checked" (#513): the notice about an amount paid that sync replaced goes away; the amounts stay as they are.
+   * @param id the invoice
+   * @returns the invoice after the change
+   * @throws NotFoundError when there is no such invoice
+   */
+  dismissSyncCheck(id: number): Invoice {
+    this.get(id);
+    this.invoices.clearSyncCheck(id);
     return this.get(id);
   }
 

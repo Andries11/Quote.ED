@@ -15,7 +15,7 @@ const REVIEWED: Record<string, string[]> = {
   ProductionUnitService: ['list', 'add', 'rename', 'remove'],
   MaterialUnitService: ['list', 'add', 'rename', 'remove'],
   QuoteService: ['calculate', 'createDraft', 'updateDraft', 'amendInProduction', 'issue', 'changeStatus', 'get', 'search'],
-  InvoiceService: ['convertFromQuote', 'get', 'search', 'changeStatus', 'recordPayment'],
+  InvoiceService: ['convertFromQuote', 'get', 'search', 'changeStatus', 'recordPayment', 'dismissSyncCheck'],
   DashboardService: ['load', 'jobBoard'],
   FinanceService: ['sales'],
   UpdateService: ['status', 'checkNow', 'install', 'setEnabled'],
