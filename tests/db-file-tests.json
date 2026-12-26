@@ -49,5 +49,7 @@
   "tests/stressLoadBug_synchronousNormal.test.ts",
   "tests/stressLoadMigrate.test.ts",
   "tests/stressLoadLargeBackup.test.ts",
-  "tests/stressLoadBug_overdueCap.test.ts"
+  "tests/stressLoadBug_overdueCap.test.ts",
+  "tests/stressUpdateBug_partialUpgrade.test.ts",
+  "tests/stressUpdateBug_staleMigrationBackup.test.ts"
 ]

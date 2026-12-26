@@ -185,14 +185,15 @@ describe('opening twice, and migrations (#509 O4/O5)', () => {
     b.close();
   });
 
-  it('O5 when the first of two new migrations works and the second fails, the first stays applied and the file is still usable by the old app', () => {
+  it('O5 when the first of two new migrations works and the second fails, NOTHING stays applied (owner decision on #521: all or nothing), so the old app still opens the file', () => {
     const file = join(tempDir(), 'data.sqlite');
     const a = withData(file); const v = a.schemaVersion; a.close();
     const m1 = { version: v + 1, name: 'one', sql: 'CREATE TABLE one_ok (id INTEGER);' };
     const m2 = { version: v + 2, name: 'two', sql: 'THIS IS NOT SQL;' };
     expect(() => new Database(file, undefined, [...MIGRATIONS, m1, m2]).open()).toThrow();
     const probe = new BetterSqlite3(file, { readonly: true });
-    expect(probe.pragma('user_version', { simple: true })).toBe(v + 1);
+    expect(probe.pragma('user_version', { simple: true })).toBe(v);
+    expect(probe.prepare("SELECT name FROM sqlite_master WHERE name = 'one_ok'").all()).toEqual([]);
     probe.close();
   });
 

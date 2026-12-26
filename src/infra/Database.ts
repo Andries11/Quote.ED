@@ -1,5 +1,5 @@
 import BetterSqlite3 from 'better-sqlite3';
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { closeSync, copyFileSync, fsyncSync, mkdirSync, openSync, renameSync, rmSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { Logger } from './Logger';
 import { ForeignDatabaseError, NewerDatabaseError } from '../domain/errors';
@@ -107,20 +107,22 @@ export class Database {
   transaction<T>(fn: () => T): T { return this.raw.transaction(fn)(); }
 
   /**
-   * Applies the migrations newer than the file's version, each in its own transaction, after taking the pre-migration safety copy.
+   * Applies the migrations newer than the file's version, all in one transaction (all or nothing), after taking the pre-migration safety copy.
    */
   private migrate(): void {
     const current = this.schemaVersion;
     const pending = this.migrations.filter(m => m.version > current);
     if (pending.length === 0) return;
     if (current > 0 && this.filePath !== ':memory:') this.backupBeforeMigration(current);
-    for (const m of pending) {
-      this.transaction(() => {
+    // All pending migrations in ONE transaction (#521): if a later one fails, every earlier one is undone too, so the file stays exactly as the
+    // previous app version knew it and can still be opened by it.
+    this.transaction(() => {
+      for (const m of pending) {
         this.raw.exec(m.sql);
         this.raw.pragma(`user_version = ${m.version}`);
-      });
-      this.logger.info('migration applied', { version: m.version, name: m.name });
-    }
+      }
+    });
+    for (const m of pending) this.logger.info('migration applied', { version: m.version, name: m.name });
   }
 
   /**
@@ -130,6 +132,14 @@ export class Database {
   private backupBeforeMigration(fromVersion: number): void {
     this.raw.pragma('wal_checkpoint(TRUNCATE)');
     const target = `${this.filePath}.pre-migration-v${fromVersion}.bak`;
-    if (!existsSync(target)) copyFileSync(this.filePath, target);
+    // Always a fresh copy of the data about to be migrated (#520): a copy left by a power cut may be half written, and one from an earlier upgrade may be
+    // stale (an older backup was restored since). It is written under a temporary name, flushed to disk, then renamed over the old copy, so a good
+    // copy is never replaced by a partial one.
+    const temp = `${target}.writing`;
+    rmSync(temp, { force: true });
+    copyFileSync(this.filePath, temp);
+    const fd = openSync(temp, 'r+');
+    try { fsyncSync(fd); } finally { closeSync(fd); }
+    renameSync(temp, target);
   }
 }
