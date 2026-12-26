@@ -205,10 +205,10 @@ export default {
         'The items, prices, totals, any payment made and the balance due.',
       ],
       notes: [
-        { kind: 'note', text: 'Under the totals, a Payments table lists every payment on its own line: date, amount, method and note. Edit corrects a payment and Remove takes it off. The amount paid, the balance and the status always follow this list. An invoice that already had an amount paid before this list existed shows it as one "Earlier payments" line.' },
+        { kind: 'note', text: 'Under the totals, a Payments table lists every payment on its own line: date, amount, method and note. Edit corrects a payment and Remove takes it off. The amount paid, the balance and the status always follow this list. An invoice that already had an amount paid before this list existed shows it as one "Earlier payments" line. If you correct or remove payments until nothing is paid, the invoice goes back to Issued (or Overdue, if its due date has passed).' },
         { kind: 'note', text: 'A new invoice prints the banking details from Business settings as they are on the day you convert the quote. An invoice that was already made keeps the details it was made with.' },
         { kind: 'warning', text: 'If another PC saved a lower amount paid, a notice appears at the top of the invoice with an "I have checked" button. Look at the payments, correct them if needed, then press it.' },
-        { kind: 'warning', text: 'A cancelled invoice cannot be opened again.' },
+        { kind: 'warning', text: 'A cancelled invoice cannot be opened again. Its PDF is headed "CANCELLED INVOICE" and has no Balance Due line.' },
       ],
     },
     'payment-dialog': {

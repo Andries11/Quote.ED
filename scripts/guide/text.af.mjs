@@ -206,10 +206,10 @@ export default {
         'Die items, pryse, totale, enige betaling wat gemaak is en die saldo wat verskuldig is.',
       ],
       notes: [
-        { kind: 'note', text: 'Onder die totale lys \'n "Payments"-tabel elke betaling op sy eie reël: datum, bedrag, metode en nota. "Edit" verbeter \'n betaling en "Remove" haal dit af. Die bedrag betaal, die saldo en die status volg altyd hierdie lys. \'n Faktuur wat reeds \'n bedrag betaal gehad het voordat die lys bestaan het, wys dit as een "Earlier payments"-reël.' },
+        { kind: 'note', text: 'Onder die totale lys \'n "Payments"-tabel elke betaling op sy eie reël: datum, bedrag, metode en nota. "Edit" verbeter \'n betaling en "Remove" haal dit af. Die bedrag betaal, die saldo en die status volg altyd hierdie lys. \'n Faktuur wat reeds \'n bedrag betaal gehad het voordat die lys bestaan het, wys dit as een "Earlier payments"-reël. As jy betalings verbeter of afhaal totdat niks betaal is nie, gaan die faktuur terug na "Issued" (of "Overdue", as die betaaldatum verby is).' },
         { kind: 'note', text: '\'n Nuwe faktuur druk die bankbesonderhede uit Besigheidsinstellings soos dit is op die dag wat jy die kwotasie omsit. \'n Faktuur wat reeds gemaak is, hou die besonderhede waarmee dit gemaak is.' },
         { kind: 'warning', text: 'As \'n ander rekenaar \'n laer bedrag betaal gestoor het, verskyn \'n kennisgewing bo-aan die faktuur met \'n "I have checked"-knoppie. Kyk na die betalings, verbeter dit as dit nodig is, en druk dan die knoppie.' },
-        { kind: 'warning', text: '\'n Gekanselleerde faktuur kan nie weer oopgemaak word nie.' },
+        { kind: 'warning', text: '\'n Gekanselleerde faktuur kan nie weer oopgemaak word nie. Sy PDF het die opskrif "CANCELLED INVOICE" en geen "Balance Due"-reël nie.' },
       ],
     },
     'payment-dialog': {
