@@ -52,6 +52,8 @@
     },
     "nsis": {
       "oneClick": true,
+      "perMachine": false,
+      "include": "build/installer.nsh",
       "artifactName": "Quote.ED-Setup-${version}.${ext}"
     },
     "npmRebuild": false,
