@@ -137,3 +137,9 @@ Owner request: probable and improbable scenarios (crashes, power cuts, bad input
 - Logs: the redactor no longer freezes on huge text (#516) and diagnostics survive the clock going backwards (#517). The Overdue screens are no longer capped at 500 quotes (#519).
 - Sync: see `docs/SYNC.md` (#513 amount-paid flag, #531, #532, #506).
 
+## A cancelled invoice prints CANCELLED and no Balance Due (ticket #317)
+Owner decision, 26 Dec 2026: "print CANCELLED, drop Balance Due". A cancelled invoice's PDF is headed "CANCELLED INVOICE" and has no Balance Due line (its stored balance is R0.00, which read as "settled"). The total and the payment made still print. Every other status prints as before. This replaces the printed zero balance that #180 required.
+
+## Payment set back to 0 returns the invoice to Issued (ticket #318)
+Owner decision, 26 Dec 2026: "Issued". Setting or correcting the amount paid back to R0 on a part-paid invoice returns it to Issued with the full balance due (it no longer stays Partially paid). An overdue invoice with nothing paid stays Overdue, and the automatic check from #179 marks an issued one Overdue again once its due date has passed.
+
