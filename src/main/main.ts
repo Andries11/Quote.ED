@@ -10,6 +10,7 @@ import { RunMarker } from '../infra/RunMarker';
 import { AppContainer } from './AppContainer';
 import { AppPreferences } from './AppPreferences';
 import { sweepAtStart } from './startupSweep';
+import { PdfPreviewWindow } from './PdfPreviewWindow';
 import type { UpdaterPort } from './UpdateService';
 import { IpcRouter } from './IpcRouter';
 import { IPC_ALLOWLIST } from './ipcAllowlist';
@@ -91,7 +92,7 @@ class Application {
     setInterval(() => this.sweepStatuses(), 60 * 60 * 1000).unref();
     this.router = new IpcRouter(this.container.ipcServices, IPC_ALLOWLIST, this.logger);
     this.files = new FileActions(dirs, this.container.settingsService, this.container.backupService, this.container.diagnosticsService, this.previews,
-      new GuideFiles(app.isPackaged ? join(process.resourcesPath, 'user-guide') : join(app.getAppPath(), 'docs', 'user-guide')));
+      new GuideFiles(app.isPackaged ? join(process.resourcesPath, 'user-guide') : join(app.getAppPath(), 'docs', 'user-guide')), new PdfPreviewWindow(() => this.win));
     this.registerIpc();
     Menu.setApplicationMenu(null);
     this.createWindow();

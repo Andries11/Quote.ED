@@ -68,7 +68,8 @@ export default async function (t) {
 
   await step('a completed job has Preview invoice and Download invoice PDF; with no invoice yet it asks first, then makes it', async () => {
     const { app, userData } = t;
-    await app.evaluate(({ shell }) => { globalThis.__opened = []; shell.openPath = async p => { globalThis.__opened.push(p); return ''; }; });
+    const pdfWindows = () => app.windows().filter(w => /\.pdf(\?|#|$)/i.test(w.url()));   // previews open in the app's own window (#570)
+    const before = pdfWindows().map(w => w.url());
     const done = () => column('COMPLETED').locator('.job-card', { hasText: 'Board strap order' });
     await done().locator('button:has-text("Preview invoice")').click();
     await win.waitForSelector('.modal:has-text("Create the invoice now?")');
@@ -79,9 +80,9 @@ export default async function (t) {
     await win.click('.modal button:has-text("Create invoice")');
     await win.waitForSelector('.toast:has-text("created")');
     await win.waitForFunction(() => [...document.querySelectorAll('.job-card')].some(c => c.textContent.includes('Board strap order') && c.textContent.includes('Invoice INV-')));
-    for (let i = 0; i < 40 && (await app.evaluate(() => globalThis.__opened.length)) === 0; i++) await win.waitForTimeout(100);   // the viewer opens right after the invoice is made
-    const opened = await app.evaluate(() => globalThis.__opened);
-    assert.equal(opened.length, 1, 'the invoice PDF was opened in the viewer'); assert.match(opened[0], /\.pdf$/i);
+    for (let i = 0; i < 100 && !pdfWindows().some(w => !before.includes(w.url())); i++) await win.waitForTimeout(100);   // the preview opens right after the invoice is made
+    const opened = pdfWindows().map(w => w.url()).filter(u => !before.includes(u));
+    assert.equal(opened.length, 1, 'the invoice PDF was opened in the preview window'); assert.match(opened[0], /\.pdf$/i);
     const text = await done().innerText();
     assert.match(text, /Invoice INV-\d+ · Draft/, 'the card names its invoice and status and stays in Completed');
     assert.match(text, new RegExp(`Started\\s+${localDay(0)}`));
