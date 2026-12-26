@@ -57,7 +57,10 @@ export class InvoiceService {
         status: 'DRAFT', paymentTerms: terms, subject: q.subject,
         discountType: q.discountType, discountValue: q.discountValue, discountAmount: q.discountAmount, subtotal: q.subtotal,
         paymentMade: '0.00', finalTotal: q.finalTotal, balanceDue: q.finalTotal, currencyCode: q.currencyCode,
-        notes: q.notes, terms: q.terms, customerSnapshot: q.customerSnapshot, sellerSnapshot: q.sellerSnapshot,
+        notes: q.notes, terms: q.terms, customerSnapshot: q.customerSnapshot,
+        // The invoice says where to pay, so it takes TODAY's banking details from Settings (#319); the rest of the seller copy stays as the quote had it.
+        sellerSnapshot: { ...q.sellerSnapshot, bankingDetails: seller.bankingDetails, bankName: seller.bankName, bankAccountOwner: seller.bankAccountOwner,
+          bankAccountNumber: seller.bankAccountNumber, bankAccountType: seller.bankAccountType, bankBranchCode: seller.bankBranchCode },
       }, q.items.map(({ id: _id, ...rest }) => rest));
       this.quotes.setStatus(quoteId, 'INVOICED'); // only reached if everything above succeeded
       return newId;
@@ -111,10 +114,24 @@ export class InvoiceService {
     const inv = this.get(id);
     if (inv.status === 'CANCELLED') throw new ValidationError('A cancelled invoice cannot take payments.');
     if (inv.status === 'DRAFT') throw new ValidationError('Issue the invoice before recording payments.');
-    const paid = Money.of(paymentMade || '0').round().toString();
+    let paid: string;
+    try { paid = Money.of(paymentMade || '0').round().toString(); } catch { throw new ValidationError('Amount paid is not a valid number.', 'paymentMade'); }
     const balance = this.calculator.balanceDue(inv.finalTotal, paid); // validates 0 ≤ paid ≤ total
-    const status: InvoiceStatus = Money.of(balance).isZero() ? 'PAID' : Money.of(paid).gt(Money.zero()) ? 'PARTIALLY_PAID' : inv.status === 'PARTIALLY_PAID' ? 'ISSUED' : inv.status;   // back to 0 on a part-paid invoice: Issued again (#318)
-    this.invoices.updateStatusAndPayment(id, status, paid, balance);
+    const status: InvoiceStatus = Money.of(balance).isZero() ? 'PAID' : Money.of(paid).gt(Money.zero()) ? 'PARTIALLY_PAID'
+      : inv.status === 'PAID' || inv.status === 'PARTIALLY_PAID' ? 'ISSUED' : inv.status;   // a payment corrected to 0 means nothing is paid
+    this.database.transaction(() => { this.invoices.updateStatusAndPayment(id, status, paid, balance); this.invoices.clearSyncCheck(id); });   // the amount is now set by hand: nothing left to check (#513)
+    return this.get(id);
+  }
+
+  /**
+   * The user pressed "I have checked" (#513): the notice about an amount paid that sync replaced goes away; the amounts stay as they are.
+   * @param id the invoice
+   * @returns the invoice after the change
+   * @throws NotFoundError when there is no such invoice
+   */
+  dismissSyncCheck(id: number): Invoice {
+    this.get(id);
+    this.invoices.clearSyncCheck(id);
     return this.get(id);
   }
 
@@ -125,7 +142,7 @@ export class InvoiceService {
    * @returns the due date (YYYY-MM-DD)
    */
   private dueDate(invoiceDate: string, terms: string): string {
-    const m = /(?:net\s*)?(\d{1,3})\s*(?:days?)?/i.exec(terms);
-    return m ? addDays(invoiceDate, Number(m[1])) : invoiceDate;
+    const m = /\bnet\s*(\d{1,3})\b|\b(\d{1,3})\s*days?\b/i.exec(terms);   // only "net N" or "N days"; other digits (deposit %, account numbers) are not terms
+    return m ? addDays(invoiceDate, Number(m[1] ?? m[2])) : invoiceDate;
   }
 }

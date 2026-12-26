@@ -14,6 +14,9 @@ import { GuideFiles, type GuideLanguage } from './GuideFiles';
 
 export interface AppDirs { data: string; logos: string; exports: string; backups: string }
 
+/** Shown when a PDF cannot be written: usually it is open in a viewer, or the folder is locked or read-only. */
+const LOCKED_PDF = 'The PDF could not be saved. If it is open in another program, close it and try again, or pick a different folder.';
+
 /** Everything that needs a native dialog or the file system lives here, away from the business services. */
 export class FileActions {
   /**
@@ -49,7 +52,7 @@ export class FileActions {
    */
   async previewPdf(pdf: PdfResult): Promise<IpcResult> {
     const file = join(this.previews.path, pdf.fileName);   // cleared at start and quit (#149)
-    writeFileSync(file, pdf.data);
+    try { writeFileSync(file, pdf.data); } catch { return { ok: false, message: LOCKED_PDF }; }
     const err = await shell.openPath(file);
     return err ? { ok: false, message: 'The PDF was created but no PDF viewer could open it.' } : { ok: true, value: file };
   }
@@ -62,10 +65,10 @@ export class FileActions {
    */
   async savePdf(win: BrowserWindow, pdf: PdfResult): Promise<IpcResult<string | null>> {
     const folder = exportFolder(this.dirs.exports, pdf.kind, pdf.folder);   // Exports\Quotes|Invoices\<customer> (#244)
-    mkdirSync(folder, { recursive: true });
+    try { mkdirSync(folder, { recursive: true }); } catch { return { ok: false, message: LOCKED_PDF }; }
     const r = await dialog.showSaveDialog(win, { title: 'Save PDF', defaultPath: join(folder, pdf.fileName), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
     if (r.canceled || !r.filePath) return { ok: true, value: null };
-    writeFileSync(r.filePath, pdf.data);
+    try { writeFileSync(r.filePath, pdf.data); } catch { return { ok: false, message: LOCKED_PDF }; }
     return { ok: true, value: r.filePath };
   }
 

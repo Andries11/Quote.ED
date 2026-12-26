@@ -116,6 +116,11 @@ export interface Invoice {
   paymentMade: string; finalTotal: string; balanceDue: string; currencyCode: string; notes: string; terms: string;
   customerSnapshot: CustomerSnapshot; sellerSnapshot: SellerSettings;
   createdAt: string; updatedAt: string; items: DocumentItem[];
+  /** Set on this PC when sync replaced a higher amount paid with a lower one (#513); null or left out when nothing needs checking. */
+  syncCheck?: SyncCheck | null;
 }
+
+/** Amounts paid when sync replaced one with another on an invoice: what is shown now, and what this PC had before. */
+export interface SyncCheck { keptPaid: string; replacedPaid: string }
 
 export interface Totals { subtotal: string; discountAmount: string; finalTotal: string; lineTotals: string[] }

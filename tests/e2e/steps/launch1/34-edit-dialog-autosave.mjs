@@ -6,12 +6,14 @@ export default async function (t) {
   const call = async (svc, method, ...args) => { const r = await win.evaluate(([s, m, a]) => window.lq.call(s, m, ...a), [svc, method, args]); assert.ok(r.ok, JSON.stringify(r)); return r.value; };
 
   await step('editing an existing customer saves without pressing Save (#395)', async () => {
+    // A customer WITHOUT quotes or invoices: one with documents is deliberately not autosaved but asks first (#177, step 43), because a change reaches all their documents.
+    await call('CustomerService', 'create', { name: 'Autosave Ayanda', phone: '0820000000' });
     await win.evaluate(() => { location.hash = '#/customers'; });
-    await win.click('tr:has-text("Thandi Nkosi") button:has-text("Edit")');
+    await win.click('tr:has-text("Autosave Ayanda") button:has-text("Edit")');
     await win.fill('.modal input[name=phone]', '0821112233');
     await win.waitForTimeout(2500);
-    const found = await call('CustomerService', 'search', 'Thandi', false);
-    assert.equal(found.find(c => c.name === 'Thandi Nkosi').phone, '0821112233', 'autosaved after the pause');
+    const found = await call('CustomerService', 'search', 'Autosave', false);
+    assert.equal(found.find(c => c.name === 'Autosave Ayanda').phone, '0821112233', 'autosaved after the pause');
     await win.click('.modal button:has-text("Cancel")');
   });
 

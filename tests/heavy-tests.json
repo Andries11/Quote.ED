@@ -10,5 +10,6 @@
   "tests/releaseWorkflow.test.ts",
   "tests/reviewBranch.test.ts",
   "tests/runMarkerHardKill.test.ts",
-  "tests/syncAfterRelease.test.ts"
+  "tests/syncAfterRelease.test.ts",
+  "tests/stressLoadKill.test.ts"
 ]
