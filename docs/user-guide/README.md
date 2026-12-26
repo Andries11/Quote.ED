@@ -18,4 +18,6 @@ npm run guide            # on Linux without a screen: xvfb-run -s "-screen 0 140
 | `scripts/guide/capture.mjs` | takes the pictures (generated into `docs/user-guide/img/`, not committed) |
 | `scripts/guide/build-pdf.mjs` | lays out the PDFs |
 
+**Size budget:** each PDF must stay at most 2.5 MB (`tests/helpGuides.test.ts` H4). If the pictures come out too big (full-colour screenshots made the PDFs 2.6 MB on 26 Dec 2026), reduce them to 256 colours before building, with ImageMagick: `for f in docs/user-guide/img/*.png; do convert $f -colors 256 -dither None PNG8:$f; done; node scripts/guide/build-pdf.mjs`. The text stays sharp and the PDFs are about 1.1 MB.
+
 To document a new screen: add it to `figures.mjs`, add its text to BOTH text files, run `npm run guide`. `tests/userGuide.test.ts` fails if a route has no guide page or a mark has no text in both languages.
