@@ -2,7 +2,7 @@
 
 - **Never push to `master`, `main` or `dev` directly.** `master` is the stable, versioned snapshot; `dev` is the reviewed integration branch.
   (Only the very first setup session was allowed to push straight to `dev`; that exemption is over.)
-- **Every change has a GitHub issue (ticket), its own branch, and a pull request into `dev` which you NEVER merge.** The owner reviews and merges.
+- **Every change has a GitHub issue (ticket), its own branch, and a pull request into `dev` which you NEVER merge unless the owner has said so (below).** The owner reviews and merges.
   1. **Ticket first.** Work only on an existing issue the owner points you to. If you find a bug, gap, risk, or follow-up while working,
      **log it as a new GitHub issue** (title = the problem; body = what you saw, where (file/line), why it matters, suggested fix) and carry on
      with your task. Do not silently fix unrelated things; the owner tracks the issues and asks you to action them. If the owner asks for work
@@ -14,8 +14,11 @@
      certificates). `claude` = work the assistant can do once asked. When you finish your part and need the owner (for example a PR is ready to
      review/merge, or a question needs an answer), switch the label to `user`; when the owner hands it back, switch it to `claude`:
      `gh api -X DELETE repos/Andries11/Quote.ED/issues/N/labels/claude` then
-     `gh api repos/Andries11/Quote.ED/issues/N/labels -f 'labels[]=user'`. Tickets that are finished and only waiting for a release may stay untagged:
+     `gh api repos/Andries11/Quote.ED/issues/N/labels -f 'labels[]=user'`. Finished tickets that stay open until a release may stay untagged:
      the release PR body lists their `Closes #N` lines (printed by `scripts/prepare-release.sh`), so merging it into `master` closes them.
+     **Agent team exception (#499): the BA role may close a ticket on the Tester's test evidence** (comment the evidence, then close); never merge or approve PRs
+     except as allowed next.
+     **Dev merge exception (owner, 26 Dec 2026): a Dev may merge its OWN ready PR into `dev` (CI green, no conflicts, never approve).** Never merge into `master`, and no release branch/PR, until the owner says so.
   2. **Branch = ticket number + the main change**, lowercase, hyphenated, cut from `dev`:
      `git fetch origin && git checkout -b <issue#>-<short-description> origin/dev`, e.g. `12-fix-discount-rounding`, `15-feat-quote-pdf-footer`,
      `18-chore-update-electron`. One main change per branch.
@@ -75,4 +78,4 @@ Added after the v0.2.0 release failure, where wrong claims came from local state
 - **"Bloat" means more than size (owner decision):** keep it simple, no over-engineering (this is a small shop app, not NASA-level security); never fill logs (keep the log limits); nothing may grow without limit on the user's computer.
 - **Size budgets:** `docs/bloat-budgets.json` (installer, `src/`, approved production dependencies). Never add a production dependency or raise a budget without the owner's approval; `tests/bloatBudget.test.ts` and CI fail otherwise.
 - **Agent skills** live in `.claude/skills/` (list and rules: `docs/AGENT-SKILLS.md`). They never override this file; adding one needs a ticket and a PR.
-- **Agent team** (BA, Architect, Tester, Dev, Security, DevOps; the main session is the PM) lives in `.claude/agents/` and the `team-workflow` skill: see `docs/AGENT-TEAM.md`. Same rules apply; the owner still merges.
+- **Agent team** (Architect, BA, Dev, Tester, Security, DevOps; the main session is the PM; only Dev writes code and opens PRs) lives in `.claude/agents/` and the `team-workflow` skill: see `docs/AGENT-TEAM.md`. Same rules apply; the owner still merges.
