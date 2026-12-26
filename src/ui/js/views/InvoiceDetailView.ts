@@ -20,6 +20,9 @@ export class InvoiceDetailView extends View {
 
     root.append(
       h('header', { class: 'page-head' }, h('h1', {}, inv.invoiceNumber, ' ', statusBadge(inv.status)), h('a', { href: '#/invoices' }, '← All invoices')),
+      ...(inv.syncCheck ? [h('section', { class: 'panel warn', role: 'status' },
+        h('p', {}, `Another PC saved a different amount paid. This PC had ${money(inv.syncCheck.replacedPaid, cur)} paid, and now shows ${money(inv.syncCheck.keptPaid, cur)}. Please check which is right, then correct the amount paid.`),
+        act('I have checked', () => this.s.invoices.dismissSyncCheck(inv.id)))] : []),
       h('section', { class: 'panel' }, DocumentParts.facts([
         ['Customer', inv.customerSnapshot.name], ['From quote', h('a', { href: `#/quotes/${inv.sourceQuoteId}` }, 'View source quote')], ['Subject', inv.subject],
         ['Invoice date', inv.invoiceDate], ['Terms', inv.paymentTerms], ['Due date', inv.dueDate]])),

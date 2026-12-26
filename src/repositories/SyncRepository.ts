@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type BetterSqlite3 from 'better-sqlite3';
 import { BaseRepository } from './BaseRepository';
 import type { Database } from '../infra/Database';
+import { Money } from '../domain/Money';
 import { isNewer, isSyncTime, type Holdings, type Stamp } from '../domain/SyncRules';
 
 /** A table of lines that travel inside their parent record (a quote's lines inside the quote). */
@@ -248,6 +249,7 @@ export class SyncRepository extends BaseRepository {
     const local = this.db.prepare(`SELECT id, syncUpdatedAt FROM ${t} WHERE syncId = ?`).get(rec.id) as { id: number; syncUpdatedAt: string } | undefined;
     if (!isNewer(tomb?.deletedAt, rec.at) || !isNewer(local?.syncUpdatedAt, rec.at)) return false;
     const { cols, vals } = this.importRow(t, kind.refs, rec.row);
+    const replacedPaid = t === 'invoice' && local ? this.paidBefore(local.id, vals[cols.indexOf('paymentMade')]) : null;
     let at = rec.at;
     if (kind.numbered) at = this.settleNumber(t, kind.numbered, cols, vals, rec);
     if (kind.uniqueName) {
@@ -259,6 +261,8 @@ export class SyncRepository extends BaseRepository {
     let id: number;
     if (local) { this.db.prepare(`UPDATE ${t} SET ${cols.map(c => `${c} = ?`).join(', ')}, syncUpdatedAt = ? WHERE id = ?`).run(...vals, at, local.id); id = local.id; }
     else id = Number(this.db.prepare(`INSERT INTO ${t} (${cols.join(', ')}, syncId, syncUpdatedAt) VALUES (${cols.map(() => '?').join(', ')}, ?, ?)`).run(...vals, rec.id, at).lastInsertRowid);
+    if (replacedPaid !== null) this.db.prepare('INSERT OR REPLACE INTO invoice_sync_check (invoiceId, keptPaid, replacedPaid, flaggedAt) VALUES (?, ?, ?, ?)')
+      .run(id, String(vals[cols.indexOf('paymentMade')]), replacedPaid, new Date().toISOString());
     const l = kind.lines;
     if (l) {
       if (!Array.isArray(rec.lines)) throw new Error('bad record');
@@ -274,6 +278,17 @@ export class SyncRepository extends BaseRepository {
     const customer = t === 'customer' ? id : kind.refs.customerId ? vals[cols.indexOf('customerId')] : null;
     if (typeof customer === 'number') customers.add(customer);
     return true;
+  }
+
+  /**
+   * Decides whether an incoming invoice replaces a higher amount paid (#513, owner decision: sync stays newest-wins, but never silently).
+   * @param invoiceId this PC's invoice that is about to be overwritten
+   * @param incoming the amount paid on the incoming record
+   * @returns the amount paid this PC had, when the incoming amount is lower; otherwise null
+   */
+  private paidBefore(invoiceId: number, incoming: SyncValue | undefined): string | null {
+    const mine = (this.db.prepare('SELECT paymentMade FROM invoice WHERE id = ?').get(invoiceId) as { paymentMade: string }).paymentMade;
+    try { return Money.of(String(incoming)).lt(Money.of(mine)) ? mine : null; } catch { return null; }
   }
 
   /**

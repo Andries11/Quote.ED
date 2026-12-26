@@ -27,3 +27,22 @@ export class AutoSave {
     try { await this.save(); } finally { this.running = false; }
   }
 }
+
+/**
+ * Runs saves one after another. A double-click, or an automatic save landing together with the Save button, then never runs two saves at the same time:
+ * the second one starts only when the first has finished, so a new draft is created once and the second save simply updates it (#533).
+ */
+export class SaveQueue {
+  private tail: Promise<unknown> = Promise.resolve();
+
+  /**
+   * Waits for the saves already queued, then runs this one.
+   * @param work the save to run
+   * @returns what the save returns (a failure of an earlier save does not stop this one)
+   */
+  run<T>(work: () => Promise<T>): Promise<T> {
+    const result = this.tail.then(work);
+    this.tail = result.catch(() => undefined);
+    return result;
+  }
+}

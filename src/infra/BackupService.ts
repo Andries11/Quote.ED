@@ -1,7 +1,7 @@
 import BetterSqlite3 from 'better-sqlite3';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { Database } from './Database';
 import { LATEST_SCHEMA_VERSION } from './migrations';
 import { Logger } from './Logger';
@@ -62,13 +62,31 @@ export class BackupService {
    * @param destination where to write the backup (an existing file is replaced)
    */
   async createBackup(destination: string): Promise<void> {
-    if (existsSync(destination)) rmSync(destination);
-    await this.db.raw.backup(destination);
+    // Write to a temporary name and rename it over the old backup at the end, so a failure (USB stick pulled, disk full) never destroys the old one.
+    const live = this.db.path;
+    if (resolve(destination) === resolve(live)) throw new ValidationError('A backup cannot be saved over the live data. Choose another file.');
+    const tmp = `${destination}.writing`;
+    try {
+      rmSync(tmp, { force: true });
+      await this.db.raw.backup(tmp);
+      this.finishCopy(tmp);
+      renameSync(tmp, destination);
+    } catch (e) {
+      rmSync(tmp, { force: true });
+      throw e;
+    }
+    this.logger.info('backup created', { file: basename(destination) });   // base name only: the folder may carry a customer's name (#121)
+  }
+
+  /**
+   * Makes a freshly written backup copy self-contained.
+   * @param destination the copy
+   */
+  private finishCopy(destination: string): void {
     // The live database runs in WAL mode and the copy keeps that setting, which makes SQLite create -shm and -wal files beside it
     // whenever it is opened (#58). Switch the copy to a plain single-file journal so a backup is ONE self-contained file.
     const copy = new BetterSqlite3(destination);
     try { copy.pragma('journal_mode = DELETE'); } finally { copy.close(); }
-    this.logger.info('backup created', { file: basename(destination) });   // base name only: the folder may carry a customer's name (#121)
   }
 
   /**
