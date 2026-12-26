@@ -7,8 +7,11 @@ export class ValidationError extends Error {
 }
 
 export class NotFoundError extends Error {
+  /** The id that was looked for; kept for the log, not shown to the user (#533). */
+  readonly entityId: number | string;
   constructor(entity: string, id: number | string) {
-    super(`${entity} ${id} was not found`);
+    super(`That ${entity.toLowerCase()} was not found. It may have been deleted, or changed on another PC. Go back to the list and try again.`);
+    this.entityId = id;
     this.name = 'NotFoundError';
   }
 }
