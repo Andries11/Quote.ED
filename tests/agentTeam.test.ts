@@ -8,7 +8,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const DIR = '.claude/agents';
-const ROLES = ['business-analyst', 'architect', 'senior-tester', 'senior-dev', 'security-dev', 'devops'];
+const ROLES = ['business-analyst', 'architect', 'senior-tester', 'senior-dev', 'security-dev', 'devops', 'principal-dev'];
 
 describe('T1 role agents are well-formed', () => {
   it.each(ROLES)('%s has matching name, description and tools', (role) => {
@@ -41,7 +41,7 @@ describe('T3 workflow skill and doc cover every role', () => {
     expect(skill).toContain(role);
     expect(doc).toContain(`${role}.md`);
   });
-  it.each(['PM', 'BA', 'Architect', 'Snr. Tester', 'Snr. Dev', 'Security', 'DevOps'])('names the role %s (owner: titles start with the role)', (tag) => {
+  it.each(['PM', 'BA', 'Architect', 'Principal Dev', 'Snr. Tester', 'Snr. Dev', 'Security', 'DevOps'])('names the role %s (owner: titles start with the role)', (tag) => {
     expect(skill).toContain(tag);
     expect(doc).toContain(tag);
   });
@@ -63,8 +63,8 @@ describe('T4 handoff order and who may edit (ticket #499, owner decision 26 Dec 
       expect(canEdit, r).toBe(r === 'senior-dev');
     }
   });
-  it('states the order Architect, BA, dev, tester, BA closes, PM reports', () => {
-    expect(skill).toMatch(/Architect designs -> BA writes tickets -> senior-dev builds[\s\S]*-> senior-tester verifies -> BA reviews the test evidence and closes the ticket/);
+  it('states the order Architect, BA, principal-dev assigns (owner, 26 Dec 2026), dev, tester, BA closes, PM reports', () => {
+    expect(skill).toMatch(/Architect designs -> BA writes tickets -> principal-dev assigns -> senior-dev builds[\s\S]*-> senior-tester verifies -> BA reviews the test evidence and closes the ticket/);
   });
   it('lets the BA close tickets and senior-dev open PRs', () => {
     expect(readFileSync(join(DIR, 'business-analyst.md'), 'utf8')).toContain('state=closed');
@@ -72,5 +72,13 @@ describe('T4 handoff order and who may edit (ticket #499, owner decision 26 Dec 
   });
   it('documents the closing-rule exception in CLAUDE.md', () => {
     expect(readFileSync('CLAUDE.md', 'utf8')).toContain('BA role may close a ticket');
+  });
+  it('DevOps runs releases but never merges the release PR (ticket #503)', () => {
+    const ops = readFileSync(join(DIR, 'devops.md'), 'utf8');
+    expect(ops).toContain('prepare-release.sh');
+    expect(ops).toContain('You never merge it');
+    expect(ops).toContain('except creating and merging PRs');
+    expect(readFileSync(join(DIR, 'principal-dev.md'), 'utf8')).toContain('opens the release PR');
+    expect(tools('devops')).not.toMatch(/\b(Edit|Write)\b/);
   });
 });

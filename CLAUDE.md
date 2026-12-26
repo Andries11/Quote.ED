@@ -30,7 +30,7 @@
 - **`CLAUDE.md` must NEVER exceed 200 lines** (owner rule: it is read in full every session, and a long file gets skimmed). `tests/claudeMd.test.ts`
   fails the build above 200. **Warn the owner** in the PR and in your report as soon as the file reaches **160 lines** (80%), and say its length (`wc -l CLAUDE.md`)
   on every edit after that. If an addition would pass 200, do not add it: shorten, or move detail into `docs/` and leave a one-line pointer.
-- **Releases happen only when the owner asks**, and only the documented way (see `docs/BRANCHING.md`): `scripts/prepare-release.sh X.Y.Z <ticket#>`
+- **Releases happen only when the owner asks**, prepared by the DevOps role and the release PR opened by the Principal Dev (#503), and only the documented way (see `docs/BRANCHING.md`): `scripts/prepare-release.sh X.Y.Z <ticket#>`
   builds a release branch from `master` and pushes only that branch; you open a PR into `master` and the **owner** squash-merges it. Never create release
   tags, push to `master`/`dev`, or edit `master` by hand. (The very first release, v0.2.0, uses the existing `dev` -> `master` PR.)
 - Rolling back a bad version: the *Rollback a version* workflow (or `scripts/rollback.sh`); it pushes a branch and the owner merges the PR. Never rewrite history to remove a version.
@@ -78,4 +78,4 @@ Added after the v0.2.0 release failure, where wrong claims came from local state
 - **"Bloat" means more than size (owner decision):** keep it simple, no over-engineering (this is a small shop app, not NASA-level security); never fill logs (keep the log limits); nothing may grow without limit on the user's computer.
 - **Size budgets:** `docs/bloat-budgets.json` (installer, `src/`, approved production dependencies). Never add a production dependency or raise a budget without the owner's approval; `tests/bloatBudget.test.ts` and CI fail otherwise.
 - **Agent skills** live in `.claude/skills/` (list and rules: `docs/AGENT-SKILLS.md`). They never override this file; adding one needs a ticket and a PR.
-- **Agent team** (Architect, BA, Dev, Tester, Security, DevOps; the main session is the PM; only Dev writes code and opens PRs) lives in `.claude/agents/` and the `team-workflow` skill: see `docs/AGENT-TEAM.md`. Same rules apply; the owner still merges.
+- **Agent team** (Architect, BA, Principal Dev, Dev, Tester, Security, DevOps; the main session is the PM; only Dev writes code and creates/merges PRs into `dev`; DevOps owns GitHub/CI/releases but never creates or merges PRs) lives in `.claude/agents/` and the `team-workflow` skill: see `docs/AGENT-TEAM.md`. Same rules apply; the owner still merges.
