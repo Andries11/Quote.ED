@@ -2,6 +2,17 @@
 
 ## v0.9.1 - 2026-12-26
 
+**What's new for you**
+
+- **PDFs open inside Quote.ED.** Preview PDF and the user guides now open in Quote.ED's own window, so you no longer need another PDF program installed. Download PDF works as before.
+- **No more second copy after updating.** The installer now replaces an older copy that was installed for all users, so you should no longer get two icons, one of which would not open.
+- **Dashboard shows the customer on draft quotes.** The Recent quotes list no longer shows a blank name for a draft.
+- **The payment box shows the balance due**, not the invoice total, and number boxes no longer accept the letter e, + or -.
+- **No more blue border** around the main area.
+- After an update, wait a few seconds before opening the app again.
+
+**Technical changes**
+
 - Preview PDF and the user guides open in Quote.ED's own window (#570) (#571)
 - Installer takes over an older all-users copy, so no second copy or dead icon (#568) (#569)
 - Remove the focus ring from the main area (#567)
