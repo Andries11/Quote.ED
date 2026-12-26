@@ -5,6 +5,7 @@ import { Tracker } from './core/Tracker.js';
 import { Router } from './core/Router.js';
 import { SyncWatch } from './core/SyncWatch.js';
 import { h } from './core/dom.js';
+import { blocksNumberKey, isPlainAmount } from './core/NumberKeys.js';
 import { ThemeButton } from './core/ThemeButton.js';
 import { ThemeStore } from './core/ThemeChoice.js';
 import { OverdueView } from './views/OverdueView.js';
@@ -31,9 +32,17 @@ class App {
   private readonly nav = document.getElementById('nav')!;
   private readonly links = new Map<string, HTMLElement>();
 
+  /** Makes every number box refuse "e", "+" and "-" when typed, and pasted text that is not a plain amount (#562). */
+  private guardNumberBoxes(): void {
+    const isNumberBox = (t: EventTarget | null): boolean => t instanceof HTMLInputElement && t.type === 'number';
+    document.addEventListener('keydown', ev => { if (isNumberBox(ev.target) && blocksNumberKey(ev.key, ev.ctrlKey || ev.metaKey)) ev.preventDefault(); }, true);
+    document.addEventListener('paste', ev => { if (isNumberBox(ev.target) && !isPlainAmount(ev.clipboardData?.getData('text') ?? '')) ev.preventDefault(); }, true);
+  }
+
   start(): void {
     document.getElementById('topbar')!.append(new ThemeButton(document.documentElement, ThemeStore.lazy(() => localStorage)).element());   // Light / Dark / System (#197)
     const router = new Router(document.getElementById('view')!, key => this.highlight(key));
+    this.guardNumberBoxes();   // number boxes refuse e, + and - (#562)
     const ctx = { services: new Services(new ApiClient()), notify: new Notifier(document.getElementById('toasts')!), router };
     router.bind(ctx);
     Tracker.watchErrors();
