@@ -1,9 +1,9 @@
 import { BaseRepository } from './BaseRepository';
 import { parseJson, toJson } from './DocumentRows';
-import type { CustomerSnapshot, DocumentItem, Invoice, InvoiceStatus, SellerSettings, SyncCheck } from '../domain/types';
+import type { CustomerSnapshot, DocumentItem, Invoice, InvoiceStatus, Payment, SellerSettings, SyncCheck } from '../domain/types';
 
-type Row = Omit<Invoice, 'items' | 'customerSnapshot' | 'sellerSnapshot'> & { customerSnapshot: string; sellerSnapshot: string };
-export type NewInvoice = Omit<Invoice, 'id' | 'items' | 'createdAt' | 'updatedAt'>;
+type Row = Omit<Invoice, 'items' | 'customerSnapshot' | 'sellerSnapshot' | 'payments'> & { customerSnapshot: string; sellerSnapshot: string; payments?: string };
+export type NewInvoice = Omit<Invoice, 'id' | 'items' | 'createdAt' | 'updatedAt' | 'payments'>;
 
 export class InvoiceRepository extends BaseRepository {
   private flagTable: boolean | undefined;
@@ -93,6 +93,18 @@ export class InvoiceRepository extends BaseRepository {
     return this.db.prepare("UPDATE invoice SET status = 'OVERDUE', updatedAt = ? WHERE status IN ('ISSUED','PARTIALLY_PAID') AND dueDate < ?").run(this.now(), today).changes;
   }
 
+  /**
+   * Stores the payment list of an invoice together with the amount paid, the balance and the status that follow from it (#178).
+   * @param id the invoice
+   * @param payments the whole new list
+   * @param status the new status
+   * @param paymentMade the total of the list
+   * @param balanceDue the total less the amount paid
+   */
+  setPayments(id: number, payments: Payment[], status: InvoiceStatus, paymentMade: string, balanceDue: string): void {
+    this.db.prepare('UPDATE invoice SET payments=?, status=?, paymentMade=?, balanceDue=?, updatedAt=? WHERE id=?').run(JSON.stringify(payments), status, paymentMade, balanceDue, this.now(), id);
+  }
+
   countByStatus(): Record<string, number> {
     const rows = this.db.prepare('SELECT status, COUNT(*) AS n FROM invoice GROUP BY status').all() as { status: string; n: number }[];
     return Object.fromEntries(rows.map(r => [r.status, r.n]));
@@ -122,6 +134,6 @@ export class InvoiceRepository extends BaseRepository {
   private hydrate(r: Row): Invoice {
     const items = this.db.prepare('SELECT id, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal, unitCost FROM invoice_item WHERE invoiceId = ? ORDER BY position').all(r.id) as DocumentItem[];
     const syncCheck = !this.hasFlagTable() ? null : (this.db.prepare('SELECT keptPaid, replacedPaid FROM invoice_sync_check WHERE invoiceId = ?').get(r.id) as SyncCheck | undefined) ?? null;
-    return { ...r, customerSnapshot: parseJson<CustomerSnapshot>(r.customerSnapshot)!, sellerSnapshot: parseJson<SellerSettings>(r.sellerSnapshot)!, items, syncCheck };
+    return { ...r, customerSnapshot: parseJson<CustomerSnapshot>(r.customerSnapshot)!, sellerSnapshot: parseJson<SellerSettings>(r.sellerSnapshot)!, items, syncCheck, payments: parseJson<Payment[]>(r.payments ?? '[]') ?? [] };
   }
 }
