@@ -110,3 +110,6 @@ A button in a top bar at the top right cycles System, Light, Dark. System follow
 
 ## Edit dialogs save silently for existing records only (ticket #395)
 Customer, product and material edit dialogs autosave 1.5 s after typing stops (same `AutoSave` as the quote builder). New-record dialogs never autosave, because a half-typed record would be a junk record. An invalid form (a required box emptied) is skipped silently; the Save button still explains. Cancel no longer undoes edits already autosaved.
+
+## Release build is read-only; a small job publishes (ticket #150)
+Owner decision, 26 Dec 2026: "We can test 150 with the coming release, go for it". `installer.yml` builds with `contents: read` and no stored token, uploads the installer files as an artifact, and a separate `publish` job (the only one with `contents: write`) downloads them with the `gh` tool (no extra action to trust) and attaches them to the Release without running any project code. `release.yml` is read-only except for the call to the installer. Untested until the next real release (see the PR for how to check).
