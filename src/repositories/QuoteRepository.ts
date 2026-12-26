@@ -47,6 +47,15 @@ export class QuoteRepository extends BaseRepository {
     this.db.prepare('UPDATE quote SET status = ?, startedAt = COALESCE(?, startedAt), updatedAt = ? WHERE id = ?').run(status, startedAt ?? null, this.now(), id);
   }
 
+  /**
+   * Marks issued quotes whose expiry day has passed as expired (#179).
+   * @param today today's date, YYYY-MM-DD
+   * @returns how many quotes were changed
+   */
+  expireIssued(today: string): number {
+    return this.db.prepare("UPDATE quote SET status = 'EXPIRED', updatedAt = ? WHERE status = 'ISSUED' AND expiryDate IS NOT NULL AND expiryDate < ?").run(this.now(), today).changes;
+  }
+
   setSnapshots(id: number, customer: CustomerSnapshot, seller: SellerSettings): void {
     this.db.prepare('UPDATE quote SET customerSnapshot = ?, sellerSnapshot = ? WHERE id = ?').run(toJson(customer), toJson(seller), id);
   }

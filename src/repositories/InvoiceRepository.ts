@@ -75,6 +75,15 @@ export class InvoiceRepository extends BaseRepository {
     this.db.prepare('UPDATE invoice SET status=?, paymentMade=?, balanceDue=?, updatedAt=? WHERE id=?').run(status, paymentMade, balanceDue, this.now(), id);
   }
 
+  /**
+   * Marks unpaid or part-paid invoices whose due day has passed as overdue (#179). Amounts are not touched.
+   * @param today today's date, YYYY-MM-DD
+   * @returns how many invoices were changed
+   */
+  markOverdue(today: string): number {
+    return this.db.prepare("UPDATE invoice SET status = 'OVERDUE', updatedAt = ? WHERE status IN ('ISSUED','PARTIALLY_PAID') AND dueDate < ?").run(this.now(), today).changes;
+  }
+
   countByStatus(): Record<string, number> {
     const rows = this.db.prepare('SELECT status, COUNT(*) AS n FROM invoice GROUP BY status').all() as { status: string; n: number }[];
     return Object.fromEntries(rows.map(r => [r.status, r.n]));
