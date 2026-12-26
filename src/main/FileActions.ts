@@ -11,6 +11,7 @@ import { diagnosticsFileName, diagnosticsFolder } from '../infra/DiagnosticsServ
 import { backupFileName } from './backupName';
 import { PreviewFolder } from './PreviewFolder';
 import { GuideFiles, type GuideLanguage } from './GuideFiles';
+import type { PdfViewer } from './PdfPreviewWindow';
 
 export interface AppDirs { data: string; logos: string; exports: string; backups: string }
 
@@ -26,8 +27,10 @@ export class FileActions {
    * @param diagnostics the diagnostics service (builds the support file)
    * @param previews the temporary preview folder (cleared at start and quit)
    * @param guides where the two user-guide PDFs are
+   * @param viewer shows a PDF in the app's own window (#570); the default hands the file to the system's PDF program
    */
-  constructor(private readonly dirs: AppDirs, private readonly settings: SettingsService, private readonly backup: BackupService, private readonly diagnostics: DiagnosticsService, private readonly previews: PreviewFolder = new PreviewFolder(), private readonly guides: GuideFiles = new GuideFiles('')) {}
+  constructor(private readonly dirs: AppDirs, private readonly settings: SettingsService, private readonly backup: BackupService, private readonly diagnostics: DiagnosticsService, private readonly previews: PreviewFolder = new PreviewFolder(), private readonly guides: GuideFiles = new GuideFiles(''),
+    private readonly viewer: PdfViewer = { open: p => shell.openPath(p), release: () => undefined }) {}
 
   /**
    * Lets the user pick a logo and keeps our own copy of it.
@@ -46,15 +49,16 @@ export class FileActions {
   }
 
   /**
-   * Writes a PDF to the preview folder and opens it in the system PDF viewer.
+   * Writes a PDF to the preview folder and shows it in the app's own preview window (#570).
    * @param pdf the rendered quote or invoice
-   * @returns the file path, or a friendly error if no viewer could open it
+   * @returns the file path, or a friendly error if the file could not be written or shown
    */
   async previewPdf(pdf: PdfResult): Promise<IpcResult> {
     const file = join(this.previews.path, pdf.fileName);   // cleared at start and quit (#149)
+    this.viewer.release();                                  // an earlier preview of the same file must let go of it first
     try { writeFileSync(file, pdf.data); } catch { return { ok: false, message: LOCKED_PDF }; }
-    const err = await shell.openPath(file);
-    return err ? { ok: false, message: 'The PDF was created but no PDF viewer could open it.' } : { ok: true, value: file };
+    const err = await this.viewer.open(file, pdf.fileName);
+    return err ? { ok: false, message: 'The PDF was created but could not be shown.' } : { ok: true, value: file };
   }
 
   /**
@@ -134,14 +138,14 @@ export class FileActions {
   }
 
   /**
-   * Opens one of the two user guides in the system PDF viewer (ticket #171).
+   * Opens one of the two user guides in the app's own preview window (tickets #171, #570).
    * @param language the validated language, "en" or "af"
    * @returns the file path, or a friendly error when the file is missing or no PDF viewer could open it
    */
   async openGuide(language: GuideLanguage): Promise<IpcResult> {
     const file = this.guides.pathFor(language);
     if (!existsSync(file)) return { ok: false, message: 'The guide file was not found. Please ask your developer to reinstall the app.' };
-    const err = await shell.openPath(file);
-    return err ? { ok: false, message: 'The guide could not be opened because no PDF viewer is available on this computer.' } : { ok: true, value: file };
+    const err = await this.viewer.open(file, 'User guide');
+    return err ? { ok: false, message: 'The guide could not be opened.' } : { ok: true, value: file };
   }
 }

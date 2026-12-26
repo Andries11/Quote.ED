@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.9.1 - 2026-12-26
+
+- Preview PDF and the user guides open in Quote.ED's own window (#570) (#571)
+- Installer takes over an older all-users copy, so no second copy or dead icon (#568) (#569)
+- Remove the focus ring from the main area (#567)
+- Show draft customer names in the Dashboard's Recent quotes (#565)
+- Payment box shows the balance due; number boxes refuse e, + and - (#562) (#563)
+- Sync dev with master after v0.9.0 (#560)
+
 ## v0.9.0 - 2026-12-26
 
 **What's new for you**

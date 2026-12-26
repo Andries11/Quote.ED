@@ -1,6 +1,6 @@
 {
   "name": "leather-quoting-system",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "Standalone VAT-free quoting and invoicing for a leather business",
   "main": "dist/main/main.js",
   "private": true,
@@ -52,6 +52,8 @@
     },
     "nsis": {
       "oneClick": true,
+      "perMachine": false,
+      "include": "build/installer.nsh",
       "artifactName": "Quote.ED-Setup-${version}.${ext}"
     },
     "npmRebuild": false,

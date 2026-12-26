@@ -7,6 +7,7 @@ import { QuoteCalculator } from '../domain/QuoteCalculator';
 import { StatusRules, INVOICEABLE_QUOTE_STATUSES } from '../domain/StatusRules';
 import { Clock, addDays } from '../domain/Clock';
 import { Money } from '../domain/Money';
+import { MoneyFormatter } from '../domain/MoneyFormatter';
 import { NotFoundError, ValidationError } from '../domain/errors';
 import { randomUUID } from 'node:crypto';
 import { Validators } from './Validators';
@@ -207,7 +208,12 @@ export class InvoiceService {
     if (earlier.gt(Money.zero())) current = [{ id: randomUUID(), date: inv.updatedAt.slice(0, 10), amount: earlier.round().toString(), method: 'Earlier payments', note: '' }, ...current];
     const list = change(current);
     const paid = total(list).round().toString();
-    const balance = this.calculator.balanceDue(inv.finalTotal, paid);   // validates 0 ≤ paid ≤ total
+    if (Money.of(paid).gt(Money.of(inv.finalTotal))) {   // worded for a list of payments (#562); the calculator's own message is about one "total paid" box
+      const fmt = new MoneyFormatter(inv.currencyCode);
+      throw new ValidationError(`The payments would add up to ${fmt.format(paid)}, which is more than the invoice total of ${fmt.format(inv.finalTotal)}. `
+        + `${fmt.format(Money.of(inv.finalTotal).minus(total(current)).round().toString())} was still due before this change.`, 'amount');
+    }
+    const balance = this.calculator.balanceDue(inv.finalTotal, paid);
     const status: InvoiceStatus = Money.of(balance).isZero() ? 'PAID' : Money.of(paid).gt(Money.zero()) ? 'PARTIALLY_PAID'
       : inv.status === 'PAID' || inv.status === 'PARTIALLY_PAID' ? 'ISSUED' : inv.status;
     this.database.transaction(() => { this.invoices.setPayments(id, list, status, paid, balance); this.invoices.clearSyncCheck(id); });   // set by hand: nothing left to check (#513)

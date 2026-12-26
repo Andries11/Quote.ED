@@ -49,6 +49,7 @@ body { margin: 0; display: grid; grid-template-columns: 220px 1fr; height: 100vh
 .sidebar a[aria-current="page"] { background: var(--side-current); border-left-color: var(--side-mark); font-weight: 600; color: var(--on-brand); }
 
 main { padding: 14px 32px 90px; overflow-y: auto; outline: none; }
+main:focus-visible { outline: none; }   /* the Router focuses <main> after each screen change; the ring is for real controls (#566) */
 h1 { margin: 0; font-size: 26px; } h2 { font-size: 17px; margin: 0 0 12px; } h3 { font-size: 15px; }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
 .muted { color: var(--muted); } .num { text-align: right; font-variant-numeric: tabular-nums; } .pre { white-space: pre-wrap; }
