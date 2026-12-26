@@ -1,6 +1,6 @@
 {
   "name": "leather-quoting-system",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "description": "Standalone VAT-free quoting and invoicing for a leather business",
   "main": "dist/main/main.js",
   "private": true,
