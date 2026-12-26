@@ -390,6 +390,7 @@ export default {
       ],
       notes: [
         { kind: 'tip', text: 'A PC away from the shop keeps working. Its changes are copied when it is back on the shop network.' },
+        { kind: 'note', text: 'One person at a time: when you open a customer, quote, invoice payment, product, material or unit to edit it, and another PC is already editing that same record, the app says "<name> is being edited on PC <PC name>. Try again later." Press Try again once they have finished, or View only to look without changing anything. There is no way to edit it anyway. Only that one record is locked, never the whole screen. If the other PCs cannot be asked (they are off, away from the shop, or sync is off), you can still edit, with a small note; when the PCs meet again, the newest save wins.' },
         { kind: 'note', text: 'If a record cannot be copied, the list on this page says so in plain words, for example that a customer\'s province or postal code must be corrected on the Customers screen. Everything else is still copied. "Could not reach this PC" means a real connection problem (check that Quote.ED is open on that PC and that the Windows Firewall allows it on private networks).' },
       ],
     },

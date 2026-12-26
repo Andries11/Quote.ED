@@ -143,3 +143,6 @@ Owner decision, 26 Dec 2026: "print CANCELLED, drop Balance Due". A cancelled in
 ## Payment set back to 0 returns the invoice to Issued (ticket #318)
 Owner decision, 26 Dec 2026: "Issued". Setting or correcting the amount paid back to R0 on a part-paid invoice returns it to Issued with the full balance due (it no longer stays Partially paid). An overdue invoice with nothing paid stays Overdue, and the automatic check from #179 marks an issued one Overdue again once its due date has passed.
 
+## Record edit lock between PCs (ticket #546)
+Owner request, 26 Dec 2026 (by voice): if a record is open for editing on one PC, another PC that opens the same record is told to try again later, so two people never edit the same record at once. One lock per record (never per screen or tab), covering customers, quotes, invoices (payments), products, materials and unit lists; the second PC gets exactly Try again and View only, with no "edit anyway". It is a polite warning, not a guarantee: a PC that cannot be reached (off, away, sync off, an older version) cannot be asked, so editing is allowed with a small note, and then "newest edit wins" still applies. A lock is released when the screen closes and after 10 idle minutes. Design and limits: `docs/SYNC.md`.
+

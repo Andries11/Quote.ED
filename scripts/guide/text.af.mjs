@@ -391,6 +391,7 @@ export default {
       ],
       notes: [
         { kind: 'tip', text: '\'n Rekenaar weg van die winkel werk steeds. Sy veranderinge word gekopieer wanneer dit terug is op die winkel se netwerk.' },
+        { kind: 'note', text: 'Een persoon op \'n slag: wanneer jy \'n kliënt, kwotasie, faktuurbetaling, produk, materiaal of eenheid oopmaak om te wysig, en \'n ander rekenaar reeds daardie selfde rekord wysig, sê die program "<naam> is being edited on PC <rekenaarnaam>. Try again later." Druk "Try again" wanneer hulle klaar is, of "View only" om net te kyk sonder om iets te verander. Daar is geen manier om dit tog te wysig nie. Net daardie een rekord is gesluit, nooit die hele skerm nie. As die ander rekenaars nie gevra kan word nie (hulle is af, weg van die winkel, of sinkronisering is af), kan jy steeds wysig, met \'n klein nota; wanneer die rekenaars weer ontmoet, wen die nuutste stoor.' },
         { kind: 'note', text: 'As \'n rekord nie gekopieer kan word nie, sê die lys op hierdie bladsy dit in gewone woorde, byvoorbeeld dat \'n kliënt se provinsie of poskode op die "Customers"-skerm reggemaak moet word. Alles anders word steeds gekopieer. "Could not reach this PC" beteken \'n regte verbindingsprobleem (kyk dat Quote.ED op daardie rekenaar oop is en dat Windows Firewall dit op private netwerke toelaat).' },
       ],
     },
