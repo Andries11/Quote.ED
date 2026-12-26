@@ -33,7 +33,7 @@ senior-dev builds one ticket on its own branch: tests first, code, local checks 
 In ONE message: senior-tester (checks each Given/When/Then, reports evidence), security-dev (diff review, Sensitive), and optionally `code-review-two-axis`. Blocking findings go back to senior-dev once, as new commits on the same branch; anything unrelated becomes a NEW ticket, not a fix.
 
 ## 5. Close and report
-business-analyst reads the tester's evidence. Happy: it comments the evidence on the ticket and closes it. Not happy: back to senior-dev. The PR is still reviewed and merged by the owner (**Gate G2**). You never merge. Then report to the owner: what was done, evidence, anything UNTESTED, PR link.
+business-analyst reads the tester's evidence. Happy: it comments the evidence on the ticket and closes it. Not happy: back to senior-dev. The owner reviews PRs (**Gate G2**); once CI is green and there is no conflict, the Dev may merge its own PR into `dev` (owner decision, 26 Dec 2026). You never merge, and nobody merges into `master` or a release PR. Then report to the owner: what was done, evidence, anything UNTESTED, PR link.
 
 ## Role names (owner decision: tell the roles apart)
 Every piece of work starts its title with the role doing it, then a dash, then the work: `PM`, `BA`, `Architect`, `Snr. Tester`, `Snr. Dev`, `Security`, `DevOps`, e.g. `Snr. Dev - Fixing discount rounding`. Apply it to each handoff message you post (first line), to any thread or sub-task you open for a role, and to the role's own report title. Your own messages to the owner start with `PM - `.

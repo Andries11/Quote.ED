@@ -26,7 +26,7 @@ Architect (|| Security || DevOps) -> G1 (owner, only if needed) -> BA tickets ->
 ```
 Parallel = read-only roles started in one message. Several chunks on different files = several Dev workers (in the project thread: more "Snr. Dev - ..." threads), one ticket and branch each. **Fast path:** docs/typo/one-file changes with no database, IPC, dependency or security impact skip the Architect; the ticket, PR and checks still apply.
 
-**Closing rule changed (#499, owner decision):** before, tickets closed only when a release merged into `master`. Now the BA closes a ticket on the Tester's evidence, before the owner merges the PR. Assistants still never merge or approve a PR. `Closes #N` lines stay in PR bodies; they are harmless on an already-closed ticket.
+**Closing rule changed (#499, owner decision):** before, tickets closed only when a release merged into `master`. Now the BA closes a ticket on the Tester's evidence, before the owner merges the PR. Assistants never approve a PR and never merge into `master` or a release PR. **Owner decision, 26 Dec 2026: a Dev may merge its own ready PR into `dev` once CI is green and there is no conflict**; the release branch stays the owner's until they say otherwise. `Closes #N` lines stay in PR bodies; they are harmless on an already-closed ticket.
 
 ## What is and is not possible (be honest)
 - Subagents run in their own context and return one final message. The owner cannot talk to a subagent while it runs; comments are read by the PM at the next handoff. Keep steps short so that wait is short.
