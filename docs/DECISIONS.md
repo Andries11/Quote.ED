@@ -110,3 +110,42 @@ A button in a top bar at the top right cycles System, Light, Dark. System follow
 
 ## Edit dialogs save silently for existing records only (ticket #395)
 Customer, product and material edit dialogs autosave 1.5 s after typing stops (same `AutoSave` as the quote builder). New-record dialogs never autosave, because a half-typed record would be a junk record. An invalid form (a required box emptied) is skipped silently; the Save button still explains. Cancel no longer undoes edits already autosaved.
+
+## Release build is read-only; a small job publishes (ticket #150)
+Owner decision, 26 Dec 2026: "We can test 150 with the coming release, go for it". `installer.yml` builds with `contents: read` and no stored token, uploads the installer files as an artifact, and a separate `publish` job (the only one with `contents: write`) downloads them with the `gh` tool (no extra action to trust) and attaches them to the Release without running any project code. `release.yml` is read-only except for the call to the installer. Untested until the next real release (see the PR for how to check).
+## Update now shows an installer progress window (ticket #471)
+Owner decision, 26 Dec 2026: "button and progress bar". The Install now and restart button (#495) now runs the installer WITH its window (`quitAndInstall(false, true)`): a small progress-only window shows while the update installs, and the app starts again by itself when it is done, so there is no blank gap. For that the installer is a one-click NSIS installer (`oneClick: true`), so a first install no longer asks for an install folder (it installs for the current user). An update installed when the app is closed (no button) still runs quietly. Untested on a real Windows PC until a release with it has been installed and updated once.
+
+## A new invoice prints today's banking details (ticket #319)
+Owner decision, 26 Dec 2026: "use today's details from Settings". When a quote is converted, the invoice's frozen seller copy keeps the quote's details except the banking details (free text and the five structured fields), which are taken from Settings at that moment. After that the invoice is frozen like any issued document. The quote keeps the banking details it was issued with. Changes the wording of #238 ("documents issued before print exactly as before"): that still holds for existing invoices; only invoices created from now on take current banking details.
+
+## Payment history on an invoice (ticket #178)
+Owner decision, 26 Dec 2026: "add history". Each payment is kept with its date, amount, method (EFT, Cash, Card, Other or blank) and a note, and can be corrected or removed; the amount paid, balance and status always follow the list. Old invoices keep their total as an "Earlier payments" line. The PDF is unchanged (total only).
+
+## Ask before saving a customer who has documents (ticket #177)
+Owner decision, 26 Dec 2026: "Ask before saving". Since #376 a customer edit changes the customer details on ALL their quotes and invoices. Pressing Save on a customer who has any quote or invoice now asks "Change this customer everywhere?" (how many documents; prices and totals stay as issued), with Cancel and Save the change. A customer with no documents saves as before. The quiet autosave of #395 is switched off for customers who have documents, because it would change all documents without asking.
+
+## Expired and Overdue are also set automatically (ticket #179)
+Owner decision, 26 Dec 2026: yes. `StatusSweepService` marks ISSUED quotes whose expiry date is before today as EXPIRED, and ISSUED or PARTIALLY_PAID invoices whose due date is before today as OVERDUE, at start-up and then every hour while the app is open. The expiry or due day itself is still valid; drafts, accepted quotes and other invoices are left alone; amounts are untouched; the manual buttons still work.
+
+## Data safety found by the pre-handover sweep (tickets #509, #513 to #533)
+Owner request: probable and improbable scenarios (crashes, power cuts, bad input, two PCs) before the app goes to a non-technical customer. Decisions and rules that came out of it:
+- A power cut must not lose saved work: `synchronous = FULL` (#518). A failed backup never destroys the old one and a backup cannot overwrite the live file (#514); a failed open closes its connection (#515).
+- The safety copy before an upgrade is written to a temp name, flushed, then renamed over any older copy (#520); all pending migrations run in one transaction, all or nothing (#521). See `docs/DATABASE-CHANGES.md`.
+- Windows device names (Con, Prn, Aux, Nul, ...) in a file name get an underscore after the device part: "Con.Smith" becomes "Con_.Smith" (#530). Emoji are not split in file names (#529). A PDF that is open in another program gives a plain message to close it and try again (#533).
+- Input checks: payment terms are read only as "net N" or "N days" (#524); impossible dates, an unknown discount type and customer names that are only invisible characters are refused (#525, #526, #528); a payment corrected back to 0 reverts the status (#522); garbage payment text gives a friendly message (#523); empty search text is safe (#527); a double-click never creates two drafts or customers (#533).
+- Logs: the redactor no longer freezes on huge text (#516) and diagnostics survive the clock going backwards (#517). The Overdue screens are no longer capped at 500 quotes (#519).
+- Sync: see `docs/SYNC.md` (#513 amount-paid flag, #531, #532, #506).
+
+## A cancelled invoice prints CANCELLED and no Balance Due (ticket #317)
+Owner decision, 26 Dec 2026: "print CANCELLED, drop Balance Due". A cancelled invoice's PDF is headed "CANCELLED INVOICE" and has no Balance Due line (its stored balance is R0.00, which read as "settled"). The total and the payment made still print. Every other status prints as before. This replaces the printed zero balance that #180 required.
+
+## Payment set back to 0 returns the invoice to Issued (ticket #318)
+Owner decision, 26 Dec 2026: "Issued". Setting or correcting the amount paid back to R0 on a part-paid invoice returns it to Issued with the full balance due (it no longer stays Partially paid). An overdue invoice with nothing paid stays Overdue, and the automatic check from #179 marks an issued one Overdue again once its due date has passed.
+
+## Record edit lock between PCs (ticket #546)
+Owner request, 26 Dec 2026 (by voice): if a record is open for editing on one PC, another PC that opens the same record is told to try again later, so two people never edit the same record at once. One lock per record (never per screen or tab), covering customers, quotes, invoices (payments), products, materials and unit lists; the second PC gets exactly Try again and View only, with no "edit anyway". It is a polite warning, not a guarantee: a PC that cannot be reached (off, away, sync off, an older version) cannot be asked, so editing is allowed with a small note, and then "newest edit wins" still applies. A lock is released when the screen closes and after 10 idle minutes. Design and limits: `docs/SYNC.md`.
+
+## Replaced edits list on the Sync screen (ticket #547)
+Owner request, 26 Dec 2026 (by voice), as the safety net for the edit lock: when sync replaces a record that was also changed on another PC, "newest edit wins" still holds, but this PC keeps the version it lost (record name, which PC replaced it, when, old and kept values side by side) in a Replaced edits list, so nothing typed is silently lost. Nothing is re-applied automatically: the owner types the change in again by hand and marks the entry dealt with. The list is local to the PC (not synced), keeps the newest 100 entries for up to 90 days, and says when older ones were dropped. A lower amount paid keeps its own flag (#513) and is not listed twice. Details and migration 20: `docs/SYNC.md`, `docs/DATABASE-CHANGES.md`.
+

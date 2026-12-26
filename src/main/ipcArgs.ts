@@ -32,12 +32,15 @@ export const ARG_RULES: Readonly<Record<string, readonly Kind[]>> = {
   'QuoteService.changeStatus': ['id', 'text'], 'QuoteService.get': ['id'], 'QuoteService.search': ['searchText', 'optText'],
   'InvoiceService.convertFromQuote': ['id'], 'InvoiceService.get': ['id'], 'InvoiceService.search': ['searchText', 'optText'],
   'InvoiceService.changeStatus': ['id', 'text'], 'InvoiceService.recordPayment': ['id', 'text'],
+  'InvoiceService.addPayment': ['id', 'object'], 'InvoiceService.editPayment': ['id', 'text', 'object'], 'InvoiceService.removePayment': ['id', 'text'], 'InvoiceService.dismissSyncCheck': ['id'],
   'DashboardService.load': [], 'DashboardService.jobBoard': [],
   'FinanceService.sales': ['optText', 'optText'],
   'UpdateService.status': [], 'UpdateService.checkNow': [], 'UpdateService.install': [], 'UpdateService.setEnabled': ['any'],      // setEnabled validates its own boolean ("Invalid setting.")
   'WhatsNewService.pending': [], 'WhatsNewService.acknowledge': [],
   'SyncService.status': [], 'SyncService.startGroup': [], 'SyncService.join': ['text', 'optFlag'], 'SyncService.setOn': ['any'],   // setOn takes only true as "on"
   'SyncService.leave': [], 'SyncService.syncNow': [],
+  'SyncService.replacedEdits': [], 'SyncService.markReplacedEdit': ['id', 'optFlag'], 'SyncService.clearReplacedNote': [],   // #547
+  'RecordLockService.acquire': ['text', 'id'], 'RecordLockService.renew': ['text', 'id'], 'RecordLockService.release': ['text', 'id'],
   'DiagnosticsService.recordEvent': ['any'], 'DiagnosticsService.recent': ['optObject'], 'DiagnosticsService.summary': [], 'DiagnosticsService.clear': [], 'DiagnosticsService.storage': [],
 };
 

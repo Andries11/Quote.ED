@@ -65,14 +65,15 @@ describe('R3 the calls the screens really make', () => {
     ['ProductService', 'getMaterials', [2]], ['ProductService', 'setMaterials', [2, [{ materialId: 1, quantityRequired: '2' }]]], ['MaterialService', 'update', [1, {}]],
     ['QuoteService', 'calculate', [{ items: [], discountType: 'NONE', discountValue: '0' }]], ['QuoteService', 'createDraft', [{ customerId: null, items: [] }]],
     ['QuoteService', 'updateDraft', [4, {}]], ['QuoteService', 'amendInProduction', [4, {}]], ['QuoteService', 'issue', [4]], ['QuoteService', 'changeStatus', [4, 'ACCEPTED']], ['QuoteService', 'get', [4]], ['QuoteService', 'search', ['', undefined]], ['QuoteService', 'search', ['x', 'DRAFT']],
-    ['InvoiceService', 'convertFromQuote', [4]], ['InvoiceService', 'get', [1]], ['InvoiceService', 'search', ['', 'PAID']], ['InvoiceService', 'changeStatus', [1, 'ISSUED']], ['InvoiceService', 'recordPayment', [1, '100.50']],
+    ['InvoiceService', 'convertFromQuote', [4]], ['InvoiceService', 'get', [1]], ['InvoiceService', 'search', ['', 'PAID']], ['InvoiceService', 'changeStatus', [1, 'ISSUED']], ['InvoiceService', 'recordPayment', [1, '100.50']], ['InvoiceService', 'addPayment', [1, { date: '2026-03-05', amount: '10' }]], ['InvoiceService', 'editPayment', [1, 'p1', { date: '2026-03-05', amount: '10' }]], ['InvoiceService', 'removePayment', [1, 'p1']], ['InvoiceService', 'dismissSyncCheck', [1]],
     ['ProductionUnitService', 'list', []], ['ProductionUnitService', 'add', ['weeks']], ['ProductionUnitService', 'rename', [1, 'working days']], ['ProductionUnitService', 'remove', [1]],
     ['MaterialUnitService', 'list', []], ['MaterialUnitService', 'add', ['pair']], ['MaterialUnitService', 'rename', [1, 'metre']], ['MaterialUnitService', 'remove', [1]],
     ['SettingsService', 'load', []], ['SettingsService', 'update', [{ businessName: 'X' }]], ['DashboardService', 'load', []], ['DashboardService', 'jobBoard', []], ['FinanceService', 'sales', ['2026-03-01', '2026-03-31']],
     ['UpdateService', 'status', []], ['UpdateService', 'checkNow', []], ['UpdateService', 'install', []], ['UpdateService', 'setEnabled', [true]],
     ['WhatsNewService', 'pending', []], ['WhatsNewService', 'acknowledge', []],
     ['SyncService', 'status', []], ['SyncService', 'startGroup', []], ['SyncService', 'join', ['k7qm 3xrd 9pwa', false]], ['SyncService', 'join', ['K7QM-3XRD-9PWA', true]],   // #384
-    ['SyncService', 'setOn', [true]], ['SyncService', 'leave', []], ['SyncService', 'syncNow', []],
+    ['SyncService', 'setOn', [true]], ['SyncService', 'leave', []], ['SyncService', 'syncNow', []], ['SyncService', 'replacedEdits', []], ['SyncService', 'markReplacedEdit', [3, true]], ['SyncService', 'markReplacedEdit', [3]], ['SyncService', 'clearReplacedNote', []],
+    ['RecordLockService', 'acquire', ['customer', 7]], ['RecordLockService', 'renew', ['quote', 12]], ['RecordLockService', 'release', ['production_unit', 3]],   // #546
     ['DiagnosticsService', 'recent', [{ level: 'ERROR', search: 'x', limit: 200 }]], ['DiagnosticsService', 'recent', []], ['DiagnosticsService', 'summary', []], ['DiagnosticsService', 'storage', []], ['DiagnosticsService', 'clear', []],
     ['DiagnosticsService', 'recordEvent', [{ type: 'nav', name: 'quotes' }]],
   ];

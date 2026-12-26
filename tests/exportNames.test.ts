@@ -19,13 +19,15 @@ import { acceptedQuote, memoryApp, seedQuote } from './helpers';
 
 describe('file and folder names (#244)', () => {
   it('F8: Windows reserved device names get a suffix in the folder name (#261)', () => {
-    for (const n of ['Con', 'PRN', 'aux', 'Nul', 'COM1', 'com9', 'LPT1', 'lpt9', 'Con.Smith']) expect(customerFolder(n)).toBe(`${n}_`);
+    for (const n of ['Con', 'PRN', 'aux', 'Nul', 'COM1', 'com9', 'LPT1', 'lpt9']) expect(customerFolder(n)).toBe(`${n}_`);
+    expect(customerFolder('Con.Smith')).toBe('Con_.Smith');   // owner decision on #530: the underscore goes after the device name, or the folder is still a device on Windows
   });
   it('F8: names that merely contain or resemble a device name are left alone (#261)', () => {
     for (const n of ['Connie', 'Aux Trading', 'COM10', 'COM0', 'Nulla', 'Anandi Richter']) expect(customerFolder(n)).toBe(n);
   });
   it('F9: the other device names CPython lists, and spaces before the dot, get the suffix too (#322)', () => {
-    for (const n of ['COM¹', 'com²', 'COM³', 'LPT¹', 'lpt²', 'LPT³', 'CONIN$', 'conout$', 'Con .Smith', 'nul  .txt', 'LPT³.doc']) expect(customerFolder(n), n).toBe(`${n.replace(/\s+/g, ' ')}_`);
+    for (const n of ['COM¹', 'com²', 'COM³', 'LPT¹', 'lpt²', 'LPT³', 'CONIN$', 'conout$']) expect(customerFolder(n), n).toBe(`${n}_`);
+    for (const [n, want] of [['Con .Smith', 'Con_ .Smith'], ['nul  .txt', 'nul_ .txt'], ['LPT³.doc', 'LPT³_.doc']]) expect(customerFolder(n), n).toBe(want);   // #530
   });
   it('F9: COM0, LPT0 and names that only start like a device name are still left alone (#322)', () => {
     for (const n of ['COM0', 'LPT0', 'CONIN', 'Conout Saddles', 'Con Smith', 'COM¹0', 'LPT⁴']) expect(customerFolder(n), n).toBe(n);

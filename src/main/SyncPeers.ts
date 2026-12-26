@@ -58,6 +58,18 @@ export class SyncPeers {
     return [...this.peers.values()].sort((a, b) => a.name.localeCompare(b.name)).map(p => ({ name: p.name, online: t - p.seenAt < ONLINE_MS, lastSync: p.lastSync, problem: p.problem }));
   }
 
+  /**
+   * Asks every other PC of the group the same thing, at once (the record edit lock, #546). A PC not heard for a while is not asked: it counts as `unasked`.
+   * @param f asks one PC; it must not throw
+   * @param unasked what to report for a PC that is not online or runs another version
+   * @returns one result per known PC (none when no other PC was ever heard)
+   */
+  async askAll<T>(f: (send: (q: object) => Promise<unknown>) => Promise<T>, unasked: T): Promise<T[]> {
+    const a = this.d.active();
+    const t = this.d.now();
+    return Promise.all([...this.peers.values()].map(p => !a || t - p.seenAt >= ONLINE_MS || p.schema !== this.d.schema ? Promise.resolve(unasked) : f(q => a.link.ask(p.address, p.port, q))));
+  }
+
   /** Forgets every other PC and the shown problems (this PC left the group). */
   clear(): void {
     this.peers.clear();
@@ -111,7 +123,7 @@ export class SyncPeers {
     const a = this.d.active();
     if (!a) return;
     try {
-      const r = await this.d.exchange.pullFrom(q => a.link.ask(p.address, p.port, q));
+      const r = await this.d.exchange.pullFrom(q => a.link.ask(p.address, p.port, q), p.name);
       p.lastSync = new Date(this.d.now()).toISOString();
       p.waits = r.waiting > 0 ? (p.waits ?? 0) + 1 : 0;   // records waiting 3 pulls in a row are shown (#420)
       p.problem = [p.waits >= 3 ? `${r.waiting} record${r.waiting === 1 ? ' is' : 's are'} waiting for other records that have not arrived yet.` : '', r.clockGap ? `The clocks of this PC and ${p.name} differ by about ${r.clockGap}. Set the right time in Windows: Settings > Time & language > Date & time > Set time automatically.` : ''].filter(Boolean).join(' ') || null;   // both when both apply

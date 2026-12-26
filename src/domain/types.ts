@@ -109,6 +109,9 @@ export interface QuoteInput {
   notes?: string; terms?: string; items: ItemInput[];
 }
 
+/** One payment on an invoice (ticket #178). */
+export interface Payment { id: string; date: string; amount: string; method: string; note: string }
+
 export interface Invoice {
   id: number; invoiceNumber: string; sourceQuoteId: number; customerId: number | null;
   invoiceDate: string; dueDate: string; status: InvoiceStatus; paymentTerms: string; subject: string;
@@ -116,6 +119,13 @@ export interface Invoice {
   paymentMade: string; finalTotal: string; balanceDue: string; currencyCode: string; notes: string; terms: string;
   customerSnapshot: CustomerSnapshot; sellerSnapshot: SellerSettings;
   createdAt: string; updatedAt: string; items: DocumentItem[];
+  /** Set on this PC when sync replaced a higher amount paid with a lower one (#513); null or left out when nothing needs checking. */
+  syncCheck?: SyncCheck | null;
+  /** The payments one by one (#178); empty on an invoice whose amount paid was entered before this list existed. */
+  payments: Payment[];
 }
+
+/** Amounts paid when sync replaced one with another on an invoice: what is shown now, and what this PC had before. */
+export interface SyncCheck { keptPaid: string; replacedPaid: string }
 
 export interface Totals { subtotal: string; discountAmount: string; finalTotal: string; lineTotals: string[] }

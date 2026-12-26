@@ -1,11 +1,13 @@
 import { BaseRepository } from './BaseRepository';
 import { parseJson, toJson } from './DocumentRows';
-import type { CustomerSnapshot, DocumentItem, Invoice, InvoiceStatus, SellerSettings } from '../domain/types';
+import type { CustomerSnapshot, DocumentItem, Invoice, InvoiceStatus, Payment, SellerSettings, SyncCheck } from '../domain/types';
 
-type Row = Omit<Invoice, 'items' | 'customerSnapshot' | 'sellerSnapshot'> & { customerSnapshot: string; sellerSnapshot: string };
-export type NewInvoice = Omit<Invoice, 'id' | 'items' | 'createdAt' | 'updatedAt'>;
+type Row = Omit<Invoice, 'items' | 'customerSnapshot' | 'sellerSnapshot' | 'payments'> & { customerSnapshot: string; sellerSnapshot: string; payments?: string };
+export type NewInvoice = Omit<Invoice, 'id' | 'items' | 'createdAt' | 'updatedAt' | 'payments'>;
 
 export class InvoiceRepository extends BaseRepository {
+  private flagTable: boolean | undefined;
+
   insert(inv: NewInvoice, items: Omit<DocumentItem, 'id'>[]): number {
     const now = this.now();
     const info = this.db.prepare(`INSERT INTO invoice (invoiceNumber, sourceQuoteId, customerId, invoiceDate, dueDate, status, paymentTerms, subject,
@@ -71,8 +73,36 @@ export class InvoiceRepository extends BaseRepository {
     this.db.prepare('UPDATE invoice SET customerSnapshot = ? WHERE id = ?').run(toJson(customer), id);
   }
 
+  /**
+   * Saves status and payment.
+   * @param id the invoice
+   * @param status its new status
+   * @param paymentMade the total paid
+   * @param balanceDue what is still owed
+   */
   updateStatusAndPayment(id: number, status: InvoiceStatus, paymentMade: string, balanceDue: string): void {
     this.db.prepare('UPDATE invoice SET status=?, paymentMade=?, balanceDue=?, updatedAt=? WHERE id=?').run(status, paymentMade, balanceDue, this.now(), id);
+  }
+
+  /**
+   * Marks unpaid or part-paid invoices whose due day has passed as overdue (#179). Amounts are not touched.
+   * @param today today's date, YYYY-MM-DD
+   * @returns how many invoices were changed
+   */
+  markOverdue(today: string): number {
+    return this.db.prepare("UPDATE invoice SET status = 'OVERDUE', updatedAt = ? WHERE status IN ('ISSUED','PARTIALLY_PAID') AND dueDate < ?").run(this.now(), today).changes;
+  }
+
+  /**
+   * Stores the payment list of an invoice together with the amount paid, the balance and the status that follow from it (#178).
+   * @param id the invoice
+   * @param payments the whole new list
+   * @param status the new status
+   * @param paymentMade the total of the list
+   * @param balanceDue the total less the amount paid
+   */
+  setPayments(id: number, payments: Payment[], status: InvoiceStatus, paymentMade: string, balanceDue: string): void {
+    this.db.prepare('UPDATE invoice SET payments=?, status=?, paymentMade=?, balanceDue=?, updatedAt=? WHERE id=?').run(JSON.stringify(payments), status, paymentMade, balanceDue, this.now(), id);
   }
 
   countByStatus(): Record<string, number> {
@@ -80,8 +110,30 @@ export class InvoiceRepository extends BaseRepository {
     return Object.fromEntries(rows.map(r => [r.status, r.n]));
   }
 
+  /**
+   * @returns false only for a file still in a layout from before the flag table (migration 18): the old-layout migration tests run this code on such files; a real file is always migrated first
+   */
+  private hasFlagTable(): boolean {
+    this.flagTable ??= !!this.db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'invoice_sync_check'").get();
+    return this.flagTable;
+  }
+
+  /**
+   * Takes away the "check the amount paid" flag of one invoice (#513); nothing happens when there is none.
+   * @param id the invoice
+   */
+  clearSyncCheck(id: number): void {
+    if (!this.hasFlagTable()) return;
+    this.db.prepare('DELETE FROM invoice_sync_check WHERE invoiceId = ?').run(id);
+  }
+
+  /**
+   * @param r an invoice row as stored
+   * @returns the invoice with its lines, its snapshots and, when sync replaced a higher amount paid, the flag to check it (#513)
+   */
   private hydrate(r: Row): Invoice {
     const items = this.db.prepare('SELECT id, position, productId, productNameSnapshot, descriptionSnapshot, unitLabelSnapshot, quantity, unitPrice, lineTotal, unitCost FROM invoice_item WHERE invoiceId = ? ORDER BY position').all(r.id) as DocumentItem[];
-    return { ...r, customerSnapshot: parseJson<CustomerSnapshot>(r.customerSnapshot)!, sellerSnapshot: parseJson<SellerSettings>(r.sellerSnapshot)!, items };
+    const syncCheck = !this.hasFlagTable() ? null : (this.db.prepare('SELECT keptPaid, replacedPaid FROM invoice_sync_check WHERE invoiceId = ?').get(r.id) as SyncCheck | undefined) ?? null;
+    return { ...r, customerSnapshot: parseJson<CustomerSnapshot>(r.customerSnapshot)!, sellerSnapshot: parseJson<SellerSettings>(r.sellerSnapshot)!, items, syncCheck, payments: parseJson<Payment[]>(r.payments ?? '[]') ?? [] };
   }
 }

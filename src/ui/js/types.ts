@@ -24,10 +24,18 @@ export interface Quote {
   productionValue: string; productionUnit: string; deliveryMethod: 'COLLECTION' | 'COURIER'; startedAt: string | null; promisedDate: string | null; discountType: DiscountType; discountValue: string; discountAmount: string;
   subtotal: string; finalTotal: string; currencyCode: string; notes: string; terms: string; customerSnapshot: { name: string; companyName: string } | null; items: DocItem[];
 }
+/** One payment on an invoice (#178). */
+export interface Payment { id: string; date: string; amount: string; method: string; note: string }
+/** What the user types for a payment. */
+export interface PaymentInput { date: string; amount: string; method: string; note: string }
 export interface Invoice {
   id: number; invoiceNumber: string; sourceQuoteId: number; invoiceDate: string; dueDate: string; status: string; paymentTerms: string; subject: string;
   discountAmount: string; subtotal: string; paymentMade: string; finalTotal: string; balanceDue: string; currencyCode: string;
   customerSnapshot: { name: string; companyName: string }; items: DocItem[];
+  /** Set when sync replaced a higher amount paid with a lower one on this PC (#513). */
+  syncCheck?: { keptPaid: string; replacedPaid: string } | null;
+  /** The payments one by one; empty on an invoice whose amount paid was entered before the list existed (#178). */
+  payments: Payment[];
 }
 export interface Totals { subtotal: string; discountAmount: string; finalTotal: string; lineTotals: string[] }
 /** What the Job cards board shows: the open jobs, the newest finished jobs, how many finished jobs there are, and the invoices of the finished ones shown. */
@@ -42,10 +50,18 @@ export interface SyncStatus {
   settingsLocked: boolean;   // this PC joined a group: business settings come from the main PC and are read-only (#458)
 }
 /** What Join found; `confirm` asks first because this PC's own data would be backed up and replaced; `starter-away`: the PC where sync was started was not heard (#416). */
+/** The answer to opening a record to edit (#546): granted (with a note when other PCs could not be asked), or busy with the name of the PC editing it. */
+export type LockAnswer = { status: 'granted'; note: string | null } | { status: 'busy'; holder: string };
+
 export type SyncJoinAnswer =
   | { outcome: 'bad-code' } | { outcome: 'not-found' } | { outcome: 'starter-away' } | { outcome: 'other-version'; peer: string; app: string }
   | { outcome: 'confirm'; peer: string; here: Record<string, number>; there: Record<string, number> }
   | { outcome: 'joined'; backup: string | null };
+/** One field that differed in a replaced edit (#547). */
+export interface LostField { name: string; lost: string; kept: string }
+/** An edit that sync replaced because another PC changed the same record (#547). */
+export interface ReplacedEdit { id: number; label: string; replacedAt: string; byPc: string; fields: LostField[]; note: string; dealtWith: boolean }
+export interface ReplacedEditList { entries: ReplacedEdit[]; dropped: number }
 export interface ChangelogEntry { version: string; date: string; changes: string[] }
 export interface WhatsNew { fromVersion: string | null; toVersion: string; entries: ChangelogEntry[] }
 

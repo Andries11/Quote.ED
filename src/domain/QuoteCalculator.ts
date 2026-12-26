@@ -40,8 +40,10 @@ export class QuoteCalculator {
     if (d.type === 'PERCENT') {
       if (value.gt(Money.of(100))) throw new ValidationError('Percentage discount cannot exceed 100%.', 'discountValue');
       amount = subtotal.times(value).dividedBy(100).round();
-    } else {
+    } else if (d.type === 'FIXED') {
       amount = value.round();
+    } else {
+      throw new ValidationError('Discount must be a percentage or a fixed amount.', 'discountType');
     }
     if (amount.gt(subtotal)) throw new ValidationError('Discount cannot exceed the subtotal.', 'discountValue');
     return amount;

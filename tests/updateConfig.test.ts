@@ -41,6 +41,14 @@ describe('C2 installer name has no spaces', () => {
   });
 });
 
+describe('C2b the installer shows a progress window (owner decision on #471)', () => {
+  it('nsis is a progress-only installer (oneClick) that starts the app when it is done, so an update shows when the app can be opened again', () => {
+    expect(pkg.build.nsis.oneClick).toBe(true);
+    expect(pkg.build.nsis.runAfterFinish).not.toBe(false);          // the default for oneClick is to start the app again; never turned off
+    expect(pkg.build.nsis.allowToChangeInstallationDirectory).toBeUndefined();   // not allowed with oneClick, so it is not set
+  });
+});
+
 describe('C3 the release publishes the update files, and CI proves they were built', () => {
   const installer = text('.github/workflows/installer.yml');
   it('installer.yml uploads latest.yml and the blockmap with the .exe', () => {

@@ -47,6 +47,15 @@ export class QuoteRepository extends BaseRepository {
     this.db.prepare('UPDATE quote SET status = ?, startedAt = COALESCE(?, startedAt), updatedAt = ? WHERE id = ?').run(status, startedAt ?? null, this.now(), id);
   }
 
+  /**
+   * Marks issued quotes whose expiry day has passed as expired (#179).
+   * @param today today's date, YYYY-MM-DD
+   * @returns how many quotes were changed
+   */
+  expireIssued(today: string): number {
+    return this.db.prepare("UPDATE quote SET status = 'EXPIRED', updatedAt = ? WHERE status = 'ISSUED' AND expiryDate IS NOT NULL AND expiryDate < ?").run(this.now(), today).changes;
+  }
+
   setSnapshots(id: number, customer: CustomerSnapshot, seller: SellerSettings): void {
     this.db.prepare('UPDATE quote SET customerSnapshot = ?, sellerSnapshot = ? WHERE id = ?').run(toJson(customer), toJson(seller), id);
   }
@@ -88,13 +97,15 @@ export class QuoteRepository extends BaseRepository {
    * Finds quotes by number, subject, customer name or company (live or frozen on the quote), and optionally by status (spec §7).
    * @param text what to look for ('' matches every quote)
    * @param status only quotes with this status, or all when left out
-   * @returns the matching quotes with their items, newest first, at most 500
+   * @returns the matching quotes with their items, newest first, at most 500; except the list of every job in production (no text), which the Overdue
+   *          screens count and which must never leave out the oldest, most overdue jobs (#519)
    */
   search(text = '', status?: QuoteStatus): Quote[] {
+    const lim = status === 'IN_PRODUCTION' && text.trim() === '' ? -1 : 500;
     const rows = this.db.prepare(`SELECT q.* FROM quote q LEFT JOIN customer c ON c.id = q.customerId
       WHERE (q.quoteNumber LIKE @q ESCAPE '\\' OR c.name LIKE @q ESCAPE '\\' OR c.companyName LIKE @q ESCAPE '\\' OR q.subject LIKE @q ESCAPE '\\'
         OR q.customerSnapshot LIKE @q ESCAPE '\\')
-      AND (@status IS NULL OR q.status = @status) ORDER BY q.id DESC LIMIT 500`).all({ q: this.like(text), status: status ?? null }) as Row[];
+      AND (@status IS NULL OR q.status = @status) ORDER BY q.id DESC LIMIT @lim`).all({ q: this.like(text), status: status ?? null, lim }) as Row[];
     return this.hydrateAll(rows);
   }
 

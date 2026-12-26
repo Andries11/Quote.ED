@@ -76,7 +76,7 @@ const setups = {
     await win.evaluate(() => { location.hash = '#/overdue'; });
     await win.waitForSelector('#overdue-table');
   },
-  async paymentDialog(win) { await win.click('button:has-text("Record payment")'); await win.waitForSelector('.modal input[type=number]'); },
+  async paymentDialog(win) { await win.click('button:has-text("Record payment")'); await win.waitForSelector('.modal input[name=amount]'); },
   async customerDialog(win) { await win.click('button:has-text("New customer")'); await win.waitForSelector('.modal input[name=name]'); },
 };
 

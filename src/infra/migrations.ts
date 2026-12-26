@@ -346,6 +346,36 @@ ${syncSqlFor('sync_pc')}
     sql: ['quote', 'invoice'].map(t => `DROP TRIGGER IF EXISTS ${t}_sync_update;
 CREATE TRIGGER ${t}_sync_update AFTER UPDATE ON ${t} WHEN NEW.syncUpdatedAt = OLD.syncUpdatedAt AND (${EDITS[t].map(c => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}) BEGIN UPDATE ${t} SET syncUpdatedAt = ${SYNC_NOW} WHERE id = NEW.id; END;`).join('\n'),
   },
+  {
+    version: 18,
+    name: 'flag an invoice whose amount paid sync replaced with a lower one (ticket #513)',
+    // Additive only: one new table, kept on each PC and NOT synced (no sync columns, no triggers). Owner decision on #513: sync stays
+    // "newest edit wins", but a lower amount paid replacing a higher one must never be silent, so the invoice is flagged for a manual check.
+    sql: `CREATE TABLE invoice_sync_check (invoiceId INTEGER PRIMARY KEY REFERENCES invoice(id) ON DELETE CASCADE, keptPaid TEXT NOT NULL, replacedPaid TEXT NOT NULL, flaggedAt TEXT NOT NULL);`,
+  },
+  {
+    version: 19,
+    name: 'the payments of an invoice, one by one (ticket #178)',
+    // Additive only: one new column holding the list of payments as JSON (date, amount, method, note), so it travels with its invoice in sync like
+    // any other invoice column. An invoice that already has an amount paid keeps it; its first change turns the old total into one "Earlier payments"
+    // line. The invoice's sync trigger is re-created so a payment change moves the invoice's sync time (a later column needs the same, see Q3 in
+    // tests/migrationQuietRefresh.test.ts). Owner decision on #178 ("add history", 26 Dec 2026).
+    sql: `ALTER TABLE invoice ADD COLUMN payments TEXT NOT NULL DEFAULT '[]';
+DROP TRIGGER IF EXISTS invoice_sync_update;
+CREATE TRIGGER invoice_sync_update AFTER UPDATE ON invoice WHEN NEW.syncUpdatedAt = OLD.syncUpdatedAt AND (${[...EDITS.invoice, 'payments'].map(c => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')}) BEGIN UPDATE invoice SET syncUpdatedAt = ${SYNC_NOW} WHERE id = NEW.id; END;`,
+  },
+  {
+    version: 20,
+    name: 'replaced edits: keep the version that lost a clash between two PCs (ticket #547)',
+    // Additive only: three new tables, kept on each PC and NOT synced (no sync columns, no triggers). `sync_received` holds the version time this PC
+    // last got from another PC, per record; it is seeded from today's times so an update makes no false clash. `replaced_edit` holds what a clash
+    // replaced (size-capped by the app: newest 100, none older than 90 days). `replaced_edit_note` counts the entries dropped by that cap.
+    sql: `CREATE TABLE sync_received (tableName TEXT NOT NULL, syncId TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (tableName, syncId));
+${['customer', 'product', 'material', 'quote', 'invoice'].map(t => `INSERT INTO sync_received (tableName, syncId, at) SELECT '${t}', syncId, syncUpdatedAt FROM ${t};`).join('\n')}
+CREATE TABLE replaced_edit (id INTEGER PRIMARY KEY AUTOINCREMENT, tableName TEXT NOT NULL, syncId TEXT NOT NULL, label TEXT NOT NULL, replacedAt TEXT NOT NULL, byPc TEXT NOT NULL, snapshot TEXT NOT NULL, dealtWith INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE replaced_edit_note (id INTEGER PRIMARY KEY CHECK (id = 1), dropped INTEGER NOT NULL DEFAULT 0);
+INSERT INTO replaced_edit_note (id, dropped) VALUES (1, 0);`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

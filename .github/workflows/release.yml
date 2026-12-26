@@ -8,8 +8,10 @@ on:
   push:
     branches: [master]
 
+# Least privilege (#150): reading is enough to work out the tag. Only the installer call below is given write access (the called
+# workflow cannot have more than its caller), and inside it only the small `publish` job uses it.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   tag:
@@ -19,6 +21,8 @@ jobs:
       sha: ${{ steps.tag.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Work out the version tag (nothing is pushed here)
         id: tag
         run: |
@@ -37,6 +41,9 @@ jobs:
 
   installer:
     needs: tag
+    permissions:
+      contents: write
+      actions: read
     uses: ./.github/workflows/installer.yml
     with:
       tag: ${{ needs.tag.outputs.tag }}

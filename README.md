@@ -23,7 +23,7 @@ Public repositories get unlimited Actions minutes; private ones get a monthly fr
 ```bash
 # needs Node 26 (see .nvmrc)
 npm ci
-npm test            # 86 unit/integration tests (Vitest, in-memory SQLite)
+npm test            # unit and integration tests (Vitest, in-memory SQLite; real database files for the migration and backup tests)
 npm run typecheck
 npm start           # build + launch the app
 npm run test:e2e    # drives the real Electron app (use `xvfb-run -a` on Linux)
