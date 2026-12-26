@@ -14,8 +14,9 @@
      certificates). `claude` = work the assistant can do once asked. When you finish your part and need the owner (for example a PR is ready to
      review/merge, or a question needs an answer), switch the label to `user`; when the owner hands it back, switch it to `claude`:
      `gh api -X DELETE repos/Andries11/Quote.ED/issues/N/labels/claude` then
-     `gh api repos/Andries11/Quote.ED/issues/N/labels -f 'labels[]=user'`. Tickets that are finished and only waiting for a release may stay untagged:
+     `gh api repos/Andries11/Quote.ED/issues/N/labels -f 'labels[]=user'`. Finished tickets that stay open until a release may stay untagged:
      the release PR body lists their `Closes #N` lines (printed by `scripts/prepare-release.sh`), so merging it into `master` closes them.
+     **Agent team exception (#499): the BA role may close a ticket on the Tester's test evidence** (comment the evidence, then close); never merge or approve PRs.
   2. **Branch = ticket number + the main change**, lowercase, hyphenated, cut from `dev`:
      `git fetch origin && git checkout -b <issue#>-<short-description> origin/dev`, e.g. `12-fix-discount-rounding`, `15-feat-quote-pdf-footer`,
      `18-chore-update-electron`. One main change per branch.
@@ -75,4 +76,4 @@ Added after the v0.2.0 release failure, where wrong claims came from local state
 - **"Bloat" means more than size (owner decision):** keep it simple, no over-engineering (this is a small shop app, not NASA-level security); never fill logs (keep the log limits); nothing may grow without limit on the user's computer.
 - **Size budgets:** `docs/bloat-budgets.json` (installer, `src/`, approved production dependencies). Never add a production dependency or raise a budget without the owner's approval; `tests/bloatBudget.test.ts` and CI fail otherwise.
 - **Agent skills** live in `.claude/skills/` (list and rules: `docs/AGENT-SKILLS.md`). They never override this file; adding one needs a ticket and a PR.
-- **Agent team** (BA, Architect, Tester, Dev, Security, DevOps; the main session is the PM) lives in `.claude/agents/` and the `team-workflow` skill: see `docs/AGENT-TEAM.md`. Same rules apply; the owner still merges.
+- **Agent team** (Architect, BA, Dev, Tester, Security, DevOps; the main session is the PM; only Dev writes code and opens PRs) lives in `.claude/agents/` and the `team-workflow` skill: see `docs/AGENT-TEAM.md`. Same rules apply; the owner still merges.

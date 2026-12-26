@@ -7,28 +7,30 @@ A lean set of AI roles for building a ticket, with the owner able to watch and c
 ## Roles
 | Role | Where defined | Can edit | Job |
 |---|---|---|---|
-| PM | `.claude/skills/team-workflow` (the main session) | git/GitHub through `scripts/dev/*` | tiers, order, handoffs, asks the owner, opens the PR |
-| Business Analyst | `.claude/agents/business-analyst.md` | nothing | requirements in Given/When/Then |
-| Architect | `.claude/agents/architect.md` | nothing | smallest design, layer and rule checks |
-| Senior Tester | `.claude/agents/senior-tester.md` | `tests/` | failing tests first, then verification |
-| Senior Dev | `.claude/agents/senior-dev.md` | code | implements until the tests pass |
+| PM | `.claude/skills/team-workflow` (the main session) | nothing | order, handoffs, reports to the owner, asks the owner |
+| Architect | `.claude/agents/architect.md` | nothing | decides and designs the smallest change, splits it into chunks |
+| Business Analyst | `.claude/agents/business-analyst.md` | tickets only | writes tickets in Given/When/Then; later reviews the test evidence and closes the ticket |
+| Senior Dev | `.claude/agents/senior-dev.md` | code and tests | **the only role that writes code and opens PRs**; tests first, local checks |
+| Senior Tester | `.claude/agents/senior-tester.md` | nothing | verifies against the Given/When/Then and reports evidence |
 | Security Dev | `.claude/agents/security-dev.md` | nothing | threat check before, diff review after |
-| DevOps | `.claude/agents/devops.md` | `.github`, `scripts`, `build`, budgets | CI, release scripts, size budgets |
+| DevOps | `.claude/agents/devops.md` | nothing | advises on CI, release scripts, size budgets; a dev makes the edit |
 
-The PM is a skill, not an agent, because Claude Code subagents cannot start other subagents.
+The PM is a skill, not an agent, because Claude Code subagents cannot start other subagents. Roles never message each other or the owner.
 
 ## Naming: who did the work
 Titles of work items and handoff messages start with the role, then the work: `PM`, `BA`, `Architect`, `Snr. Tester`, `Snr. Dev`, `Security`, `DevOps` (example: `Snr. Dev - Fixing discount rounding`). Roles use it on the first line of their report; the PM uses it on every handoff message and on any thread it opens for a role.
 
-## Flow
+## Flow (owner decision, 26 Dec 2026; #499)
 ```
-ticket -> BA -> [Architect || Security] -> G1 (owner, only if needed) -> Tester (tests first) -> Dev -> [Tester verify || Security review] -> PR -> G2 (owner merges)
+Architect (|| Security || DevOps) -> G1 (owner, only if needed) -> BA tickets -> Dev (tests, code, local check, PR) -> Tester (|| Security review) -> BA reviews evidence, closes ticket -> PM reports -> G2 (owner merges)
 ```
-Parallel = read-only roles started in one message. Sequential = anything that edits files or needs the previous result. **Fast path:** docs/typo/one-file changes with no database, IPC, dependency or security impact skip BA and Architect; the ticket, PR and checks still apply.
+Parallel = read-only roles started in one message. Several chunks on different files = several Dev workers (in the project thread: more "Snr. Dev - ..." threads), one ticket and branch each. **Fast path:** docs/typo/one-file changes with no database, IPC, dependency or security impact skip the Architect; the ticket, PR and checks still apply.
+
+**Closing rule changed (#499, owner decision):** before, tickets closed only when a release merged into `master`. Now the BA closes a ticket on the Tester's evidence, before the owner merges the PR. Assistants still never merge or approve a PR. `Closes #N` lines stay in PR bodies; they are harmless on an already-closed ticket.
 
 ## What is and is not possible (be honest)
 - Subagents run in their own context and return one final message. The owner cannot talk to a subagent while it runs; comments are read by the PM at the next handoff. Keep steps short so that wait is short.
 - Subagents cannot start subagents, so one PM coordinates all of them.
 - The "thread" is the PM's session: the owner sees every handoff there and can redirect between steps.
-- Parallel writers on the same files would clash, so only read-only roles run in parallel.
+- Parallel devs on the same files would clash, so parallel devs get different files and branches; the other roles are read-only and run in parallel freely.
 - Untested: none of this has run on a real ticket yet. Expect to tune the agent texts after first use.
