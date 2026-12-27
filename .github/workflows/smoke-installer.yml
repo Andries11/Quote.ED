@@ -18,6 +18,10 @@ on:
         description: 'Optional older release tag to also run the upgrade scenario from, for example v0.3.0.'
         required: false
         default: ''
+      scenarios_ref:
+        description: 'Optional branch or tag the smoke scenarios are taken from, for example dev. Leave empty to use the tested release''s own source (#599).'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -29,8 +33,28 @@ jobs:
     env:
       TAG_INPUT: ${{ inputs.tag }}
       UPGRADE_INPUT: ${{ inputs.upgrade_from }}
+      SCENARIOS_INPUT: ${{ inputs.scenarios_ref }}
     steps:
+      # The smoke scenarios must match the release under test. The checkout used to take the branch the workflow was started from (master), so a
+      # scenario fix that is only in dev (S07, #594) was never used against a release (#599). Now: the tag is picked first, and the scenarios come from
+      # that release's own source unless a branch or tag is typed in.
+      - name: Pick the release to test and where the scenarios come from
+        id: pick
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:TAG_INPUT
+          if (-not $tag) { $tag = (Invoke-RestMethod -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/latest").tag_name }
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw "Not a release tag: $tag" }
+          $ref = $env:SCENARIOS_INPUT
+          if (-not $ref) { $ref = $tag }
+          if ($ref -notmatch '^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$') { throw "Not a branch or tag name: $ref" }
+          Write-Host "Testing release $tag with the smoke scenarios from $ref"
+          "tag=$tag" | Out-File -Append -Encoding utf8 $env:GITHUB_OUTPUT
+          "ref=$ref" | Out-File -Append -Encoding utf8 $env:GITHUB_OUTPUT
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.pick.outputs.ref }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
@@ -39,6 +63,8 @@ jobs:
       - name: Download and install the published installer(s) silently
         id: install
         shell: pwsh
+        env:
+          TAG: ${{ steps.pick.outputs.tag }}
         run: |
           $ErrorActionPreference = 'Stop'
           function Install-Release([string]$tag, [string]$dir) {
@@ -58,9 +84,7 @@ jobs:
             if (-not $exe) { Get-ChildItem $dir -Recurse | Select-Object -First 40 | ForEach-Object { Write-Host $_.FullName }; throw "Installed app not found under $dir" }
             return $exe.FullName
           }
-          $tag = $env:TAG_INPUT
-          if (-not $tag) { $tag = (Invoke-RestMethod -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/latest").tag_name }
-          Write-Host "Testing release $tag"
+          $tag = $env:TAG
           $new = Install-Release $tag "$env:RUNNER_TEMP\smoke-new"
           "new_exe=$new" | Out-File -Append -Encoding utf8 $env:GITHUB_OUTPUT
           "tag=$tag" | Out-File -Append -Encoding utf8 $env:GITHUB_OUTPUT
